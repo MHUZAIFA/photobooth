@@ -1,0 +1,53 @@
+import { normalizeCrop } from "@/lib/geometry";
+import { MAX_UPLOAD_BYTES } from "@/lib/image";
+import { deps, imageResponse, requireId } from "@/server/deps";
+import { assertSameOrigin, bearerToken, enforceLimit, handle, HttpError, json, readBytes, readJson } from "@/server/http";
+import { LIMITS } from "@/server/ratelimit";
+import { clearSlot, putSlotPhoto, readSlot, requireSession, setSlotCrop } from "@/server/sessions";
+import { cropSchema, slotIndexSchema } from "@/server/validation";
+
+type Ctx = { params: Promise<{ id: string; index: string }> };
+
+async function resolve(req: Request, ctx: Ctx) {
+  const { id, index } = await ctx.params;
+  const parsedIndex = slotIndexSchema.safeParse(index);
+  if (!parsedIndex.success) throw new HttpError(404, "Not found.");
+  const d = deps();
+  const session = await requireSession(d, requireId(id), bearerToken(req));
+  return { d, session, index: parsedIndex.data };
+}
+
+/** Streams the photo back to either person in the booth. Never cached by shared caches. */
+export const GET = handle(async (req: Request, ctx: Ctx) => {
+  await enforceLimit(req, LIMITS.read);
+  const { d, session, index } = await resolve(req, ctx);
+  const file = await readSlot(d, session, index);
+  return imageResponse(file.stream, file.size, "private, max-age=3600, immutable");
+});
+
+/** Uploads a JPEG the browser already resized. We check it's a JPEG and store it as-is. */
+export const PUT = handle(async (req: Request, ctx: Ctx) => {
+  assertSameOrigin(req);
+  await enforceLimit(req, LIMITS.upload);
+  const { d, session, index } = await resolve(req, ctx);
+  const bytes = await readBytes(req, MAX_UPLOAD_BYTES);
+  const slot = await putSlotPhoto(d, session, index, bytes);
+  return json({ index, version: slot.version, crop: normalizeCrop(slot.crop) }, { status: 201 });
+});
+
+export const PATCH = handle(async (req: Request, ctx: Ctx) => {
+  assertSameOrigin(req);
+  await enforceLimit(req, LIMITS.upload);
+  const { d, session, index } = await resolve(req, ctx);
+  const parsed = cropSchema.safeParse(await readJson(req));
+  if (!parsed.success) throw new HttpError(400, "That crop isn't valid.");
+  await setSlotCrop(d, session, index, parsed.data);
+  return json({ ok: true });
+});
+
+export const DELETE = handle(async (req: Request, ctx: Ctx) => {
+  assertSameOrigin(req);
+  const { d, session, index } = await resolve(req, ctx);
+  await clearSlot(d, session, index);
+  return json({ ok: true });
+});

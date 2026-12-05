@@ -1,0 +1,71 @@
+import type { NextConfig } from "next";
+
+const isDev = process.env.NODE_ENV === "development";
+
+/** Clerk's sign-in widget loads from its own domains; they're only allowed when Clerk is configured. */
+const clerkOn = Boolean(process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY);
+const appHost = (() => {
+  try {
+    return new URL(process.env.NEXT_PUBLIC_APP_URL ?? "").host;
+  } catch {
+    return "";
+  }
+})();
+const clerkHosts = clerkOn ? ` https://*.clerk.accounts.dev${appHost ? ` https://clerk.${appHost}` : ""}` : "";
+
+/**
+ * Content Security Policy.
+ * - No third-party scripts. Stripe Checkout is a full-page redirect, so it needs no script.
+ * - Images come from our own origin, blob: (local object URLs) and data: (paper grain textures).
+ * - Camera access is limited to our own origin through Permissions-Policy below.
+ */
+const csp = [
+  "default-src 'self'",
+  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}${clerkHosts}${clerkOn ? " https://challenges.cloudflare.com" : ""}`,
+  "style-src 'self' 'unsafe-inline'",
+  `img-src 'self' blob: data:${clerkOn ? " https://img.clerk.com" : ""}`,
+  "media-src 'self' blob: mediastream:",
+  "font-src 'self'",
+  `connect-src 'self'${clerkHosts}`,
+  ...(clerkOn ? ["frame-src https://challenges.cloudflare.com"] : []),
+  "worker-src 'self' blob:",
+  "manifest-src 'self'",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self' https://checkout.stripe.com",
+  "frame-ancestors 'none'",
+  ...(isDev ? [] : ["upgrade-insecure-requests"]),
+].join("; ");
+
+const securityHeaders = [
+  { key: "Content-Security-Policy", value: csp },
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "X-Frame-Options", value: "DENY" },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  { key: "Permissions-Policy", value: "camera=(self), microphone=(), geolocation=(), payment=()" },
+  { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
+  ...(isDev ? [] : [{ key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains; preload" }]),
+];
+
+const nextConfig: NextConfig = {
+  cacheComponents: true,
+  partialPrefetching: true,
+  poweredByHeader: false,
+  reactStrictMode: true,
+  async headers() {
+    return [
+      // API routes set their own Cache-Control: JSON is no-store, photos are private, approved gallery images cache briefly.
+      { source: "/(.*)", headers: securityHeaders },
+      {
+        source: "/sw.js",
+        headers: [
+          { key: "Content-Type", value: "application/javascript; charset=utf-8" },
+          { key: "Cache-Control", value: "no-cache, no-store, must-revalidate" },
+          { key: "Content-Security-Policy", value: "default-src 'self'; script-src 'self'" },
+        ],
+      },
+    ];
+  },
+};
+
+export default nextConfig;

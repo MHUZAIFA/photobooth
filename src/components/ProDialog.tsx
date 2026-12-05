@@ -1,0 +1,101 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
+import { FRAMES } from "@/lib/frames";
+import { LAYOUTS } from "@/lib/layouts";
+import { PRO_PRICE } from "@/lib/pricing";
+import { startCheckout } from "./booth/api";
+import { PriceTag } from "./PriceTag";
+
+interface Props {
+  open: boolean;
+  onClose: () => void;
+  reason?: string;
+  /** The person's own strip rendered without the watermark: "this is yours with Pro". */
+  preview?: string | null;
+}
+
+const proLayouts = LAYOUTS.filter((l) => l.pro).length;
+const proFrames = FRAMES.filter((f) => f.pro).length;
+
+export function ProDialog({ open, onClose, reason, preview }: Props) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const d = ref.current;
+    if (!d) return;
+    if (open && !d.open) d.showModal();
+    if (!open && d.open) d.close();
+  }, [open]);
+
+  async function buy() {
+    setBusy(true);
+    setError(null);
+    try {
+      await startCheckout();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Checkout couldn't start.");
+      setBusy(false);
+    }
+  }
+
+  return (
+    <dialog ref={ref} className="sheet pro-sheet" aria-labelledby="pro-title" onClose={onClose}>
+      <div className="sheet-head">
+        <h2 id="pro-title">Unlock Pro</h2>
+        <button type="button" className="btn btn-small" onClick={onClose}>
+          Not now
+        </button>
+      </div>
+      <div className="sheet-body pro-sheet-body">
+        {preview && (
+          <figure className="pro-preview">
+            {/* eslint-disable-next-line @next/next/no-img-element -- rendered locally from their own strip */}
+            <img src={preview} alt="Your strip as it will look with Pro" />
+            <figcaption>Your strip, with Pro</figcaption>
+          </figure>
+        )}
+        <div>
+          {reason && <p className="note">{reason}</p>}
+          <PriceTag size="lg" />
+          <ul className="ticks">
+            <li>
+              <strong>No credit line</strong> on downloads and prints
+            </li>
+            <li>
+              <strong>+{proLayouts} layouts:</strong> arches, bubbles, film roll, contact sheet…
+            </li>
+            <li>
+              <strong>+{proFrames} frames,</strong> including every monthly drop
+            </li>
+            <li>
+              <strong>Fonts, colours and words</strong> on your photos
+            </li>
+            <li>
+              <strong>Shared booths:</strong> your partner gets Pro in booths with you
+            </li>
+          </ul>
+          {error && (
+            <p className="error-text" role="alert">
+              {error}
+            </p>
+          )}
+          <div className="btn-row">
+            <button type="button" className="btn btn-primary" onClick={buy} disabled={busy}>
+              {busy ? "Opening checkout…" : `Unlock for ${PRO_PRICE}`}
+            </button>
+            <Link href="/pro#restore" className="btn btn-quiet" onClick={onClose}>
+              I already paid
+            </Link>
+          </div>
+          <p className="muted" style={{ fontSize: "0.85rem", marginTop: "1rem" }}>
+            One payment, no subscription, no account. Checkout by Stripe; we never see your card.
+          </p>
+        </div>
+      </div>
+    </dialog>
+  );
+}

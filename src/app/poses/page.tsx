@@ -1,0 +1,99 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { PoseRoulette } from "@/components/PoseRoulette";
+import { POSE_GROUPS, POSE_SEQUENCES, posesInGroup } from "@/lib/poses";
+
+export const metadata: Metadata = {
+  title: "How to pose",
+  description: "Photo-booth pose ideas for solo shots, couples, friends and long-distance strips, plus four-frame stories to shoot in order.",
+};
+
+export default function PosesPage() {
+  return (
+    <div className="page section">
+      <header className="section-head">
+        <span className="eyebrow">Guide</span>
+        <h1>Pose ideas</h1>
+        <p className="muted">
+          A few ideas for when you&apos;re not sure what to do in front of the camera. Pick one for each photo, or try
+          one of the four-photo sequences at the bottom.
+        </p>
+      </header>
+
+      <nav className="pose-nav" aria-label="Pose categories">
+        {POSE_GROUPS.map((g) => (
+          <a key={g.id} className="btn btn-small" href={`#${g.id}`}>
+            {g.name}
+          </a>
+        ))}
+        <a className="btn btn-small" href="#stories">
+          Four-frame stories
+        </a>
+      </nav>
+
+      <PoseRoulette />
+
+      {POSE_GROUPS.map((g) => (
+        <section key={g.id} id={g.id} className="section" aria-labelledby={`${g.id}-title`} style={{ scrollMarginTop: "5rem" }}>
+          <div className="section-head">
+            <h2 id={`${g.id}-title`}>{g.name}</h2>
+            <p className="muted">{g.intro}</p>
+          </div>
+          <div className="grid-3">
+            {posesInGroup(g.id).map((p) => (
+              <article key={p.id} className="card pose-card">
+                <h3>{p.title}</h3>
+                <p>{p.how}</p>
+                {p.tip && <p className="tip">{p.tip}</p>}
+              </article>
+            ))}
+          </div>
+        </section>
+      ))}
+
+      <section id="stories" className="section" aria-labelledby="stories-title" style={{ scrollMarginTop: "5rem" }}>
+        <div className="section-head">
+          <h2 id="stories-title">Four-frame stories</h2>
+          <p className="muted">
+            Shoot these in order and the strip reads like a little comic. You can switch on these prompts in the
+            booth&apos;s camera, and it will show you each pose as it counts down.
+          </p>
+        </div>
+        <div className="grid-2">
+          {POSE_SEQUENCES.map((s) => (
+            <article key={s.id} className="card">
+              <h3>{s.title}</h3>
+              <p className="muted">{s.story}</p>
+              <ol className="sequence">
+                {s.frames.map((f, i) => (
+                  <li key={i}>
+                    <span>
+                      <span className="mono muted" style={{ fontSize: "0.7rem", display: "block" }}>
+                        {i + 1}
+                      </span>
+                      {f}
+                    </span>
+                  </li>
+                ))}
+              </ol>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <section className="card" aria-labelledby="tips-title">
+        <h2 id="tips-title">Small things that make a big difference</h2>
+        <ul className="ticks">
+          <li>Face a window or lamp. Soft light from the front flatters everyone.</li>
+          <li>Get closer than feels normal. Booth strips love faces filling the frame.</li>
+          <li>Plain, bold colours photograph better than busy patterns.</li>
+          <li>Breathe out right before the shutter: shoulders drop, smiles get real.</li>
+          <li>Apart mode? Agree on your four poses first, then shoot at the same moment over a call.</li>
+        </ul>
+        <Link href="/booth" className="btn btn-primary">
+          Try them in the booth
+        </Link>
+      </section>
+    </div>
+  );
+}

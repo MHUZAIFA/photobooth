@@ -1,0 +1,96 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { APP_THEMES, isAppTheme, THEME_STORAGE_KEY, type AppThemeId } from "@/lib/themes";
+
+const SWATCHES: Record<AppThemeId, [string, string]> = {
+  light: ["#ffffff", "#1c1c1c"],
+  dark: ["#141414", "#ededed"],
+  mist: ["#eef1f4", "#2f4a63"],
+  contrast: ["#ffffff", "#000000"],
+};
+
+function applyTheme(id: AppThemeId) {
+  document.documentElement.dataset.theme = id;
+  try {
+    localStorage.setItem(THEME_STORAGE_KEY, id);
+  } catch {
+    // Private mode: the choice just won't persist.
+  }
+}
+
+export function ThemeSwitcher() {
+  const [theme, setTheme] = useState<AppThemeId | null>(null);
+  const detailsRef = useRef<HTMLDetailsElement>(null);
+
+  useEffect(() => {
+    const current = document.documentElement.dataset.theme;
+    // Syncing with the value the boot script already applied to <html>.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setTheme(isAppTheme(current) ? current : "light");
+  }, []);
+
+  useEffect(() => {
+    const el = detailsRef.current;
+    if (!el) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && el.open) {
+        el.open = false;
+        el.querySelector("summary")?.focus();
+      }
+    };
+    const onClick = (e: MouseEvent) => {
+      if (el.open && !el.contains(e.target as Node)) el.open = false;
+    };
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("click", onClick);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("click", onClick);
+    };
+  }, []);
+
+  function choose(id: AppThemeId) {
+    setTheme(id);
+    applyTheme(id);
+  }
+
+  return (
+    <details className="theme-switch" ref={detailsRef}>
+      <summary aria-label="Change colour theme" title="Change colour theme">
+        <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+          <path d="M12 3a9 9 0 1 0 0 18c1.4 0 2-1 2-2 0-1.5-1.5-2-1.5-3.5S13.6 13 15 13h2a4 4 0 0 0 4-4c0-3.3-4-6-9-6Z" />
+          <circle cx="7.5" cy="11" r="1.2" fill="currentColor" />
+          <circle cx="10" cy="7" r="1.2" fill="currentColor" />
+          <circle cx="15" cy="7.5" r="1.2" fill="currentColor" />
+        </svg>
+      </summary>
+      <div className="theme-panel">
+        <fieldset>
+          <legend>Colour theme</legend>
+          {APP_THEMES.map((t) => (
+            <label key={t.id} className="theme-option">
+              <input
+                type="radio"
+                name="app-theme"
+                value={t.id}
+                checked={theme === t.id}
+                onChange={() => choose(t.id)}
+                className="visually-hidden"
+              />
+              <span
+                className="swatch"
+                aria-hidden="true"
+                style={{ background: `linear-gradient(135deg, ${SWATCHES[t.id][0]} 50%, ${SWATCHES[t.id][1]} 50%)` }}
+              />
+              <span>
+                {t.name}
+                <small>{t.note}</small>
+              </span>
+            </label>
+          ))}
+        </fieldset>
+      </div>
+    </details>
+  );
+}
