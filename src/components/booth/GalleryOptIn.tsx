@@ -1,5 +1,6 @@
 "use client";
 
+import { celebrate } from "@/lib/client/feel";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { SessionGalleryView } from "@/lib/api-types";
@@ -34,14 +35,10 @@ function Receipt({ entryId, token }: { entryId: string; token: string }) {
   return (
     <div className="note" style={{ display: "grid", gap: "0.5rem" }}>
       <p>
-        <strong>Sent for review.</strong> A moderator checks every strip before it appears. We&apos;ve saved a private
-        link on this device so you can take it down any time from <Link href="/gallery/mine">My gallery strips</Link>.
+        <strong>Sent for review.</strong> A moderator checks every strip before it appears. We&apos;ve saved a private link on this device so you can take it
+        down any time from <Link href="/gallery/mine">My gallery strips</Link>.
       </p>
-      <button
-        type="button"
-        className="btn btn-small"
-        onClick={() => copy(link, "Private link copied. Keep it somewhere safe.")}
-      >
+      <button type="button" className="btn btn-small" onClick={() => copy(link, "Private link copied. Keep it somewhere safe.")}>
         Copy my private take-down link
       </button>
     </div>
@@ -92,6 +89,7 @@ export function GalleryOptIn({ state, remote, complete, watermark }: { state: Bo
       }
       setReceipt({ entryId: r.entryId, token: r.manageToken });
       toast(remote ? "Offered to the gallery. Your partner will be asked too." : "Sent for review.", "success");
+      void celebrate(null);
     } catch (e) {
       toast(errorText(e, "Couldn't send it. Try again."), "error");
     } finally {
@@ -127,8 +125,8 @@ export function GalleryOptIn({ state, remote, complete, watermark }: { state: Bo
       return (
         <div className="note" style={{ display: "grid", gap: "0.75rem" }}>
           <p>
-            <strong>Your booth partner would like to add this strip to the public gallery.</strong> It only goes up if
-            you say yes too, and a moderator reviews it first. You can take it down later.
+            <strong>Your booth partner would like to add this strip to the public gallery.</strong> It only goes up if you say yes too, and a moderator reviews
+            it first. You can take it down later.
           </p>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           {preview && <img src={preview} alt="The strip you're being asked to share" style={{ maxHeight: 260, width: "auto", margin: "0 auto" }} />}
@@ -144,7 +142,11 @@ export function GalleryOptIn({ state, remote, complete, watermark }: { state: Bo
       );
     }
     const label =
-      g.status === "awaiting" ? "Waiting for the other person to agree." : g.status === "pending" ? "Both of you agreed. Waiting for a moderator." : "It's in the gallery!";
+      g.status === "awaiting"
+        ? "Waiting for the other person to agree."
+        : g.status === "pending"
+          ? "Both of you agreed. Waiting for a moderator."
+          : "It's in the gallery!";
     return (
       <div className="note" style={{ display: "grid", gap: "0.6rem" }}>
         <p>
@@ -172,10 +174,7 @@ export function GalleryOptIn({ state, remote, complete, watermark }: { state: Bo
       </label>
       <label className="check">
         <input type="checkbox" checked={understand} onChange={(e) => setUnderstand(e.target.checked)} />
-        <span>
-          I understand a Side by Side moderator will look at it before it appears, and that I can take it down whenever I
-          like.
-        </span>
+        <span>I understand a Side by Side moderator will look at it before it appears, and that I can take it down whenever I like.</span>
       </label>
       <button type="button" className="btn btn-small" onClick={submit} disabled={!agree || !understand || busy || !complete}>
         {busy ? "Sending…" : "Offer to the gallery"}

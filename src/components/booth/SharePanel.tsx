@@ -1,13 +1,17 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import type { SessionView } from "@/lib/api-types";
 import type { LayoutDef, Role } from "@/lib/layouts";
 import { useCopy } from "@/hooks/useCopy";
+import { canAskToNotify } from "@/lib/client/notifications";
 import { useToast } from "../Providers";
+import { Icon } from "../Icon";
 import { QrCode } from "../QrCode";
 import { sessionApi } from "@/lib/client/api";
 import { errorText } from "@/lib/client/request";
 import { forgetBooth, guestLink } from "./boothStore";
+import { progressOf } from "./BoothWatcher";
 
 interface Props {
   id: string;
@@ -15,11 +19,14 @@ interface Props {
   token: string;
   guestToken?: string;
   layout: LayoutDef;
+  view: SessionView;
   expiresAt: number;
   filled: number;
   total: number;
   onClosed: () => void;
   onRemoveMine: () => void;
+  /** The short version on the last step: link and progress only. */
+  compact?: boolean;
 }
 
 function useCountdown(until: number) {
@@ -38,18 +45,28 @@ function useCountdown(until: number) {
   return h > 0 ? `${h}h ${m}m` : `${m}m`;
 }
 
-export function SharePanel({ id, role, token, guestToken, layout, expiresAt, filled, total, onClosed, onRemoveMine }: Props) {
+function statusLine(role: Role, p: ReturnType<typeof progressOf>) {
+  if (p.ready) return "Both halves are in. Your strip is ready to download.";
+  if (role === "a")
+    return p.theirsDone ? "Your person is done. Fill your squares to finish." : "Waiting for your person. We'll let you know when they've added their photos.";
+  return p.mineDone ? "Done! We'll let your person know." : "Add your photos to finish the strip.";
+}
+
+export function SharePanel({ id, role, token, guestToken, layout, view, expiresAt, filled, total, onClosed, onRemoveMine, compact = false }: Props) {
   const toast = useToast();
   const copyText = useCopy();
   const left = useCountdown(expiresAt);
   const [confirming, setConfirming] = useState(false);
   const [link, setLink] = useState<string | null>(null);
   const [showQr, setShowQr] = useState(false);
+  const [canAsk, setCanAsk] = useState(false);
+  const progress = progressOf(view, role);
 
   useEffect(() => {
-    // Built after mount because it needs window.location.
+    // Built after mount because it needs window.location and the Notification API.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     if (guestToken) setLink(guestLink(window.location.origin, id, guestToken));
+    setCanAsk(canAskToNotify());
   }, [id, guestToken]);
 
   async function copy() {
@@ -59,7 +76,9 @@ export function SharePanel({ id, role, token, guestToken, layout, expiresAt, fil
   async function share() {
     if (!link) return;
     if (navigator.share) {
-      await navigator.share({ title: "Fill your half of our photo strip", text: "I started a photo strip for us. Fill your half here:", url: link }).catch(() => undefined);
+      await navigator
+        .share({ title: "Add your photos to our strip", text: "I started a photo strip for us. Add your photos here:", url: link })
+        .catch(() => undefined);
     } else void copy();
   }
 
@@ -74,95 +93,91 @@ export function SharePanel({ id, role, token, guestToken, layout, expiresAt, fil
     }
   }
 
+  const showLink = role === "a" && link && !progress.ready;
+
   return (
-    <section className="card glass" style={{ margin: "1.25rem 0 0" }} aria-labelledby="share-title">
-      <div style={{ display: "flex", flexWrap: "wrap", gap: "1rem", justifyContent: "space-between", alignItems: "baseline" }}>
-        <h1 id="share-title" style={{ fontSize: "clamp(1.5rem, 3vw, 2rem)", margin: 0 }}>
-          {role === "a" ? "Your shared booth" : "You've been invited to a photo strip"}
-        </h1>
+    <section className={`share-panel${compact ? " is-compact" : ""}`} aria-labelledby="share-title">
+      <div className="share-head">
+        <h2 id="share-title">{role === "a" ? (progress.ready ? "Your shared strip" : "Send this to your person") : "Your half of the strip"}</h2>
         <span className="status">
-          {filled}/{total} squares filled · closes in {left || "…"}
+          {filled}/{total} · {left || "…"} left
         </span>
       </div>
 
-      {role === "a" ? (
-        <>
-          <p style={{ marginTop: "0.75rem" }}>
-            You fill the <strong>{layout.splitLabel.a}</strong>. Send this private link to your person; they fill the{" "}
-            <strong>{layout.splitLabel.b}</strong>. Anyone with the link can add photos to their half, so share it only
-            with them.
-          </p>
-          {link ? (
-            <div style={{ display: "grid", gap: "0.6rem" }}>
-              <label htmlFor="guest-link" className="visually-hidden">
-                Invite link
-              </label>
-              <input id="guest-link" type="text" readOnly value={link} onFocus={(e) => e.currentTarget.select()} />
-              <div className="invite-row">
-                <div className="btn-row">
-                  <button type="button" className="btn btn-primary btn-small" onClick={share}>
-                    Send the link
-                  </button>
-                  <button type="button" className="btn btn-small" onClick={copy}>
-                    Copy
-                  </button>
-                  <button type="button" className="btn btn-small" onClick={() => setShowQr((v) => !v)} aria-expanded={showQr}>
-                    {showQr ? "Hide QR" : "Show QR"}
-                  </button>
-                </div>
-                {showQr && (
-                  <figure className="invite-qr">
-                    <QrCode value={link} size={150} label="QR code with the invite link" />
-                    <figcaption>Your person scans this with their phone camera, even off a video call.</figcaption>
-                  </figure>
-                )}
-              </div>
-            </div>
-          ) : (
-            <p className="muted">The invite link lives on the device that created this booth.</p>
-          )}
-        </>
-      ) : (
-        <p style={{ marginTop: "0.75rem" }}>
-          Your person already started this strip. You fill the <strong>{layout.splitLabel.b}</strong>. Take photos or
-          upload them; they&apos;ll appear on both screens.
+      <p className={`share-status${progress.ready ? " is-ready" : ""}`}>
+        <Icon name={progress.ready ? "check" : "users"} size={18} filled={progress.ready} />
+        {statusLine(role, progress)}
+      </p>
+
+      {!compact && role === "b" && (
+        <p className="status">
+          You fill the <strong>{layout.splitLabel.b}</strong>.
         </p>
       )}
 
-      <details style={{ marginTop: "1rem" }}>
-        <summary style={{ cursor: "pointer", fontWeight: 700 }}>Privacy &amp; deleting</summary>
-        <p className="muted" style={{ marginTop: "0.6rem" }}>
-          Photos in this booth are stored privately and only reachable with your secret links. They&apos;re deleted
-          automatically when the booth closes. We never view, analyse or reuse them.
-        </p>
-        {role === "a" ? (
-          confirming ? (
-            <div className="btn-row">
-              <button type="button" className="btn btn-primary btn-small" onClick={destroy}>
-                Yes, delete everything now
-              </button>
-              <button type="button" className="btn btn-small" onClick={() => setConfirming(false)}>
-                Keep it
-              </button>
-            </div>
-          ) : (
-            <button type="button" className="btn btn-small" onClick={() => setConfirming(true)}>
-              Delete this booth now
+      {showLink && (
+        <div className="share-link">
+          <label htmlFor="guest-link" className="visually-hidden">
+            Invite link
+          </label>
+          <input id="guest-link" type="text" readOnly value={link} onFocus={(e) => e.currentTarget.select()} />
+          <div className="btn-row">
+            <button type="button" className="btn btn-primary btn-small" onClick={share}>
+              <Icon name="share" size={16} />
+              Send
             </button>
-          )
-        ) : (
-          <button
-            type="button"
-            className="btn btn-small"
-            onClick={() => {
-              onRemoveMine();
-              toast("Your photos were removed from this booth.", "success");
-            }}
-          >
-            Remove my photos
-          </button>
-        )}
-      </details>
+            <button type="button" className="btn btn-small" onClick={copy}>
+              <Icon name="link" size={16} />
+              Copy
+            </button>
+            <button type="button" className="btn btn-small" onClick={() => setShowQr((v) => !v)} aria-pressed={showQr}>
+              <Icon name="qr" size={16} />
+              QR
+            </button>
+            {canAsk && (
+              <button type="button" className="btn btn-small" onClick={() => void Notification.requestPermission().then(() => setCanAsk(canAskToNotify()))}>
+                <Icon name="bell" size={16} />
+                Notify me
+              </button>
+            )}
+          </div>
+          {showQr && <QrCode value={link} size={150} label="QR code with the invite link" />}
+        </div>
+      )}
+
+      {!compact && (
+        <details className="share-privacy">
+          <summary>Privacy &amp; deleting</summary>
+          <p className="status">Photos here are private and deleted when the booth closes.</p>
+          {role === "a" ? (
+            confirming ? (
+              <div className="btn-row">
+                <button type="button" className="btn btn-primary btn-small" onClick={destroy}>
+                  Yes, delete everything
+                </button>
+                <button type="button" className="btn btn-small" onClick={() => setConfirming(false)}>
+                  Keep it
+                </button>
+              </div>
+            ) : (
+              <button type="button" className="btn btn-small" onClick={() => setConfirming(true)}>
+                Delete this booth now
+              </button>
+            )
+          ) : (
+            <button
+              type="button"
+              className="btn btn-small"
+              onClick={() => {
+                onRemoveMine();
+                toast("Your photos were removed from this booth.", "success");
+              }}
+            >
+              Remove my photos
+            </button>
+          )}
+        </details>
+      )}
     </section>
   );
 }

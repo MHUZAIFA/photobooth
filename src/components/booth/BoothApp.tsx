@@ -1,5 +1,6 @@
 "use client";
 
+import { celebrate, haptic } from "@/lib/client/feel";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
@@ -40,9 +41,12 @@ export interface RemoteBooth {
   guestToken?: string;
   initial: SessionView;
   onClosed: () => void;
+  /** Which step to open on, from ?step= in the link. */
+  startTab?: string | null;
 }
 
 type Tab = "layout" | "frame" | "photos" | "text" | "finish";
+const isTab = (t: string | null | undefined): t is Tab => t === "layout" || t === "frame" || t === "photos" || t === "text" || t === "finish";
 const STEPS: { id: Tab; label: string; title: string }[] = [
   { id: "layout", label: "Layout", title: "Choose a layout" },
   { id: "photos", label: "Photos", title: "Take your photos" },
@@ -77,13 +81,14 @@ export function BoothApp({ remote }: { remote?: RemoteBooth }) {
   const toast = useToast();
   const { pro: ownPro } = usePro();
   const [state, dispatch] = useReducer(boothReducer, remote, initialFor);
-  const [tab, setTab] = useState<Tab>("layout");
+  const [tab, setTab] = useState<Tab>(() => (isTab(remote?.startTab) ? remote.startTab : remote?.role === "b" ? "photos" : "layout"));
   const [mode, setMode] = useState<"together" | "apart">("together");
   const [cameraOpen, setCameraOpen] = useState(false);
   const [proReason, setProReason] = useState<string | null>(null);
   const [stripGate, setStripGate] = useState(false);
   const [view, setView] = useState<SessionView | null>(remote?.initial ?? null);
   const [starting, setStarting] = useState(false);
+  const startingRef = useRef(false);
   /** Photos still being resized on this device; sharing waits for them so none are left behind. */
   const [processing, setProcessing] = useState(0);
   const [proPreview, setProPreview] = useState<string | null>(null);
@@ -465,11 +470,13 @@ export function BoothApp({ remote }: { remote?: RemoteBooth }) {
   /* ---------- Local → shared ---------- */
 
   async function startShared() {
+    if (startingRef.current) return;
     if (locked) {
       setStripGate(true);
       setProReason("This setup uses Pro things. Unlock Pro, or switch them to free options to share.");
       return;
     }
+    startingRef.current = true;
     setStarting(true);
     try {
       const s = stateRef.current;
@@ -478,6 +485,8 @@ export function BoothApp({ remote }: { remote?: RemoteBooth }) {
         token: created.creatorToken,
         role: "a",
         guestToken: created.guestToken,
+        theirsDone: false,
+        ready: false,
       });
       // Send over anything already taken in the creator's half.
       for (const i of slotsForRole(layout, "a")) {
@@ -487,10 +496,10 @@ export function BoothApp({ remote }: { remote?: RemoteBooth }) {
           if (p.crop.zoom !== 1 || p.crop.x !== 0.5 || p.crop.y !== 0.5) await sessionApi.setCrop(created.id, created.creatorToken, i, p.crop);
         }
       }
-      toast("Shared booth ready. Send your person the link.", "success");
-      router.push(`/s/${created.id}`);
+      router.replace(`/s/${created.id}?step=finish`);
     } catch (e) {
       toast(errorText(e, "Couldn't start the shared booth."), "error");
+      startingRef.current = false;
       setStarting(false);
     }
   }
@@ -515,10 +524,17 @@ export function BoothApp({ remote }: { remote?: RemoteBooth }) {
     const next = STEPS.findIndex((st) => st.id === id);
     setDirection(next >= stepIndex ? 1 : -1);
     setTab(id);
+    haptic("tap");
   }
 
   const otherRole: Role = role === "a" ? "b" : "a";
   const filled = filledCount(state);
+  const prevFilled = useRef(filled);
+  useEffect(() => {
+    const total = state.slots.length;
+    if (filled === total && prevFilled.current < total && prevFilled.current > 0) void celebrate(document.querySelector(".stage-zoom"));
+    prevFilled.current = filled;
+  }, [filled, state.slots.length]);
 
   const stepSwipe = useSwipe((d) => {
     if (d === "left" && stepIndex < STEPS.length - 1) goTo(STEPS[stepIndex + 1].id);
@@ -620,11 +636,25 @@ export function BoothApp({ remote }: { remote?: RemoteBooth }) {
               </h1>
               {tab === "layout" && (
                 <div className="mode-switch" role="group" aria-label="Who's in the booth">
-                  <button type="button" aria-pressed={mode === "together"} onClick={() => setMode("together")}>
+                  <button
+                    type="button"
+                    aria-pressed={mode === "together"}
+                    onClick={() => {
+                      haptic("select");
+                      setMode("together");
+                    }}
+                  >
                     <Icon name="users" size={16} />
                     Together<span className="label-long"> here</span>
                   </button>
-                  <button type="button" aria-pressed={mode === "apart"} onClick={() => setMode("apart")}>
+                  <button
+                    type="button"
+                    aria-pressed={mode === "apart"}
+                    onClick={() => {
+                      haptic("select");
+                      setMode("apart");
+                    }}
+                  >
                     <Icon name="pin" size={16} />
                     <span className="label-long">In different places</span>
                     <span className="label-short">Apart</span>
@@ -643,6 +673,7 @@ export function BoothApp({ remote }: { remote?: RemoteBooth }) {
                   token={remote.token}
                   guestToken={remote.guestToken}
                   layout={layout}
+                  view={view}
                   expiresAt={view.expiresAt}
                   filled={filled}
                   total={state.slots.length}
@@ -653,9 +684,6 @@ export function BoothApp({ remote }: { remote?: RemoteBooth }) {
                 <div className="layout-step">
                   <LayoutPicker value={state.layoutId} isPro={pro} onChange={(id) => dispatch({ type: "layout", layoutId: id })} />
                   <p className="status layout-blurb">{layout.blurb}</p>
-                  {mode === "apart" && (
-                    <ApartIntro layoutSplit={layout.splitLabel} onStart={startShared} starting={starting} busy={processing > 0} locked={locked} />
-                  )}
                 </div>
               )}
             </>
@@ -663,9 +691,6 @@ export function BoothApp({ remote }: { remote?: RemoteBooth }) {
           {tab === "photos" && (
             <>
               {proFromFriend && <p className="note">Your booth partner has Pro, so Pro layouts, frames and fonts are unlocked for you in this booth.</p>}
-              {mode === "apart" && !remote && (
-                <ApartIntro layoutSplit={layout.splitLabel} onStart={startShared} starting={starting} busy={processing > 0} locked={locked} compact />
-              )}
               <PhotoPanel
                 state={state}
                 role={role}
@@ -695,6 +720,23 @@ export function BoothApp({ remote }: { remote?: RemoteBooth }) {
               onText={changeText}
               onLabel={changeLabel}
               onSelect={(i) => dispatch({ type: "active", index: i })}
+            />
+          )}
+          {tab === "finish" && mode === "apart" && !remote && <ApartLink starting={starting} busy={processing > 0} locked={locked} onStart={startShared} />}
+          {tab === "finish" && remote && view && (
+            <SharePanel
+              compact
+              id={remote.id}
+              role={remote.role}
+              token={remote.token}
+              guestToken={remote.guestToken}
+              layout={layout}
+              view={view}
+              expiresAt={view.expiresAt}
+              filled={filled}
+              total={state.slots.length}
+              onClosed={remote.onClosed}
+              onRemoveMine={() => slotsForRole(layout, remote.role).forEach((i) => state.slots[i] && clearPhoto(i))}
             />
           )}
           {tab === "finish" && (
@@ -732,8 +774,10 @@ export function BoothApp({ remote }: { remote?: RemoteBooth }) {
             Step {stepIndex + 1} of {STEPS.length}
           </span>
           {stepIndex < STEPS.length - 1 ? (
-            <button type="button" className="btn btn-primary" onClick={() => goTo(STEPS[stepIndex + 1].id)}>
-              Next: {STEPS[stepIndex + 1].label}
+            <button type="button" className="btn btn-primary" onClick={() => goTo(STEPS[stepIndex + 1].id)} aria-label={`Next: ${STEPS[stepIndex + 1].label}`}>
+              <span>
+                Next<span className="label-roomy">: {STEPS[stepIndex + 1].label}</span>
+              </span>
             </button>
           ) : (
             <div className="wizard-action" ref={setActionSlot} />
@@ -777,43 +821,26 @@ export function BoothApp({ remote }: { remote?: RemoteBooth }) {
   );
 }
 
-function ApartIntro({
-  layoutSplit,
-  onStart,
-  starting,
-  busy,
-  locked,
-  compact,
-}: {
-  layoutSplit: { a: string; b: string };
-  onStart: () => void;
-  starting: boolean;
-  busy: boolean;
-  locked: boolean;
-  compact?: boolean;
-}) {
+/** Apart mode on the last step: makes the private link once, then the shared booth takes over. */
+function ApartLink({ starting, busy, locked, onStart }: { starting: boolean; busy: boolean; locked: boolean; onStart: () => void }) {
+  const [asked, setAsked] = useState(false);
+  useEffect(() => {
+    if (asked || locked || busy) return;
+    // Starting the shared booth is a one-off side effect of reaching this step.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setAsked(true);
+    onStart();
+  }, [asked, locked, busy, onStart]);
   return (
-    <div
-      className="note"
-      style={{
-        display: "grid",
-        gap: "0.6rem",
-        margin: compact ? "0 0 1.25rem" : "1.25rem 0 0",
-      }}
-    >
-      <p>
-        <strong>Apart mode:</strong> you fill the {layoutSplit.a}, your person fills the {layoutSplit.b} from their own phone. When you&apos;re ready,
-        we&apos;ll make a private link to send them.
-      </p>
-      <p className="muted" style={{ fontSize: "0.88rem" }}>
-        Shared photos are stored privately for up to 24 hours so you can both see them, then deleted. You can delete them sooner at any time. Nobody at Side by
-        Side looks at them.
-      </p>
-      <div>
-        <button type="button" className="btn btn-primary btn-small" onClick={onStart} disabled={starting || busy}>
-          {starting ? "Setting up…" : busy ? "Adding your photos…" : locked ? "Unlock Pro to share this setup" : "Create the shared booth"}
+    <div className="apart-link" role="status">
+      <Icon name="link" size={20} />
+      {locked ? (
+        <button type="button" className="btn btn-small" onClick={onStart}>
+          Unlock Pro to share this strip
         </button>
-      </div>
+      ) : (
+        <span>{busy ? "Adding your photos…" : starting || !asked ? "Making your private link…" : "Opening your shared strip…"}</span>
+      )}
     </div>
   );
 }

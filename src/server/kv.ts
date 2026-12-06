@@ -30,7 +30,7 @@ export interface KV {
   lrange(key: string, start: number, stop: number): Promise<string[]>;
 }
 
-class UpstashKV implements KV {
+export class UpstashKV implements KV {
   constructor(private readonly r: Redis) {}
   async get(key: string) {
     return (await this.r.get<string>(key)) ?? null;
@@ -52,8 +52,11 @@ class UpstashKV implements KV {
     return (await this.r.hget<string>(key, field)) ?? null;
   }
   async hgetall(key: string) {
-    const res = await this.r.hgetall<Record<string, string>>(key);
-    return res && Object.keys(res).length ? res : null;
+    // With automatic deserialization off, Upstash returns the raw [field, value, field, value…] list.
+    const res = (await this.r.hgetall(key)) as Record<string, string> | string[] | null;
+    if (!res) return null;
+    const obj = Array.isArray(res) ? Object.fromEntries(Array.from({ length: res.length / 2 }, (_, i) => [res[2 * i], res[2 * i + 1]])) : res;
+    return Object.keys(obj).length ? obj : null;
   }
   async hset(key: string, values: Record<string, string>) {
     await this.r.hset(key, values);

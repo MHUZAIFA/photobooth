@@ -1,5 +1,6 @@
 "use client";
 
+import { celebrate } from "@/lib/client/feel";
 import { usePathname } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import { feedbackApi } from "@/lib/client/api";
@@ -8,6 +9,7 @@ import { storage } from "@/lib/client/storage";
 
 const OPEN_EVENT = "sbs:open-feedback";
 const RATED_KEY = "sbs-rated";
+export const RATED_EVENT = "sbs:rated";
 
 /** True once this device has sent a rating, so we stop asking for one. */
 export const hasRated = () => storage.read(RATED_KEY) === "1";
@@ -60,6 +62,8 @@ export function FeedbackWidget() {
     try {
       await feedbackApi.send({ rating, message, email, page: pathname || "/", website: "" });
       storage.write(RATED_KEY, "1");
+      if (rating >= 4) void celebrate(null);
+      window.dispatchEvent(new Event(RATED_EVENT));
       setStage("thanks");
       setTimeout(() => {
         setStage("closed");

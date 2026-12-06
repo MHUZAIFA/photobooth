@@ -1,43 +1,65 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { hasRated, openFeedback } from "../FeedbackWidget";
+import { celebrate, haptic } from "@/lib/client/feel";
+import { hasRated, openFeedback, RATED_EVENT } from "../FeedbackWidget";
 import { Icon } from "../Icon";
 
 interface Props {
-  message: string;
+  /** What just happened. Without one, this is the standing list shown on desktop. */
+  message: string | null;
+  /** A cheer for a round number of strips, like the first or the tenth. */
+  milestone?: string | null;
+  /** Goes up each time a strip is newly kept, which sets off a celebration. */
+  cheer?: number;
   pro: boolean;
-  onClose: () => void;
+  onClose?: () => void;
   onGetPro: () => void;
   /** The public-gallery offer, shown when they choose to share there. */
   gallery: React.ReactNode;
 }
 
-/** Shown in the keep sheet once a strip is saved: share it, go Pro, say how it went. */
-export function AfterSave({ message, pro, onClose, onGetPro, gallery }: Props) {
+/** Share it, go Pro, say how it went: after a save in the phone sheet, and always below the actions on desktop. */
+export function AfterSave({ message, milestone = null, cheer = 0, pro, onClose, onGetPro, gallery }: Props) {
   const ref = useRef<HTMLElement>(null);
   const [showGallery, setShowGallery] = useState(false);
-  const [rated] = useState(hasRated);
+  const [rated, setRated] = useState(hasRated);
+  const checkRef = useRef<HTMLSpanElement>(null);
+  const cheered = useRef(0);
   useEffect(() => {
-    ref.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    if (cheer === 0 || cheer === cheered.current) return;
+    cheered.current = cheer;
+    void celebrate(checkRef.current, milestone ? "big" : "small");
+  }, [cheer, milestone]);
+  useEffect(() => {
+    if (message) ref.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }, [message]);
+  useEffect(() => {
+    const onRated = () => setRated(true);
+    window.addEventListener(RATED_EVENT, onRated);
+    return () => window.removeEventListener(RATED_EVENT, onRated);
+  }, []);
 
   function rate(stars: number) {
-    onClose();
+    haptic("select");
+    onClose?.();
     openFeedback(stars);
   }
 
   return (
-    <section ref={ref} className="after-save" aria-labelledby="after-title" role="status">
-      <div className="after-head">
-        <span className="after-check" aria-hidden="true">
-          ✓
-        </span>
-        <div>
-          <h3 id="after-title">{message}</h3>
-          <p className="status">Nice work. A couple of things you might like:</p>
+    <section ref={ref} className={`after-save${message ? "" : " is-standing"}`} aria-label={message ?? "More you can do"}>
+      {message && (
+        <div className="after-head" role="status">
+          <span ref={checkRef} className="after-check" aria-hidden="true">
+            ✓
+          </span>
+          <div>
+            <h3>{message}</h3>
+            {milestone && <p className="after-milestone">{milestone}</p>}
+            <p className="status">Nice work. A couple of things you might like:</p>
+          </div>
         </div>
-      </div>
+      )}
 
       <div className="after-list">
         <section className="after-item">
@@ -90,9 +112,11 @@ export function AfterSave({ message, pro, onClose, onGetPro, gallery }: Props) {
           </section>
         )}
       </div>
-      <button type="button" className="btn after-close" onClick={onClose}>
-        Close
-      </button>
+      {onClose && (
+        <button type="button" className="btn after-close" onClick={onClose}>
+          Close
+        </button>
+      )}
     </section>
   );
 }

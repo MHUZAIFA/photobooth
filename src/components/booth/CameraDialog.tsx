@@ -1,5 +1,6 @@
 "use client";
 
+import { haptic } from "@/lib/client/feel";
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
 import { useModalDialog } from "@/hooks/useModalDialog";
 import { useSwipe } from "@/hooks/useSwipe";
@@ -223,6 +224,7 @@ export function CameraDialog({ open, targets, onCapture, onClose, filter, onFilt
       return photo;
     }
     setShutterKey((k) => k + 1);
+    haptic("shutter");
     return captureVideoFrame(video, mirrored);
   }
 
@@ -244,6 +246,7 @@ export function CameraDialog({ open, targets, onCapture, onClose, filter, onFilt
         for (let c = seconds; c > 0; c--) {
           if (abortRef.current) return;
           setCount(c);
+          haptic("select");
           await wait(1000);
         }
         if (abortRef.current) return;
@@ -293,7 +296,7 @@ export function CameraDialog({ open, targets, onCapture, onClose, filter, onFilt
       <div className={`capture-shell${screenFlash ? " lit" : ""}`}>
         <header className="capture-top">
           <button type="button" className="icon-btn" onClick={cancel} aria-label="Close camera">
-            <Icon name="close" size={22} strokeWidth={2} />
+            <Icon name="close" size={24} />
           </button>
           <h2 id="capture-title" className="capture-title">
             {shooting ? `Photo ${shot} of ${total}` : left ? `${left} square${left > 1 ? "s" : ""} to fill` : "Retake this square"}
@@ -319,7 +322,7 @@ export function CameraDialog({ open, targets, onCapture, onClose, filter, onFilt
               disabled={shooting}
               title={torch ? "Flash: uses your camera light" : "Flash: lights you up with the screen"}
             >
-              <Icon name="flash" filled={flash} />
+              <Icon name={flash ? "flash" : "flashOff"} />
               <span className="visually-hidden">Flash</span>
             </button>
             <button
@@ -336,7 +339,7 @@ export function CameraDialog({ open, targets, onCapture, onClose, filter, onFilt
               <span className="visually-hidden">Ring light</span>
             </button>
             <button type="button" className={`icon-btn${grid ? " on" : ""}`} aria-pressed={grid} onClick={() => setGrid((g) => !g)} title="Grid lines">
-              <Icon name="grid" strokeWidth={1.6} />
+              <Icon name="grid" />
               <span className="visually-hidden">Grid</span>
             </button>
             <button
@@ -423,7 +426,7 @@ export function CameraDialog({ open, targets, onCapture, onClose, filter, onFilt
                       </p>
                     </div>
                     <button type="button" className="icon-btn" onClick={() => setPicker(false)} aria-label="Close pose guide">
-                      <Icon name="close" size={18} strokeWidth={2} />
+                      <Icon name="close" size={20} />
                     </button>
                   </div>
                   {guideError && (

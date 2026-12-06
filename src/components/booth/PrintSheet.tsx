@@ -42,15 +42,7 @@ export function PrintSheet({ job, onDone }: { job: Job | null; onDone: () => voi
   const { layout, paper, url } = job;
   const twoUp = paper === "photo-4x6" && isStrip(layout);
   const pageSize =
-    paper === "letter"
-      ? "letter"
-      : paper === "a4"
-        ? "A4"
-        : paper === "strip-2x6"
-          ? "2in 6in"
-          : twoUp
-            ? "4in 6in"
-            : `${layout.widthIn}in ${layout.heightIn}in`;
+    paper === "letter" ? "letter" : paper === "a4" ? "A4" : paper === "strip-2x6" ? "2in 6in" : twoUp ? "4in 6in" : `${layout.widthIn}in ${layout.heightIn}in`;
   const size = { width: `${layout.widthIn}in`, height: `${layout.heightIn}in` };
 
   const total = twoUp ? 2 : 1;

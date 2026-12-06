@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { SessionView } from "@/lib/api-types";
 import { isId } from "@/lib/ids";
@@ -28,6 +28,7 @@ function takeTokenFromHash(): string | null {
 export function SharedBooth() {
   const params = useParams<{ id: string }>();
   const id = params.id;
+  const startTab = useSearchParams().get("step");
   const [status, setStatus] = useState<Status>({ kind: "loading" });
 
   useEffect(() => {
@@ -67,7 +68,7 @@ export function SharedBooth() {
   const remote: RemoteBooth | null = useMemo(
     () =>
       status.kind === "ready"
-        ? { id, token: status.booth.token, role: status.booth.role, guestToken: status.booth.guestToken, initial: status.view, onClosed }
+        ? { id, token: status.booth.token, role: status.booth.role, guestToken: status.booth.guestToken, initial: status.view, onClosed, startTab }
         : null,
     // Only rebuild when the booth itself changes, not on every status tick.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -87,8 +88,8 @@ export function SharedBooth() {
         <>
           <h1>This link is missing its key</h1>
           <p>
-            Shared booth links end with a secret part after a <code>#</code>. Some messaging apps cut it off. Ask your
-            person to send the whole link again, or to copy it with the Copy button.
+            Shared booth links end with a secret part after a <code>#</code>. Some messaging apps cut it off. Ask your person to send the whole link again, or
+            to copy it with the Copy button.
           </p>
         </>
       )}
@@ -96,8 +97,8 @@ export function SharedBooth() {
         <>
           <h1>This booth has closed</h1>
           <p>
-            Shared booths close after 24 hours, or sooner if the person who started it deleted it. The photos have been
-            deleted. If you downloaded the strip, it&apos;s still safe on your device.
+            Shared booths close after 24 hours, or sooner if the person who started it deleted it. The photos have been deleted. If you downloaded the strip,
+            it&apos;s still safe on your device.
           </p>
           <Link className="btn btn-primary" href="/booth">
             Start a new strip

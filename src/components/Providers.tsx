@@ -1,8 +1,10 @@
 "use client";
 
+import { domAnimation, LazyMotion } from "motion/react";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import type { ProStatus } from "@/lib/api-types";
 import { proApi } from "@/lib/client/api";
+import { haptic } from "@/lib/client/feel";
 
 interface ProContextValue extends ProStatus {
   loaded: boolean;
@@ -76,6 +78,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
   const toast = useCallback(
     (text: string, tone: ToastTone = "info") => {
       const id = nextId.current++;
+      if (tone !== "info") haptic(tone);
       setToasts((t) => [...t.filter((x) => x.text !== text).slice(-(MAX_TOASTS - 1)), { id, text, tone }]);
       setTimeout(() => dismiss(id), TOAST_MS[tone]);
     },
@@ -83,6 +86,15 @@ export function Providers({ children }: { children: React.ReactNode }) {
   );
 
   useConnectivityToasts(toast);
+
+  useEffect(() => {
+    const onChange = (e: Event) => {
+      const t = e.target;
+      if (t instanceof HTMLInputElement && (t.type === "radio" || t.type === "checkbox") && !t.hasAttribute("switch")) haptic("select");
+    };
+    document.addEventListener("change", onChange);
+    return () => document.removeEventListener("change", onChange);
+  }, []);
 
   const toastRegion = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -98,7 +110,9 @@ export function Providers({ children }: { children: React.ReactNode }) {
   return (
     <ProContext.Provider value={proValue}>
       <ToastContext.Provider value={toast}>
-        {children}
+        <LazyMotion features={domAnimation} strict>
+          {children}
+        </LazyMotion>
         <div ref={toastRegion} className="toast-region" aria-live="polite" popover="manual">
           {toasts.map((t) => (
             <div key={t.id} className={`toast ${t.tone}`} role={t.tone === "error" ? "alert" : "status"}>

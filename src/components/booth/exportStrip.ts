@@ -33,7 +33,10 @@ export interface ExportOptions {
 }
 
 /** Renders the finished strip at full print resolution (or a smaller `ppi` for uploads). */
-export async function renderStripCanvas(state: StripSource, { ppi = PRINT_DPI, date = new Date(), watermark, qrUrl }: ExportOptions): Promise<HTMLCanvasElement> {
+export async function renderStripCanvas(
+  state: StripSource,
+  { ppi = PRINT_DPI, date = new Date(), watermark, qrUrl }: ExportOptions,
+): Promise<HTMLCanvasElement> {
   const layout = getLayout(state.layoutId);
   const frame = getFrame(state.settings.frameId);
   const fonts = readFontSet();
@@ -67,9 +70,7 @@ export async function renderStripCanvas(state: StripSource, { ppi = PRINT_DPI, d
 }
 
 export function canvasToBlob(canvas: HTMLCanvasElement, type: "image/png" | "image/jpeg", quality = 0.92): Promise<Blob> {
-  return new Promise((resolve, reject) =>
-    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("Export failed"))), type, quality),
-  );
+  return new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("Export failed"))), type, quality));
 }
 
 export function downloadBlob(blob: Blob, filename: string) {

@@ -8,6 +8,9 @@ export interface StoredBooth {
   /** Only the creator keeps the friend's link, so they can send it again. */
   guestToken?: string;
   galleryToken?: string;
+  /** Last seen progress, so news is only announced when it changes. */
+  theirsDone?: boolean;
+  ready?: boolean;
 }
 
 const boothKey = (id: string) => `sbs-booth:${id}`;
@@ -16,6 +19,21 @@ const COPIES_KEY = "sbs-copies";
 export const saveBooth = (id: string, data: StoredBooth) => storage.writeJson(boothKey(id), data);
 export const loadBooth = (id: string) => storage.readJson<StoredBooth | null>(boothKey(id), null);
 export const forgetBooth = (id: string) => storage.remove(boothKey(id));
+
+/** Every shared booth this device has joined or started. */
+export function listBooths(): { id: string; booth: StoredBooth }[] {
+  const out: { id: string; booth: StoredBooth }[] = [];
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (!key?.startsWith("sbs-booth:")) continue;
+      const id = key.slice("sbs-booth:".length);
+      const booth = loadBooth(id);
+      if (booth?.token) out.push({ id, booth });
+    }
+  } catch {}
+  return out;
+}
 
 /** Tokens travel in the URL fragment (#k=...), which browsers never send to servers or in referrers. */
 export function guestLink(origin: string, id: string, guestToken: string) {

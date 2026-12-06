@@ -5,6 +5,8 @@ import { usePathname } from "next/navigation";
 import { AccountTab } from "./Account";
 import { Icon, type IconName } from "./Icon";
 import { usePro } from "./Providers";
+import { haptic } from "@/lib/client/feel";
+import { useUnreadCount } from "@/lib/client/notifications";
 
 interface NavItem {
   href: string;
@@ -55,12 +57,18 @@ export function StaticNavLinks() {
   return <Links pathname={null} />;
 }
 
-function TabLink({ item, pathname, filled = false }: { item: NavItem; pathname: string; filled?: boolean }) {
+function TabLink({ item, pathname, unlocked = false }: { item: NavItem; pathname: string; unlocked?: boolean }) {
   const current = currentFor(pathname, item.href);
   const booth = item.href === "/booth";
   return (
-    <Link href={item.href} aria-current={current} className={booth ? "tab-booth" : undefined} aria-label={booth ? item.label : undefined}>
-      <Icon name={item.icon} size={22} filled={filled} />
+    <Link
+      href={item.href}
+      onClick={() => haptic(booth ? "shutter" : "tap")}
+      aria-current={current}
+      className={booth ? "tab-booth" : unlocked ? "tab-unlocked" : undefined}
+      aria-label={booth ? item.label : undefined}
+    >
+      <Icon name={item.icon} size={booth ? 28 : 22} filled={unlocked} active={Boolean(current)} />
       {!booth && <span>{item.label}</span>}
     </Link>
   );
@@ -75,10 +83,11 @@ export function MobileNav() {
   const { pro } = usePro();
   return (
     <nav className="mobile-nav" aria-label="Main">
+      <span className="tab-bar-shadow" aria-hidden="true" />
       <TabLink item={pro ? HOME_TAB : GALLERY_TAB} pathname={pathname} />
       <TabLink item={POSES_TAB} pathname={pathname} />
       <TabLink item={BOOTH_TAB} pathname={pathname} />
-      <TabLink item={PRO_TAB} pathname={pathname} filled={pro} />
+      <TabLink item={PRO_TAB} pathname={pathname} unlocked={pro} />
       <AccountTab />
     </nav>
   );
@@ -92,6 +101,26 @@ export function HeaderPro() {
     <Link href="/pro" className="header-pro" aria-label="Get Pro">
       <Icon name="cart" size={20} />
       <span className="header-pro-badge">Pro</span>
+    </Link>
+  );
+}
+
+/** Bell in the header; a dot shows how many notes are unread. */
+export function HeaderBell() {
+  const unread = useUnreadCount();
+  return (
+    <Link
+      href="/notifications"
+      className="header-bell"
+      aria-label={unread ? `Notifications, ${unread} new` : "Notifications"}
+      onClick={() => haptic("tap")}
+    >
+      <Icon name="bell" size={22} active={unread > 0} />
+      {unread > 0 && (
+        <span className="header-bell-count" aria-hidden="true">
+          {unread > 9 ? "9+" : unread}
+        </span>
+      )}
     </Link>
   );
 }

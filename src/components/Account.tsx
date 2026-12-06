@@ -8,6 +8,7 @@ import { createPortal } from "react-dom";
 import { markSelectionForRestore } from "./booth/selection";
 import { Icon } from "./Icon";
 import { ThemeOptions } from "./ThemeSwitcher";
+import { haptic } from "@/lib/client/feel";
 
 interface AccountState {
   /** Accounts are configured on this site. */
@@ -104,7 +105,7 @@ function SignedInMenu({ onClose }: { onClose: () => void }) {
             void clerk.signOut();
           }}
         >
-          <Icon name="close" size={20} />
+          <Icon name="signOut" size={20} />
           Sign out
         </button>
       </nav>
@@ -172,8 +173,17 @@ export function AccountTab() {
   const signedIn = a.enabled && a.loaded && a.signedIn;
   return (
     <>
-      <button type="button" className="tab-account" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
-        {signedIn ? <ClerkAvatar /> : <Icon name="user" size={22} />}
+      <button
+        type="button"
+        className="tab-account"
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        onClick={() => {
+          haptic("tap");
+          setOpen((o) => !o);
+        }}
+      >
+        {signedIn ? <ClerkAvatar /> : <Icon name="user" size={22} active={open} />}
         <span>{signedIn ? "You" : "Account"}</span>
       </button>
       {open && <AccountSheet onClose={close} />}

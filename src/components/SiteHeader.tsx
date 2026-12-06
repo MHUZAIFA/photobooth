@@ -2,7 +2,8 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { AccountButtons } from "./Account";
 import { LogoMark } from "./Logo";
-import { HeaderPro, MobileNav, NavLinks, StaticNavLinks } from "./NavLinks";
+import { BoothWatcher } from "./booth/BoothWatcher";
+import { HeaderBell, HeaderPro, MobileNav, NavLinks, StaticNavLinks } from "./NavLinks";
 import { ThemeSwitcher } from "./ThemeSwitcher";
 
 export function SiteHeader() {
@@ -18,6 +19,7 @@ export function SiteHeader() {
             <Suspense fallback={<StaticNavLinks />}>
               <NavLinks />
             </Suspense>
+            <HeaderBell />
             <HeaderPro />
             <div className="header-extras">
               <AccountButtons />
@@ -28,6 +30,7 @@ export function SiteHeader() {
       </header>
       <Suspense fallback={null}>
         <MobileNav />
+        <BoothWatcher />
       </Suspense>
     </>
   );

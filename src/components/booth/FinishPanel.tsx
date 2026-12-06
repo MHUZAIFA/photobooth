@@ -12,6 +12,7 @@ import { useToast } from "../Providers";
 import { QrCode } from "../QrCode";
 import { canvasToBlob, downloadBlob, renderStripCanvas, stripFilename } from "./exportStrip";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
+import { countStrip } from "@/lib/client/feel";
 import { useModalDialog } from "@/hooks/useModalDialog";
 import { AfterSave } from "./AfterSave";
 import { GalleryOptIn } from "./GalleryOptIn";
@@ -77,6 +78,9 @@ export function FinishPanel({ state, locked, pro, onNeedPro, onGetPro, proItems,
   const sheetRef = useModalDialog(sheetOpen);
   const [showPrint, setShowPrint] = useState(false);
   const [doneMessage, setDoneMessage] = useState<string | null>(null);
+  const [milestone, setMilestone] = useState<string | null>(null);
+  const [cheer, setCheer] = useState(0);
+  const [countedSig, setCountedSig] = useState<string | null>(null);
   // Signed-in strips are saved anyway, so the QR is on by default for them; guests opt in.
   const [withQr, setWithQr] = useState(false);
   const [phone, setPhone] = useState<HostedStrip | null>(null);
@@ -122,8 +126,15 @@ export function FinishPanel({ state, locked, pro, onNeedPro, onGetPro, proItems,
     return renderStripCanvas(state, { watermark, qrUrl });
   }
 
-  function saved(message: string) {
+  /** Shows what happened; the first time a strip is kept, it is counted and celebrated. */
+  function saved(message: string, kept = true) {
     setDoneMessage(message);
+    if (!kept) return;
+    const sig = stripSignature(state, watermark);
+    if (countedSig === sig) return;
+    setCountedSig(sig);
+    setMilestone(countStrip().milestone);
+    setCheer((c) => c + 1);
   }
 
   function closeSheet() {
@@ -209,12 +220,12 @@ export function FinishPanel({ state, locked, pro, onNeedPro, onGetPro, proItems,
         )}
         <ActionButton icon="phone" label="Send to phone" busy={busy === "phone"} onClick={toPhone} disabled={idle} />
         <ActionButton
-          icon="grid"
+          icon="qr"
           label={withQr ? "QR on strip" : "Add QR"}
           onClick={() => {
             const next = !withQr;
             setWithQr(next);
-            saved(next ? "A QR code will be on your strip" : "The QR code is off your strip");
+            saved(next ? "A QR code will be on your strip" : "The QR code is off your strip", false);
           }}
           pressed={withQr}
         />
@@ -263,15 +274,17 @@ export function FinishPanel({ state, locked, pro, onNeedPro, onGetPro, proItems,
         </div>
       )}
 
-      {account.enabled && account.signedIn && !doneMessage && (
+      {account.enabled && account.signedIn && (!doneMessage || !asSheet) && (
         <Link href="/album" className="btn-link sheet-album">
           Open my album
         </Link>
       )}
 
-      {doneMessage && (
+      {asSheet && doneMessage && (
         <AfterSave
           message={doneMessage}
+          milestone={milestone}
+          cheer={cheer}
           pro={pro}
           onClose={() => closeSheet()}
           onGetPro={() => {
@@ -281,6 +294,7 @@ export function FinishPanel({ state, locked, pro, onNeedPro, onGetPro, proItems,
           gallery={galleryOffer}
         />
       )}
+      {!asSheet && <AfterSave message={doneMessage} milestone={milestone} cheer={cheer} pro={pro} onGetPro={onGetPro} gallery={galleryOffer} />}
     </>
   );
 
