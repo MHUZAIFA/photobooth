@@ -13,6 +13,7 @@ import { QrCode } from "../QrCode";
 import { canvasToBlob, downloadBlob, renderStripCanvas, stripFilename } from "./exportStrip";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { countStrip } from "@/lib/client/feel";
+import { offerInstall } from "@/lib/client/install";
 import { useModalDialog } from "@/hooks/useModalDialog";
 import { AfterSave } from "./AfterSave";
 import { GalleryOptIn } from "./GalleryOptIn";
@@ -133,8 +134,11 @@ export function FinishPanel({ state, locked, pro, onNeedPro, onGetPro, proItems,
     const sig = stripSignature(state, watermark);
     if (countedSig === sig) return;
     setCountedSig(sig);
-    setMilestone(countStrip().milestone);
+    const made = countStrip();
+    setMilestone(made.milestone);
     setCheer((c) => c + 1);
+    // A good moment to suggest the home screen: right after the first strip, once the confetti settles.
+    if (made.total === 1) window.setTimeout(() => offerInstall(), 2500);
   }
 
   function closeSheet() {

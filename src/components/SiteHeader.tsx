@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { AccountButtons } from "./Account";
 import { LogoMark } from "./Logo";
 import { BoothWatcher } from "./booth/BoothWatcher";
+import { InstallPrompt } from "./InstallPrompt";
 import { HeaderBell, HeaderPro, MobileNav, NavLinks, StaticNavLinks } from "./NavLinks";
 import { ThemeSwitcher } from "./ThemeSwitcher";
 
@@ -31,6 +32,7 @@ export function SiteHeader() {
       <Suspense fallback={null}>
         <MobileNav />
         <BoothWatcher />
+        <InstallPrompt />
       </Suspense>
     </>
   );

@@ -9,6 +9,7 @@ import { markSelectionForRestore } from "./booth/selection";
 import { Icon } from "./Icon";
 import { ThemeOptions } from "./ThemeSwitcher";
 import { haptic } from "@/lib/client/feel";
+import { offerInstall, useInstallWay } from "@/lib/client/install";
 
 interface AccountState {
   /** Accounts are configured on this site. */
@@ -116,6 +117,7 @@ function SignedInMenu({ onClose }: { onClose: () => void }) {
 /** Account options for phones, in a sheet that rises just above the tab bar. */
 function AccountSheet({ onClose }: { onClose: () => void }) {
   const a = useAccount();
+  const installWay = useInstallWay();
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -141,6 +143,19 @@ function AccountSheet({ onClose }: { onClose: () => void }) {
         </div>
         {a.enabled && a.signedIn && <SignedInMenu onClose={onClose} />}
         <ThemeOptions name="sheet-theme" />
+        {installWay && (
+          <button
+            type="button"
+            className="btn account-install"
+            onClick={() => {
+              onClose();
+              offerInstall(true);
+            }}
+          >
+            <Icon name="phone" size={18} />
+            Add to home screen
+          </button>
+        )}
         {a.enabled && !a.signedIn && (
           <div className="account-signin">
             <p className="status">Sign in to keep your strips forever and find them on any device.</p>
