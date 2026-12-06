@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import type { GalleryManageView } from "@/lib/api-types";
+import { SetupCheckList } from "./SetupCheckList";
 
 export function AdminQueue() {
   const [authed, setAuthed] = useState<boolean | null>(null);
@@ -107,6 +108,7 @@ export function AdminQueue() {
           ))}
         </div>
       )}
+      <SetupCheckList />
     </>
   );
 }

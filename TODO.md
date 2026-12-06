@@ -83,18 +83,32 @@ openssl rand -base64 48
 
 ## Part 4: Put the site on Vercel (20 minutes)
 
-- [ ] **4.1** Create a repository on GitHub and push this project to it.
+> **Checked on 6 Dec 2026** (Vercel project `photobooth` in team `mhuzaifa1s-projects`, live at `mh-sidebyside.vercel.app`):
+>
+> | Item | Status |
+> | --- | --- |
+> | Latest deploy (commit 4df02a8) | ✓ Ready, no runtime errors in the last 24 h |
+> | Database (Upstash) | ✓ Connected (`KV_REST_API_URL` / `KV_REST_API_TOKEN`) |
+> | Stripe | ½: `STRIPE_SECRET_KEY` connected. `STRIPE_PRO_PRICE_ID` and `STRIPE_WEBHOOK_SECRET` are still missing (Part 5) |
+> | Photo storage (Blob) | ✕ **Not connected.** No `BLOB_READ_WRITE_TOKEN`. Uploads fail until you do 4.4 |
+> | Clerk | ✕ Installed, but its keys are named `NEXT_PUBLIC_AUTHENTICATION_CLERK_…` / `AUTHENTICATION_CLERK_…`, so the app doesn't see them (see 4b.2) |
+> | Resend | ✕ Installed on the team, but not connected to this project (see 4b.7) |
+> | `LICENSE_SECRET`, `ADMIN_PASSWORD`, `CRON_SECRET` | ✕ Missing. **Without `LICENSE_SECRET`, Pro, pose tries and admin sign-in fail on the live site** (4.6) |
+> | `NEXT_PUBLIC_APP_URL` | ✓ Set to `https://sidebyside.mhuzaifa.dev` for Production. Takes effect on the next deploy |
+> | `sidebyside.mhuzaifa.dev` | ½: Added to the project, waiting for the Cloudflare record (4a.2) |
+
+- [x] **4.1** Create a repository on GitHub and push this project to it.
   - The `.env.local` file is ignored by git, so your secrets stay out.
-- [ ] **4.2** Go to <https://vercel.com>, click **Add New → Project**, and import the repository.
-- [ ] **4.3** Click **Deploy**.
+- [x] **4.2** Go to <https://vercel.com>, click **Add New → Project**, and import the repository.
+- [x] **4.3** Click **Deploy**.
   - The first deploy may show errors, because storage isn't connected yet. That's expected.
 - [ ] **4.4** Connect photo storage: in the project, open **Storage → Create → Blob**, then **Connect** it to this project.
-- [ ] **4.5** Connect the database: open **Storage** (or **Marketplace**) → **Upstash → Redis**. Create a free database and **Connect** it to this project.
+- [x] **4.5** Connect the database: open **Storage** (or **Marketplace**) → **Upstash → Redis**. Create a free database and **Connect** it to this project.
 - [ ] **4.6** Go to **Settings → Environment Variables** and add these for **Production** and **Preview**:
 
   | Name | Value |
   | --- | --- |
-  | `NEXT_PUBLIC_APP_URL` | Your site address, e.g. `https://side-by-side.vercel.app` (no `/` at the end) |
+  | `NEXT_PUBLIC_APP_URL` | Already set for Production ✓ |
   | `LICENSE_SECRET` | From step 3.1 |
   | `ADMIN_PASSWORD` | From step 3.2 |
   | `CRON_SECRET` | From step 3.3 |
@@ -108,15 +122,35 @@ openssl rand -base64 48
   - **Android:** menu, then **Install app**.
 
   It should open like a real app.
+- [ ] **4.10** Check everything at once: open `https://sidebyside.mhuzaifa.dev/admin`, sign in, and press **Run check** under **Setup check**.
+  - Every line should show a green ✓. Each line that isn't green says what to fix.
+  - It checks the site address, storage, the database, Stripe (including the webhook address) and the secrets. It never shows a secret's value.
+
+## Part 4a: Put the site on sidebyside.mhuzaifa.dev (10 minutes)
+
+Your domain's DNS is at **Cloudflare** (the main `mhuzaifa.dev` already points to Vercel), so the record is added there.
+
+- [x] **4a.1** `sidebyside.mhuzaifa.dev` is added to the Vercel project (done for you).
+- [ ] **4a.2** In Cloudflare, open `mhuzaifa.dev`, then **DNS → Records → Add record**:
+  - **Type:** CNAME
+  - **Name:** `sidebyside`
+  - **Target:** `711ba1e167391f73.vercel-dns-017.com` (the value Vercel recommends; `cname.vercel-dns.com` also works)
+  - **Proxy status:** turn the orange cloud **off** (grey, "DNS only"). Vercel needs to see the traffic directly to issue the HTTPS certificate.
+- [ ] **4a.3** Back in Vercel's **Domains** page, wait until the domain shows **Valid Configuration**. This usually takes a few minutes.
+- [ ] **4a.4** `NEXT_PUBLIC_APP_URL` is already set to `https://sidebyside.mhuzaifa.dev` for Production (done for you). Once the domain works, **Redeploy**.
+  - It must be redeployed: this address is built into the pages, share links, Stripe return links and the credit line on free strips.
+  - For **Preview**, either leave it out or use the preview address. Otherwise preview share links point at the live site.
+- [ ] **4a.5** Optional: keep only one address. In **Domains**, set the old `….vercel.app` address to **redirect** to `sidebyside.mhuzaifa.dev`.
+- [ ] **4a.6** Run the **Setup check** (4.10) from `https://sidebyside.mhuzaifa.dev/admin`. **Site address** should be green.
 
 ## Part 4b: Turn on accounts and feedback emails (20 minutes)
 
 ### Accounts (Clerk): lets people keep their strips forever
 
-- [ ] **4b.1** Sign up at <https://dashboard.clerk.com> and create an application.
+- [x] **4b.1** Sign up at <https://dashboard.clerk.com> and create an application. (Done through Vercel's Clerk integration.)
   - Name it "Side by Side".
   - Turn on the sign-in methods you want: **Email** and **Google** are a good start.
-- [ ] **4b.2** On the **API keys** page, copy both keys into Vercel:
+- [ ] **4b.2** Clerk is installed through Vercel, but its keys got the prefix `AUTHENTICATION_`. Fix the names: in Vercel, open **Storage** (or **Integrations → Clerk**), open the Clerk resource, then **Projects → photobooth → ⋯ → Edit / Reconnect**. Clear the **environment variable prefix**, then save. The keys must be named exactly:
   - `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` (starts with `pk_`)
   - `CLERK_SECRET_KEY` (starts with `sk_`)
 - [ ] **4b.3** Redeploy.
@@ -126,17 +160,22 @@ openssl rand -base64 48
   - Sign in, make a strip, and choose **Save to my album**.
   - Open **My album** and check it's there.
   - Delete it.
-- [ ] **4b.5** Before launch, switch Clerk to a **production instance** and add your domain. In Clerk, go to **Domains** and follow the DNS steps it shows. Then put the production keys in Vercel.
+- [ ] **4b.5** Before launch, switch Clerk to a **production instance** with the domain `sidebyside.mhuzaifa.dev`.
+  - Clerk lists a few CNAME records (for example `clerk.sidebyside`). Add each one in **Cloudflare** with the orange cloud **off**.
+  - Put the production keys (`pk_live_…`, `sk_live_…`) in Vercel for Production and redeploy. The site already allows `clerk.sidebyside.mhuzaifa.dev`.
 
 ### Feedback emails (Resend): sends "Rate us" feedback to appliedinnovationlabs@gmail.com
 
 - [ ] **4b.6** Sign up at <https://resend.com> **using appliedinnovationlabs@gmail.com**.
   - Until you verify a domain, Resend can only email the address you signed up with.
-- [ ] **4b.7** Create an **API key**, add it to Vercel as `RESEND_API_KEY`, and redeploy.
+- [ ] **4b.7** Resend is installed on your Vercel team but **not connected to the photobooth project**. In Vercel, open the Resend integration, then **Connect Project → photobooth**, with no prefix. Check that `RESEND_API_KEY` appears in the project's environment variables, then redeploy.
 - [ ] **4b.8** Test it:
-  - On the site, click **★ Rate us** (bottom-left), pick some stars and send.
+  - On the site, click **★ Rate us** (bottom-right), pick some stars and send.
   - Check your inbox. Look in spam the first time.
-- [ ] **4b.9** Later (recommended): in Resend, go to **Domains**, add your domain, and set `FEEDBACK_FROM_EMAIL`, e.g. `Side by Side <feedback@yourdomain.com>`. This makes delivery more reliable.
+- [ ] **4b.9** Later (recommended): in Resend, go to **Domains** and add `sidebyside.mhuzaifa.dev`.
+  - Add the records Resend shows in **Cloudflare**, with the orange cloud off.
+  - Then set `FEEDBACK_FROM_EMAIL` to `Side by Side <feedback@sidebyside.mhuzaifa.dev>` and redeploy.
+  - This makes delivery more reliable, and lets feedback go to any address.
 - [ ] Feedback is also saved even if email fails. You can read it at `/api/admin/feedback` while signed in to `/admin`.
 
 ## Part 5: Set up Stripe in test mode (20 minutes)
@@ -154,7 +193,7 @@ The full guide with pictures-in-words is in **STRIPE_SETUP.md**. The short versi
   - Set **Checkout Sessions** to **Write**. Leave everything else as None.
   - Copy the key (starts with `rk_test_`).
 - [ ] **5.5** Open **Developers → Webhooks → Add endpoint**.
-  - URL: `https://YOUR-SITE/api/stripe/webhook`
+  - URL: `https://sidebyside.mhuzaifa.dev/api/stripe/webhook`
   - Events: `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `charge.refunded`
   - Save, then copy the **Signing secret** (starts with `whsec_`).
 - [ ] **5.6** In Vercel, add these environment variables:
@@ -237,7 +276,7 @@ for the error message.
   - On your phone, remove the old home-screen app and add it again to get the new icon.
 - [ ] **7.4c** **Check the Gallery photos:** each one under **Couples, friends and families** shows its photographer and licence. If you swap or add any, follow the steps at the bottom of `PHOTOS.md`.
 - [ ] **7.4d** In Vercel, make sure `DEV_PRO` is **not** set for Production. It's ignored there anyway, but leave it out to keep things clear.
-- [ ] **7.5** **(Optional) Add your own domain:** in Vercel, open **Settings → Domains**. Then update `NEXT_PUBLIC_APP_URL` and the Stripe webhook URL to the new address.
+- [ ] **7.5** Your domain is `sidebyside.mhuzaifa.dev` (Part 4a). If you made the Stripe webhook before moving to it, change the webhook URL in Stripe to `https://sidebyside.mhuzaifa.dev/api/stripe/webhook`. The **Setup check** shows a red ✕ until it matches.
 - [ ] **7.6** **In Stripe settings:**
   - Add your logo under **Branding**.
   - Turn on receipt emails under **Customer emails**.
@@ -283,7 +322,7 @@ Other wording:
 - [ ] **Launch price** (optional)
   - Set `NEXT_PUBLIC_PRO_REGULAR_PRICE_LABEL` (e.g. `$7.99`) in Vercel. The site then shows it crossed out next to your real price.
   - **Only do this if you'll really raise the price to that amount later.** Otherwise it's misleading.
-- [ ] **Credit line:** free strips print a small "made with Side by Side · your-site" line, which also advertises you. It takes its address from `NEXT_PUBLIC_APP_URL`, so set that to your real domain.
+- [ ] **Credit line:** free strips print a small "made with Side by Side · sidebyside.mhuzaifa.dev" line, which also advertises you. It takes its address from `NEXT_PUBLIC_APP_URL` (Part 4a).
 - [ ] **Shared booths:** if either person has Pro, both get Pro features in that booth. Mention this when you post about the app.
 - [ ] **Pose guide:** everyone gets 2 free tries, then it's Pro. Show it off in a short screen recording; it sells Pro better than a description.
 - [ ] **Pro looks:** Digicam, Night flash, Disposable and Film 35 are popular right now. Use them in your example strips.

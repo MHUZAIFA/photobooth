@@ -80,3 +80,9 @@ export interface PoseGuideStatus {
   pro: boolean;
   remaining: number | null;
 }
+
+export interface SetupCheck {
+  label: string;
+  state: "ok" | "warn" | "missing";
+  detail: string;
+}
