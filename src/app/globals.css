@@ -5053,29 +5053,29 @@ body:has(.account-sheet) .feedback {
 /* ---------- Clerk sign-in and account windows fill the phone screen ---------- */
 
 @media (max-width: 760px) {
-  .cl-modalBackdrop.cl-modalBackdrop {
+  .sbs-clerk-backdrop.sbs-clerk-backdrop {
     padding: 0;
     align-items: stretch;
     overflow-y: auto;
   }
-  .cl-modalContent.cl-modalContent {
+  .sbs-clerk-modal.sbs-clerk-modal {
     margin: 0;
     width: 100%;
     max-width: none;
     min-height: 100dvh;
     animation: none;
   }
-  .cl-modalContent.cl-modalContent .cl-rootBox {
+  .sbs-clerk-modal .sbs-clerk-root.sbs-clerk-root {
     width: 100%;
     min-height: 100dvh;
   }
-  .cl-modalContent.cl-modalContent .cl-card {
+  .sbs-clerk-modal .sbs-clerk-card.sbs-clerk-card {
     flex: 1;
     width: 100%;
     border-radius: 0;
     box-shadow: none;
   }
-  .cl-modalContent.cl-modalContent .cl-cardBox {
+  .sbs-clerk-modal .sbs-clerk-cardbox.sbs-clerk-cardbox {
     display: flex;
     flex-direction: column;
     width: 100%;
@@ -5085,7 +5085,7 @@ body:has(.account-sheet) .feedback {
     border: 0;
     box-shadow: none;
   }
-  .cl-modalContent.cl-modalContent .cl-card {
+  .sbs-clerk-modal .sbs-clerk-card.sbs-clerk-card {
     padding-top: max(3rem, env(safe-area-inset-top));
   }
 }

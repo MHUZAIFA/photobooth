@@ -60,11 +60,22 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 
+/** Our own class names on Clerk's windows, so the phone layout doesn't depend on Clerk's internal markup. */
+const CLERK_APPEARANCE = {
+  elements: {
+    modalBackdrop: "sbs-clerk-backdrop",
+    modalContent: "sbs-clerk-modal",
+    rootBox: "sbs-clerk-root",
+    cardBox: "sbs-clerk-cardbox",
+    card: "sbs-clerk-card",
+  },
+};
+
 /** Wraps the app in Clerk only when accounts are configured. */
 function AccountShell({ children }: { children: React.ReactNode }) {
   if (!ACCOUNTS_ENABLED) return <>{children}</>;
   return (
-    <ClerkProvider afterSignOutUrl={SIGNED_OUT_URL}>
+    <ClerkProvider afterSignOutUrl={SIGNED_OUT_URL} appearance={CLERK_APPEARANCE}>
       <ClerkAccountBridge>{children}</ClerkAccountBridge>
       <Suspense fallback={null}>
         <SignedOutReset />
