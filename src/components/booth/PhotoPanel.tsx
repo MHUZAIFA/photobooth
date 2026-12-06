@@ -29,8 +29,8 @@ export function PhotoPanel({ state, role, onSelect, onFiles, onCrop, onClear, on
   const editable = canEditSlot(layout, i, role);
 
   return (
-    <div>
-      <div className="btn-row" style={{ marginBottom: "1.25rem" }}>
+    <div className="photo-panel">
+      <div className="btn-row photo-actions">
         <button type="button" className="btn btn-primary" onClick={onOpenCamera} disabled={emptyEditable.length === 0 && !editable}>
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
             <path d="M4 7h3l2-2h6l2 2h3v12H4z" />
@@ -44,7 +44,7 @@ export function PhotoPanel({ state, role, onSelect, onFiles, onCrop, onClear, on
             <circle cx="9" cy="10" r="2" />
             <path d="m21 16-5-5-9 9" />
           </svg>
-          Choose from my photos
+          Choose <span className="label-long">from my </span>photos
         </button>
         <input
           ref={fileRef}
@@ -66,7 +66,7 @@ export function PhotoPanel({ state, role, onSelect, onFiles, onCrop, onClear, on
         <div className={`retake-bar${confirmRetake ? " confirm" : ""}`}>
           {confirmRetake ? (
             <>
-              <span>Clear your {mineCount} photos and shoot them again?</span>
+              <span>Clear all {mineCount} and reshoot?</span>
               <button
                 type="button"
                 className="btn btn-small btn-primary"
@@ -75,16 +75,16 @@ export function PhotoPanel({ state, role, onSelect, onFiles, onCrop, onClear, on
                   onRetakeAll();
                 }}
               >
-                Yes, retake
+                Retake
               </button>
-              <button type="button" className="btn btn-small btn-quiet" onClick={() => setConfirmRetake(false)}>
-                Keep them
+              <button type="button" className="btn-link" onClick={() => setConfirmRetake(false)}>
+                Keep
               </button>
             </>
           ) : (
             <>
               <span>All squares are filled.</span>
-              <button type="button" className="btn btn-small" onClick={() => setConfirmRetake(true)}>
+              <button type="button" className="btn-link" onClick={() => setConfirmRetake(true)}>
                 Retake all
               </button>
             </>
@@ -92,11 +92,9 @@ export function PhotoPanel({ state, role, onSelect, onFiles, onCrop, onClear, on
         </div>
       )}
 
-      <p className="status guide-hint">
-        Not sure how to pose? In the camera, tap the dotted outline for a pose guide.
-      </p>
-
-      <h3 id="squares-label">Squares</h3>
+      <h3 id="squares-label" className="sr-mobile">
+        Squares
+      </h3>
       <div className="slot-list" role="group" aria-labelledby="squares-label">
         {state.slots.map((s, idx) => {
           const mine = canEditSlot(layout, idx, role);
@@ -117,7 +115,7 @@ export function PhotoPanel({ state, role, onSelect, onFiles, onCrop, onClear, on
         })}
       </div>
 
-      <section aria-labelledby="active-square">
+      <section aria-labelledby="active-square" className={editable && !photo ? "desktop-only" : undefined}>
         <h3 id="active-square">
           Square {i + 1}
           {role && !editable && <span className="muted"> · theirs</span>}
@@ -132,7 +130,15 @@ export function PhotoPanel({ state, role, onSelect, onFiles, onCrop, onClear, on
             <p className="status">Drag the photo in the preview to reposition it, or use the sliders.</p>
             <div className="slider-row">
               <label htmlFor="zoom">Zoom</label>
-              <input id="zoom" type="range" min={1} max={MAX_ZOOM} step={0.01} value={photo.crop.zoom} onChange={(e) => onCrop(i, { zoom: Number(e.target.value) })} />
+              <input
+                id="zoom"
+                type="range"
+                min={1}
+                max={MAX_ZOOM}
+                step={0.01}
+                value={photo.crop.zoom}
+                onChange={(e) => onCrop(i, { zoom: Number(e.target.value) })}
+              />
             </div>
             <div className="slider-row">
               <label htmlFor="pan-x">Left · right</label>
@@ -142,7 +148,7 @@ export function PhotoPanel({ state, role, onSelect, onFiles, onCrop, onClear, on
               <label htmlFor="pan-y">Up · down</label>
               <input id="pan-y" type="range" min={0} max={1} step={0.01} value={photo.crop.y} onChange={(e) => onCrop(i, { y: Number(e.target.value) })} />
             </div>
-            <div className="btn-row" style={{ marginTop: "0.75rem" }}>
+            <div className="btn-row">
               <button type="button" className="btn btn-small" onClick={() => fileRef.current?.click()}>
                 Replace
               </button>
@@ -166,9 +172,7 @@ export function PhotoPanel({ state, role, onSelect, onFiles, onCrop, onClear, on
               if (files.length) onFiles(i, files);
             }}
           >
-            <p style={{ margin: "0 0 0.75rem" }}>
-              This square is empty. Add a photo you already have, take a new one, or drop an image here.
-            </p>
+            <p style={{ margin: "0 0 0.75rem" }}>This square is empty. Add a photo you already have, take a new one, or drop an image here.</p>
             <button type="button" className="btn btn-small btn-secondary" onClick={() => fileRef.current?.click()}>
               Choose from my photos
             </button>

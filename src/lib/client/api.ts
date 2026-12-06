@@ -1,5 +1,6 @@
 import type {
   CreateSessionResponse,
+  FeedbackItem,
   GalleryCard,
   GalleryManageView,
   GalleryReceipt,
@@ -97,4 +98,5 @@ export const adminApi = {
   logout: () => request<{ ok: true }>("/api/admin/login", DELETE),
   review: (id: string, decision: "approve" | "reject") => request<{ ok: true }>(`/api/admin/gallery/${id}`, jsonBody("POST", { decision })),
   setup: () => request<{ checks: SetupCheck[] }>("/api/admin/setup"),
+  feedback: () => request<{ items: FeedbackItem[] }>("/api/admin/feedback"),
 };

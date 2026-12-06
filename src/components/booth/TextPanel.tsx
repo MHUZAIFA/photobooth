@@ -40,6 +40,8 @@ const LABEL_STYLES: { id: LabelStyle; name: string }[] = [
   { id: "plain", name: "Marker" },
 ];
 
+const FONTS_FREE_FIRST = [...TEXT_FONTS].sort((x, y) => Number(x.pro) - Number(y.pro));
+
 const SPOT_NAMES = ["Top left", "Top", "Top right", "Left", "Centre", "Right", "Bottom left", "Bottom", "Bottom right"];
 
 function ProBadge({ show }: { show: boolean }) {
@@ -64,9 +66,9 @@ export function TextPanel({ state, role, isPro, stripReadOnly, onSettings, onTex
   };
 
   return (
-    <div>
+    <div className="groups">
       {/* ---------------- Strip text ---------------- */}
-      <fieldset disabled={stripReadOnly} style={{ border: 0, padding: 0, margin: 0 }}>
+      <fieldset className="groups" disabled={stripReadOnly}>
         <legend className="visually-hidden">Strip text</legend>
         {stripReadOnly && (
           <p className="note" style={{ marginBottom: "1rem" }}>
@@ -74,117 +76,121 @@ export function TextPanel({ state, role, isPro, stripReadOnly, onSettings, onTex
           </p>
         )}
 
-        <div className="field">
-          <label htmlFor="caption">
-            Caption <span className="field-hint">(up to {CAPTION_MAX} characters)</span>
-          </label>
-          <input
-            id="caption"
-            type="text"
-            maxLength={CAPTION_MAX}
-            value={settings.caption}
-            placeholder="e.g. first snow, together"
-            onChange={(e) => onSettings({ caption: e.target.value })}
-            autoComplete="off"
-          />
-        </div>
-
-        <div className="field">
-          <label htmlFor="subtitle">
-            Second line <span className="field-hint">(optional, smaller: a place, your names…)</span>
-          </label>
-          <input
-            id="subtitle"
-            type="text"
-            maxLength={SUBTITLE_MAX}
-            value={t.subtitle}
-            placeholder="e.g. Lisbon · Maya & Sam"
-            onChange={(e) => onText({ subtitle: e.target.value })}
-            autoComplete="off"
-          />
-        </div>
-
-        <h3 id="font-label">Caption font</h3>
-        <div className="chips" role="radiogroup" aria-labelledby="font-label">
-          {TEXT_FONTS.map((f) => (
-            <label key={f.id} className="chip">
-              <input type="radio" name="text-font" checked={t.font === f.id} onChange={() => onText({ font: f.id })} />
-              <span style={f.cssVar ? { fontFamily: `var(${f.cssVar})`, fontWeight: f.weight } : undefined}>
-                {f.name}
-                {f.pro && !isPro && " ★"}
-              </span>
+        <div className="group">
+          <div className="field">
+            <label htmlFor="caption">
+              Caption <span className="field-hint">(up to {CAPTION_MAX} characters)</span>
             </label>
-          ))}
-        </div>
-        {!isPro && <p className="status">★ fonts are part of Pro. You can try them here first.</p>}
-
-        <h3 id="color-label" style={{ marginTop: "1.25rem" }}>
-          Text colour
-          <ProBadge show={!isPro} />
-        </h3>
-        <div className="chips" role="radiogroup" aria-labelledby="color-label">
-          <label className="chip">
-            <input type="radio" name="text-color" checked={t.color === "auto"} onChange={() => onText({ color: "auto" })} />
-            <span>Match frame</span>
-          </label>
-          {TEXT_COLORS.map((c) => (
-            <label key={c.id} className="chip color-chip" title={c.name}>
-              <input type="radio" name="text-color" checked={t.color === c.id} onChange={() => onText({ color: c.id })} aria-label={c.name} />
-              <span style={{ background: c.id }} aria-hidden="true" />
-            </label>
-          ))}
-        </div>
-
-        <h3 id="size-label" style={{ marginTop: "1.25rem" }}>
-          Text size
-        </h3>
-        <div className="chips" role="radiogroup" aria-labelledby="size-label">
-          {SIZES.map((s) => (
-            <label key={s.id} className="chip">
-              <input type="radio" name="text-size" checked={t.size === s.id} onChange={() => onText({ size: s.id })} />
-              <span>{s.name}</span>
-            </label>
-          ))}
-        </div>
-
-        <hr className="divider" />
-
-        <label className="check">
-          <input type="checkbox" checked={settings.showDate} onChange={(e) => onSettings({ showDate: e.target.checked })} />
-          <span>Show a date</span>
-        </label>
-        {settings.showDate && (
-          <div style={{ display: "grid", gap: "0.5rem", margin: "0.75rem 0 0 1.75rem" }} role="radiogroup" aria-label="Date style">
-            <label className="check">
-              <input type="radio" name="date-style" checked={t.dateStyle === "dots"} onChange={() => onText({ dateStyle: "dots" })} />
-              <span className="mono">05 · 12 · 26</span>
-            </label>
-            <label className="check">
-              <input type="radio" name="date-style" checked={t.dateStyle === "long"} onChange={() => onText({ dateStyle: "long" })} />
-              <span>5 December 2026</span>
-            </label>
-            <label className="check">
-              <input type="radio" name="date-style" checked={t.dateStyle === "custom"} onChange={() => onText({ dateStyle: "custom" })} />
-              <span>My own text</span>
-            </label>
-            {t.dateStyle === "custom" && (
-              <input
-                type="text"
-                aria-label="Your own date text"
-                maxLength={DATE_CUSTOM_MAX}
-                value={t.dateCustom}
-                placeholder="e.g. summer '26"
-                onChange={(e) => onText({ dateCustom: e.target.value })}
-              />
-            )}
+            <input
+              id="caption"
+              type="text"
+              maxLength={CAPTION_MAX}
+              value={settings.caption}
+              placeholder="e.g. first snow, together"
+              onChange={(e) => onSettings({ caption: e.target.value })}
+              autoComplete="off"
+            />
           </div>
-        )}
+
+          <div className="field">
+            <label htmlFor="subtitle">
+              Second line <span className="field-hint">(optional, smaller: a place, your names…)</span>
+            </label>
+            <input
+              id="subtitle"
+              type="text"
+              maxLength={SUBTITLE_MAX}
+              value={t.subtitle}
+              placeholder="e.g. Lisbon · Maya & Sam"
+              onChange={(e) => onText({ subtitle: e.target.value })}
+              autoComplete="off"
+            />
+          </div>
+        </div>
+
+        <div className="group">
+          <h3 id="font-label">Caption font</h3>
+          <div className="chips" role="radiogroup" aria-labelledby="font-label">
+            {FONTS_FREE_FIRST.map((f) => (
+              <label key={f.id} className="chip">
+                <input type="radio" name="text-font" checked={t.font === f.id} onChange={() => onText({ font: f.id })} />
+                <span style={f.cssVar ? { fontFamily: `var(${f.cssVar})`, fontWeight: f.weight } : undefined}>
+                  {f.name}
+                  {f.pro && !isPro && " ★"}
+                </span>
+              </label>
+            ))}
+          </div>
+          {!isPro && <p className="status desktop-only">★ fonts are part of Pro. You can try them here first.</p>}
+        </div>
+
+        <div className="group">
+          <h3 id="size-label">Text size</h3>
+          <div className="chips" role="radiogroup" aria-labelledby="size-label">
+            {SIZES.map((s) => (
+              <label key={s.id} className="chip">
+                <input type="radio" name="text-size" checked={t.size === s.id} onChange={() => onText({ size: s.id })} />
+                <span>{s.name}</span>
+              </label>
+            ))}
+          </div>
+        </div>
+
+        <div className="group">
+          <label className="check">
+            <input type="checkbox" checked={settings.showDate} onChange={(e) => onSettings({ showDate: e.target.checked })} />
+            <span>Show a date</span>
+          </label>
+          {settings.showDate && (
+            <div className="date-styles" role="radiogroup" aria-label="Date style">
+              <label className="check">
+                <input type="radio" name="date-style" checked={t.dateStyle === "dots"} onChange={() => onText({ dateStyle: "dots" })} />
+                <span className="mono">05 · 12 · 26</span>
+              </label>
+              <label className="check">
+                <input type="radio" name="date-style" checked={t.dateStyle === "long"} onChange={() => onText({ dateStyle: "long" })} />
+                <span>5 December 2026</span>
+              </label>
+              <label className="check">
+                <input type="radio" name="date-style" checked={t.dateStyle === "custom"} onChange={() => onText({ dateStyle: "custom" })} />
+                <span>My own text</span>
+              </label>
+              {t.dateStyle === "custom" && (
+                <input
+                  type="text"
+                  aria-label="Your own date text"
+                  maxLength={DATE_CUSTOM_MAX}
+                  value={t.dateCustom}
+                  placeholder="e.g. summer '26"
+                  onChange={(e) => onText({ dateCustom: e.target.value })}
+                />
+              )}
+            </div>
+          )}
+        </div>
+
+        <div className="group">
+          <h3 id="color-label">
+            Text colour
+            <ProBadge show={!isPro} />
+          </h3>
+          <div className="chips" role="radiogroup" aria-labelledby="color-label">
+            <label className="chip">
+              <input type="radio" name="text-color" checked={t.color === "auto"} onChange={() => onText({ color: "auto" })} />
+              <span>Match frame</span>
+            </label>
+            {TEXT_COLORS.map((c) => (
+              <label key={c.id} className="chip color-chip" title={c.name}>
+                <input type="radio" name="text-color" checked={t.color === c.id} onChange={() => onText({ color: c.id })} aria-label={c.name} />
+                <span style={{ background: c.id }} aria-hidden="true" />
+              </label>
+            ))}
+          </div>
+        </div>
       </fieldset>
 
-      <hr className="divider" />
-
       {/* ---------------- Words on a photo ---------------- */}
-      <section aria-labelledby="label-title">
+      <section className="group" aria-labelledby="label-title">
         <h3 id="label-title">
           Words on a photo
           <ProBadge show={!isPro} />
@@ -245,7 +251,13 @@ export function TextPanel({ state, role, isPro, stripReadOnly, onSettings, onTex
                     <div className="spot-grid" role="radiogroup" aria-labelledby="spot-label">
                       {SPOT_NAMES.map((name, s) => (
                         <label key={s} className="spot" title={name}>
-                          <input type="radio" name="label-spot" checked={draft.spot === s} onChange={() => setLabel({ spot: s as LabelSpot })} aria-label={name} />
+                          <input
+                            type="radio"
+                            name="label-spot"
+                            checked={draft.spot === s}
+                            onChange={() => setLabel({ spot: s as LabelSpot })}
+                            aria-label={name}
+                          />
                           <span aria-hidden="true" />
                         </label>
                       ))}

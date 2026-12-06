@@ -6,9 +6,16 @@ import { feedbackApi } from "@/lib/client/api";
 import { errorText } from "@/lib/client/request";
 import { storage } from "@/lib/client/storage";
 
-const ASKED_KEY = "sbs-feedback-asked";
-/** Fired by the booth when someone downloads, shares or prints a strip. */
-export const STRIP_SAVED_EVENT = "sbs:strip-saved";
+const OPEN_EVENT = "sbs:open-feedback";
+const RATED_KEY = "sbs-rated";
+
+/** True once this device has sent a rating, so we stop asking for one. */
+export const hasRated = () => storage.read(RATED_KEY) === "1";
+
+/** Opens the feedback panel from anywhere, optionally with a star rating already chosen. */
+export function openFeedback(rating?: number) {
+  window.dispatchEvent(new CustomEvent(OPEN_EVENT, { detail: rating }));
+}
 
 type Stage = "closed" | "open" | "sending" | "thanks";
 
@@ -24,18 +31,15 @@ export function FeedbackWidget() {
   const panelRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
 
-  // After someone saves their first strip, ask once (per device) how it went.
   useEffect(() => {
-    const onSaved = () => {
-      if (storage.read(ASKED_KEY)) return;
-      storage.write(ASKED_KEY, "1");
-      setTimeout(() => {
-        setNudge(true);
-        setStage("open");
-      }, 1200);
+    const onOpen = (e: Event) => {
+      const stars = (e as CustomEvent<number | undefined>).detail;
+      if (stars) setRating(stars);
+      setNudge(true);
+      setStage("open");
     };
-    window.addEventListener(STRIP_SAVED_EVENT, onSaved);
-    return () => window.removeEventListener(STRIP_SAVED_EVENT, onSaved);
+    window.addEventListener(OPEN_EVENT, onOpen);
+    return () => window.removeEventListener(OPEN_EVENT, onOpen);
   }, []);
 
   useEffect(() => {
@@ -55,6 +59,7 @@ export function FeedbackWidget() {
     setError(null);
     try {
       await feedbackApi.send({ rating, message, email, page: pathname || "/", website: "" });
+      storage.write(RATED_KEY, "1");
       setStage("thanks");
       setTimeout(() => {
         setStage("closed");

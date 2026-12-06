@@ -8,8 +8,9 @@ import { renderStrip } from "@/lib/render";
 import { isNewFrame } from "@/lib/drops";
 import { LAYOUTS } from "@/lib/layouts";
 
-/** This month's drop first, so new frames are the first thing people see. */
-const FRAMES_NEW_FIRST = [...FRAMES].sort((a, b) => Number(isNewFrame(b)) - Number(isNewFrame(a)));
+/** New free frames, then free, then new Pro, then Pro. */
+const frameRank = (f: FrameTheme) => (f.pro ? 2 : 0) + (isNewFrame(f) ? 0 : 1);
+const FRAMES_SORTED = [...FRAMES].sort((a, b) => frameRank(a) - frameRank(b));
 
 /** Tiny live render of a frame so the swatch shows the real pattern. */
 export function FrameSwatch({ frame }: { frame: FrameTheme }) {
@@ -56,52 +57,53 @@ interface Props {
 
 export function FramePanel({ settings, onChange, isPro, readOnly }: Props) {
   return (
-    <fieldset disabled={readOnly} style={{ border: 0, padding: 0, margin: 0 }}>
+    <fieldset className="groups" disabled={readOnly}>
       {readOnly && (
         <p className="note">
           <span>The person who started this booth picks the frame. You&apos;ll see their changes here.</span>
         </p>
       )}
-      <h3 id="frame-label">Frame</h3>
-      <div className="option-grid" role="radiogroup" aria-labelledby="frame-label">
-        {FRAMES_NEW_FIRST.map((f) => (
-          <label key={f.id} className="option">
-            <input
-              type="radio"
-              name="frame"
-              value={f.id}
-              checked={settings.frameId === f.id}
-              onChange={() => onChange({ frameId: f.id, filter: getFrame(f.id).suggestedFilter })}
-            />
-            {isNewFrame(f) && <span className="badge badge-new">New</span>}
-            {f.pro && !isPro && <span className="badge badge-pro">Pro</span>}
-            <FrameSwatch frame={f} />
-            <span>
-              {f.name}
-              <br />
-              <small>{f.mood}</small>
-            </span>
-          </label>
-        ))}
+      <div className="group">
+        <h3 id="frame-label" className="sr-mobile">
+          Frame
+        </h3>
+        <div className="option-grid" role="radiogroup" aria-labelledby="frame-label">
+          {FRAMES_SORTED.map((f) => (
+            <label key={f.id} className="option">
+              <input
+                type="radio"
+                name="frame"
+                value={f.id}
+                checked={settings.frameId === f.id}
+                onChange={() => onChange({ frameId: f.id, filter: getFrame(f.id).suggestedFilter })}
+              />
+              {f.pro && !isPro && <span className="badge badge-pro">Pro</span>}
+              <FrameSwatch frame={f} />
+              <span>
+                {f.name}
+                {isNewFrame(f) && <span className="new-tag"> (New)</span>}
+                <br />
+                <small>{f.mood}</small>
+              </span>
+            </label>
+          ))}
+        </div>
       </div>
 
-      <hr className="divider" />
-
-      <h3 id="filter-label">Photo look</h3>
-      <div className="chips" role="radiogroup" aria-labelledby="filter-label">
-        {FILTERS.map((f) => (
-          <label key={f.id} className="chip">
-            <input type="radio" name="filter" value={f.id} checked={settings.filter === f.id} onChange={() => onChange({ filter: f.id })} />
-            <span>
-              {f.name}
-              {f.pro && !isPro && <em className="chip-pro">Pro</em>}
-            </span>
-          </label>
-        ))}
+      <div className="group">
+        <h3 id="filter-label">Photo look</h3>
+        <div className="chips" role="radiogroup" aria-labelledby="filter-label">
+          {FILTERS.map((f) => (
+            <label key={f.id} className="chip">
+              <input type="radio" name="filter" value={f.id} checked={settings.filter === f.id} onChange={() => onChange({ filter: f.id })} />
+              <span>
+                {f.name}
+                {f.pro && !isPro && <em className="chip-pro">Pro</em>}
+              </span>
+            </label>
+          ))}
+        </div>
       </div>
-      <p className="status" style={{ marginTop: "1rem" }}>
-        Caption, date and words on your photos live in the <strong>Text</strong> step.
-      </p>
     </fieldset>
   );
 }

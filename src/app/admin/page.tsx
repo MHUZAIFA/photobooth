@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { AdminQueue } from "@/components/AdminQueue";
 
 export const metadata: Metadata = {
-  title: "Moderation",
+  title: "Admin",
   robots: { index: false, follow: false },
 };
 

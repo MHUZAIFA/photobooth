@@ -2,14 +2,18 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import type { SessionGalleryView } from "@/lib/api-types";
 import { getLayout, type Role } from "@/lib/layouts";
 import { SignInToKeep, useAccount } from "../Account";
-import { STRIP_SAVED_EVENT } from "../FeedbackWidget";
+import { Icon, type IconName } from "../Icon";
 import { errorText } from "@/lib/client/request";
 import { useToast } from "../Providers";
 import { QrCode } from "../QrCode";
 import { canvasToBlob, downloadBlob, renderStripCanvas, stripFilename } from "./exportStrip";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
+import { useModalDialog } from "@/hooks/useModalDialog";
+import { AfterSave } from "./AfterSave";
 import { GalleryOptIn } from "./GalleryOptIn";
 import { hostStrip, stripSignature, type HostedStrip } from "./hosting";
 import { papersFor, PrintSheet, type Paper } from "./PrintSheet";
@@ -21,9 +25,39 @@ interface Props {
   /** Pro for this person, or for everyone in this shared booth. */
   pro: boolean;
   onNeedPro: () => void;
+  onGetPro: () => void;
   proItems?: React.ReactNode;
   remote: { id: string; token: string; role: Role; gallery: SessionGalleryView | null; refresh: () => void } | null;
+  /** Where the main Download button goes: the empty Next spot in the step bar. */
+  actionSlot?: HTMLElement | null;
 }
+
+function ActionButton({
+  icon,
+  label,
+  busy,
+  onClick,
+  pressed,
+  disabled,
+}: {
+  icon: IconName;
+  label: string;
+  busy?: boolean;
+  onClick: () => void;
+  pressed?: boolean;
+  disabled?: boolean;
+}) {
+  return (
+    <button type="button" className="finish-action" onClick={onClick} disabled={disabled} aria-pressed={pressed}>
+      <span className="finish-icon">
+        <Icon name={icon} size={22} />
+      </span>
+      {busy ? "Preparing…" : label}
+    </button>
+  );
+}
+
+const PHONE = "(max-width: 760px)";
 
 function expiryText(h: HostedStrip): string {
   if (h.saved || h.expiresAt === null) return "Saved in your album. It stays until you delete it.";
@@ -31,14 +65,18 @@ function expiryText(h: HostedStrip): string {
   return `This link works for ${hours} more hours, then the copy is deleted.`;
 }
 
-export function FinishPanel({ state, locked, pro, onNeedPro, proItems, remote }: Props) {
+export function FinishPanel({ state, locked, pro, onNeedPro, onGetPro, proItems, remote, actionSlot }: Props) {
   const toast = useToast();
   const account = useAccount();
   const layout = getLayout(state.layoutId);
   const papers = papersFor(layout);
   const [paper, setPaper] = useState<Paper>(papers[0].id);
   const [busy, setBusy] = useState<string | null>(null);
-  const [nudge, setNudge] = useState(false);
+  const asSheet = useMediaQuery(PHONE);
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const sheetRef = useModalDialog(sheetOpen);
+  const [showPrint, setShowPrint] = useState(false);
+  const [doneMessage, setDoneMessage] = useState<string | null>(null);
   // Signed-in strips are saved anyway, so the QR is on by default for them; guests opt in.
   const [withQr, setWithQr] = useState(false);
   const [phone, setPhone] = useState<HostedStrip | null>(null);
@@ -84,18 +122,23 @@ export function FinishPanel({ state, locked, pro, onNeedPro, proItems, remote }:
     return renderStripCanvas(state, { watermark, qrUrl });
   }
 
-  function saved() {
-    window.dispatchEvent(new Event(STRIP_SAVED_EVENT));
-    if (!pro) setNudge(true);
+  function saved(message: string) {
+    setDoneMessage(message);
   }
 
-  const download = (type: "png" | "jpg") =>
-    guard(async () => {
-      const blob = await canvasToBlob(await renderFinal(), type === "png" ? "image/png" : "image/jpeg", 0.92);
-      downloadBlob(blob, stripFilename(type));
-      toast(`Strip downloaded as ${type.toUpperCase()}.`, "success");
-      saved();
-    }, type);
+  function closeSheet() {
+    setSheetOpen(false);
+    setShowPrint(false);
+    setPhone(null);
+    setDoneMessage(null);
+  }
+
+  const download = guard(async () => {
+    const blob = await canvasToBlob(await renderFinal(), "image/png");
+    downloadBlob(blob, stripFilename("png"));
+    toast("Strip downloaded.", "success");
+    saved("Your strip is downloaded");
+  }, "download");
 
   const share = guard(async () => {
     const blob = await canvasToBlob(await renderFinal(), "image/jpeg", 0.92);
@@ -106,25 +149,25 @@ export function FinishPanel({ state, locked, pro, onNeedPro, proItems, remote }:
       downloadBlob(blob, file.name);
       toast("Sharing isn't available here, so we downloaded it instead.");
     }
-    saved();
+    saved("Your strip is on its way");
   }, "share");
 
   const print = guard(async () => {
     const blob = await canvasToBlob(await renderFinal(), "image/png");
     setPrintJob({ url: URL.createObjectURL(blob), layout, paper });
-    saved();
+    saved("Your strip is ready to print");
   }, "print");
 
   const toPhone = guard(async () => {
     setPhone(await ensureHosted());
     toast("Scan the QR code with your phone.", "success");
-    saved();
+    saved("Your strip is on its way to your phone");
   }, "phone");
 
   const saveToAlbum = guard(async () => {
     const strip = await ensureHosted();
     toast(strip.saved ? "Saved to your album." : "Saved for 24 hours.", "success");
-    saved();
+    saved(strip.saved ? "Saved to your album" : "Saved for 24 hours");
   }, "album");
 
   const donePrinting = useCallback(() => {
@@ -134,75 +177,79 @@ export function FinishPanel({ state, locked, pro, onNeedPro, proItems, remote }:
     });
   }, []);
 
-  return (
-    <div>
-      {!complete && (
-        <p className="note" style={{ marginBottom: "1rem" }}>
-          {filled} of {state.slots.length} squares filled. Empty squares print as blank paper, so go back to Photos if you
-          want a full strip.
-        </p>
-      )}
-      {locked && proItems && <div style={{ marginBottom: "1.25rem" }}>{proItems}</div>}
+  const idle = busy !== null;
+  const galleryOffer = <GalleryOptIn state={state} remote={remote} complete={complete && !locked} watermark={watermark} />;
+  const openButton = asSheet ? (
+    <button type="button" className="btn btn-primary" onClick={() => (locked ? onNeedPro() : setSheetOpen(true))} aria-haspopup="dialog">
+      <Icon name="download" size={18} />
+      Download
+    </button>
+  ) : (
+    <button type="button" className="btn btn-primary" onClick={download} disabled={idle}>
+      <Icon name="download" size={18} />
+      {busy === "download" ? "Preparing…" : "Download"}
+    </button>
+  );
 
-      <h3>Keep it</h3>
-      <div className="btn-row">
-        <button type="button" className="btn btn-primary" onClick={download("png")} disabled={busy !== null}>
-          {busy === "png" ? "Preparing…" : "Download PNG"}
-        </button>
-        <button type="button" className="btn" onClick={download("jpg")} disabled={busy !== null}>
-          {busy === "jpg" ? "Preparing…" : "JPG (smaller)"}
-        </button>
-        {canShareFiles && (
-          <button type="button" className="btn" onClick={share} disabled={busy !== null}>
-            {busy === "share" ? "Preparing…" : "Share"}
-          </button>
+  const keepContent = (
+    <>
+      <div className="finish-actions" role="group" aria-label="Ways to keep your strip">
+        {asSheet && <ActionButton icon="download" label="Download" busy={busy === "download"} onClick={download} disabled={idle} />}
+        {canShareFiles && <ActionButton icon="share" label="Share" busy={busy === "share"} onClick={share} disabled={idle} />}
+        <ActionButton icon="print" label="Print" onClick={() => setShowPrint((v) => !v)} pressed={showPrint} disabled={idle} />
+        {account.enabled && account.signedIn ? (
+          <ActionButton icon="bookmark" label="Save to album" busy={busy === "album"} onClick={saveToAlbum} disabled={idle} />
+        ) : (
+          <SignInToKeep className="finish-action">
+            <span className="finish-icon">
+              <Icon name="bookmark" size={22} />
+            </span>
+            Save to album
+          </SignInToKeep>
         )}
-        <button type="button" className="btn" onClick={toPhone} disabled={busy !== null}>
-          {busy === "phone" ? "Preparing…" : "Send to my phone"}
-        </button>
+        <ActionButton icon="phone" label="Send to phone" busy={busy === "phone"} onClick={toPhone} disabled={idle} />
+        <ActionButton
+          icon="grid"
+          label={withQr ? "QR on strip" : "Add QR"}
+          onClick={() => {
+            const next = !withQr;
+            setWithQr(next);
+            saved(next ? "A QR code will be on your strip" : "The QR code is off your strip");
+          }}
+          pressed={withQr}
+        />
       </div>
 
-      <label className="check" style={{ marginTop: "1rem" }}>
-        <input type="checkbox" checked={withQr} onChange={(e) => setWithQr(e.target.checked)} />
-        <span>
-          Print a <strong>scan-for-digital-copy QR</strong> on the strip
-          <br />
-          <small className="muted">
-            {account.signedIn
-              ? "The strip is saved to your album, and the QR opens it."
-              : "This uploads the finished strip (not your separate photos). The copy is deleted after 24 hours."}
-          </small>
-        </span>
-      </label>
-
-      {account.enabled && (
-        <div className="btn-row" style={{ marginTop: "0.9rem" }}>
-          {account.signedIn ? (
-            <>
-              <button type="button" className="btn btn-small" onClick={saveToAlbum} disabled={busy !== null}>
-                {busy === "album" ? "Saving…" : "Save to my album"}
-              </button>
-              <Link href="/album" className="btn btn-quiet btn-small">
-                Open my album
-              </Link>
-            </>
-          ) : (
-            <>
-              <SignInToKeep />
-              <span className="status">Signed-in strips stay until you delete them.</span>
-            </>
-          )}
-        </div>
+      {withQr && (
+        <p className="status sheet-note">
+          {account.signedIn
+            ? "A scan-for-digital-copy QR goes on the strip. It opens the copy saved in your album."
+            : "A scan-for-digital-copy QR goes on the strip. This uploads the finished strip (not your separate photos) for 24 hours."}
+        </p>
       )}
 
-      <p className="status" style={{ marginTop: "0.75rem" }}>
-        Full print quality: 300 dots per inch at {layout.widthIn}×{layout.heightIn} inches.
-        {!pro && " Free strips have a small “made with Side by Side” line at the bottom."}
-      </p>
+      {showPrint && (
+        <section className="print-options" aria-labelledby="paper-label">
+          <h3 id="paper-label">Paper</h3>
+          <div className="chips" role="radiogroup" aria-labelledby="paper-label">
+            {papers.map((p) => (
+              <label key={p.id} className="chip" title={p.hint}>
+                <input type="radio" name="paper" checked={paper === p.id} onChange={() => setPaper(p.id)} />
+                <span>{p.label}</span>
+              </label>
+            ))}
+          </div>
+          <p className="status">{papers.find((p) => p.id === paper)?.hint} Set scale to 100% and turn off headers and footers.</p>
+          <button type="button" className="btn btn-primary" onClick={print} disabled={idle}>
+            <Icon name="print" size={18} />
+            {busy === "print" ? "Preparing…" : "Print now"}
+          </button>
+        </section>
+      )}
 
       {phone && (
-        <div className="phone-handoff glass" role="dialog" aria-labelledby="phone-title">
-          <QrCode value={phone.url} size={176} label="QR code that opens your strip on your phone" />
+        <div className="phone-handoff" role="group" aria-labelledby="phone-title">
+          <QrCode value={phone.url} size={156} label="QR code that opens your strip on your phone" />
           <div>
             <h4 id="phone-title">Scan with your phone&apos;s camera</h4>
             <p>Your strip opens on your phone, ready to save to your camera roll.</p>
@@ -210,61 +257,67 @@ export function FinishPanel({ state, locked, pro, onNeedPro, proItems, remote }:
             <p>
               <a href={phone.url} target="_blank" rel="noreferrer">
                 Or open the link
-              </a>{" "}
-              ·{" "}
-              <button type="button" className="btn-link" onClick={() => setPhone(null)}>
-                Hide
-              </button>
+              </a>
             </p>
           </div>
         </div>
       )}
 
-      {nudge && !pro && (
-        <div className="upsell glass" role="status">
-          <p>
-            <strong>Saved! Love how it came out?</strong> Pro removes the credit line and unlocks every layout, frame and
-            font, for one small payment, on all your devices.
-          </p>
-          <div className="btn-row">
-            <button type="button" className="btn btn-primary btn-small" onClick={onNeedPro}>
-              See Pro
-            </button>
-            <button type="button" className="btn btn-quiet btn-small" onClick={() => setNudge(false)}>
-              No thanks
-            </button>
-          </div>
-        </div>
+      {account.enabled && account.signedIn && !doneMessage && (
+        <Link href="/album" className="btn-link sheet-album">
+          Open my album
+        </Link>
       )}
 
-      <hr className="divider" />
+      {doneMessage && (
+        <AfterSave
+          message={doneMessage}
+          pro={pro}
+          onClose={() => closeSheet()}
+          onGetPro={() => {
+            closeSheet();
+            onGetPro();
+          }}
+          gallery={galleryOffer}
+        />
+      )}
+    </>
+  );
 
-      <h3 id="paper-label">Print it</h3>
-      <div role="radiogroup" aria-labelledby="paper-label" style={{ display: "grid", gap: "0.5rem", marginBottom: "1rem" }}>
-        {papers.map((p) => (
-          <label key={p.id} className="check">
-            <input type="radio" name="paper" checked={paper === p.id} onChange={() => setPaper(p.id)} />
-            <span>
-              {p.label}
-              <br />
-              <small className="muted">{p.hint}</small>
-            </span>
-          </label>
-        ))}
-      </div>
-      <button type="button" className="btn" onClick={print} disabled={busy !== null}>
-        {busy === "print" ? "Preparing…" : "Print"}
-      </button>
-      <p className="status" style={{ marginTop: "0.5rem" }}>
-        In the print window, set scale to 100% (or &ldquo;Actual size&rdquo;) and turn off headers and footers.
-      </p>
+  return (
+    <div className="finish">
+      {!complete && (
+        <p className="note">
+          {filled} of {state.slots.length} squares filled. Empty squares print as blank paper.
+        </p>
+      )}
+      {locked && proItems}
+      {!actionSlot && openButton}
 
-      <hr className="divider" />
+      {!asSheet && (
+        <section className="keep-inline" aria-label="Keep your strip">
+          {keepContent}
+        </section>
+      )}
 
-      <h3>Public gallery</h3>
-      <GalleryOptIn state={state} remote={remote} complete={complete && !locked} watermark={watermark} />
+      {asSheet && (
+        <dialog ref={sheetRef} className="sheet action-sheet" aria-labelledby="keep-title" onClose={() => closeSheet()}>
+          <div className="sheet-grip" aria-hidden="true" />
+          <div className="sheet-body">
+            <div className="sheet-title-row">
+              <h2 id="keep-title">Keep your strip</h2>
+              <button type="button" className="icon-btn sheet-close" onClick={() => closeSheet()} aria-label="Close">
+                <Icon name="close" />
+              </button>
+            </div>
+
+            {keepContent}
+          </div>
+        </dialog>
+      )}
 
       <PrintSheet job={printJob} onDone={donePrinting} />
+      {actionSlot && createPortal(openButton, actionSlot)}
     </div>
   );
 }

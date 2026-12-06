@@ -5,6 +5,7 @@ import type { GalleryManageView } from "@/lib/api-types";
 import { adminApi } from "@/lib/client/api";
 import { ApiError, errorText } from "@/lib/client/request";
 import { useToast } from "./Providers";
+import { AdminFeedback } from "./AdminFeedback";
 import { SetupCheckList } from "./SetupCheckList";
 
 export function AdminQueue() {
@@ -117,6 +118,7 @@ export function AdminQueue() {
           ))}
         </div>
       )}
+      <AdminFeedback />
       <SetupCheckList />
     </>
   );

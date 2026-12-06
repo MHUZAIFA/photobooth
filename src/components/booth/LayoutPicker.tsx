@@ -2,9 +2,9 @@
 
 import { LAYOUTS, type LayoutDef } from "@/lib/layouts";
 
-export function LayoutThumb({ layout, height: maxHeight = 64 }: { layout: LayoutDef; height?: number }) {
+export function LayoutThumb({ layout, height: maxHeight = 64, maxWidth = 92 }: { layout: LayoutDef; height?: number; maxWidth?: number }) {
   // Wide layouts (like the 6×2 film roll) are capped so they fit inside the picker card.
-  const height = Math.min(maxHeight, (92 * layout.heightIn) / layout.widthIn);
+  const height = Math.min(maxHeight, (maxWidth * layout.heightIn) / layout.widthIn);
   const width = (height * layout.widthIn) / layout.heightIn;
   const pad = (layout.marginIn / layout.widthIn) * 100;
   const areaH = ((layout.heightIn - layout.marginIn * 2 - layout.footerIn) / layout.heightIn) * 100;
@@ -36,7 +36,7 @@ interface Props {
 
 export function LayoutPicker({ value, onChange, isPro, disabled }: Props) {
   return (
-    <fieldset disabled={disabled} style={{ border: 0, padding: 0, margin: 0 }}>
+    <fieldset className="layout-picker" disabled={disabled} style={{ border: 0, padding: 0, margin: 0 }}>
       <legend className="visually-hidden">Strip layout</legend>
       <div className="option-grid">
         {LAYOUTS.map((l) => (

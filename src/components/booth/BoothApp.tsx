@@ -4,14 +4,15 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import type { SessionView, StripSettings } from "@/lib/api-types";
-import { getFrame } from "@/lib/frames";
+import { getFrame, isFrameId } from "@/lib/frames";
 import { freeLayoutFor, freeSettingsPatch, proItemsUsed, type ProItemKind } from "@/lib/proItems";
 import { DEFAULT_CROP, type Crop } from "@/lib/geometry";
 import { PhotoError, prepareImageFile, type PreparedPhoto } from "@/lib/image";
-import { canEditSlot, getLayout, slotsForRole, type Role } from "@/lib/layouts";
+import { canEditSlot, getLayout, isLayoutId, slotsForRole, type Role } from "@/lib/layouts";
 import { mergeLabels, normalizeSettings } from "@/lib/settings";
-import { getTextFont, type PhotoLabel, type TextSettings } from "@/lib/text";
+import { getTextFont, TEXT_FONTS, type PhotoLabel, type TextSettings } from "@/lib/text";
 import { useSwipe } from "@/hooks/useSwipe";
+import { useZoomPan } from "@/hooks/useZoomPan";
 import { TextPanel } from "./TextPanel";
 import { Icon } from "../Icon";
 import { ProDialog } from "../ProDialog";
@@ -52,6 +53,7 @@ const STEPS: { id: Tab; label: string; title: string }[] = [
 
 const POLL_MS = 4000;
 const VIEWER_PPI = 220;
+const ZOOM_STEP = 1.5;
 
 async function dimensionsOf(blob: Blob) {
   const bmp = await createImageBitmap(blob);
@@ -63,7 +65,11 @@ async function dimensionsOf(blob: Blob) {
 function initialFor(remote?: RemoteBooth): BoothState {
   if (!remote) return initialBoothState();
   const base = initialBoothState(remote.initial.layoutId);
-  return { ...base, settings: normalizeSettings(remote.initial.settings, getLayout(remote.initial.layoutId)), active: slotsForRole(getLayout(remote.initial.layoutId), remote.role)[0] ?? 0 };
+  return {
+    ...base,
+    settings: normalizeSettings(remote.initial.settings, getLayout(remote.initial.layoutId)),
+    active: slotsForRole(getLayout(remote.initial.layoutId), remote.role)[0] ?? 0,
+  };
 }
 
 export function BoothApp({ remote }: { remote?: RemoteBooth }) {
@@ -107,17 +113,28 @@ export function BoothApp({ remote }: { remote?: RemoteBooth }) {
     };
   }, [proReason]);
 
-  /* ---------- "Try it" links from the Poses page: /booth#try=<pose> or /booth#story=<sequence> ---------- */
+  /* ---------- "Try it" links: /booth#try=<pose>, #story=<sequence>, #layout=<id>, #frame=<id> or #font=<id> ---------- */
   const [cameraStart, setCameraStart] = useState<CameraStart | null>(null);
   useEffect(() => {
     if (remote) return;
     const params = new URLSearchParams(window.location.hash.slice(1));
     const poseId = params.get("try");
     const storyId = params.get("story");
-    if (!poseId && !storyId) return;
+    const layoutId = params.get("layout");
+    const frameId = params.get("frame");
+    const fontId = params.get("font");
+    if (!poseId && !storyId && !layoutId && !frameId && !fontId) return;
     window.history.replaceState(null, "", window.location.pathname + window.location.search);
-    // The link lives in the URL, which only the browser can read.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (!poseId && !storyId) {
+      if (isLayoutId(layoutId)) dispatch({ type: "layout", layoutId });
+      if (isFrameId(frameId)) dispatch({ type: "settings", patch: { frameId, filter: getFrame(frameId).suggestedFilter } });
+      const font = TEXT_FONTS.find((f) => f.id === fontId);
+      if (font) dispatch({ type: "text", patch: { font: font.id } });
+      // The link lives in the URL, which only the browser can read.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setTab(font ? "text" : isFrameId(frameId) ? "frame" : "layout");
+      return;
+    }
     setCameraStart({ poseId, storyId });
     setTab("photos");
     setCameraOpen(true);
@@ -137,7 +154,11 @@ export function BoothApp({ remote }: { remote?: RemoteBooth }) {
 
   useEffect(() => {
     if (remote) return;
-    rememberSelection({ layoutId: state.layoutId, settings: state.settings, mode });
+    rememberSelection({
+      layoutId: state.layoutId,
+      settings: state.settings,
+      mode,
+    });
   }, [remote, state.layoutId, state.settings, mode]);
 
   /* ---------- Free object URLs that are no longer shown ---------- */
@@ -192,7 +213,13 @@ export function BoothApp({ remote }: { remote?: RemoteBooth }) {
             dispatch({
               type: "photo",
               index: info.index,
-              photo: { url: URL.createObjectURL(blob), ...dims, crop: info.crop, version: info.version, blob },
+              photo: {
+                url: URL.createObjectURL(blob),
+                ...dims,
+                crop: info.crop,
+                version: info.version,
+                blob,
+              },
             });
             if (!initial) toast(`Your person added a photo to square ${info.index + 1}.`);
           } catch {
@@ -242,12 +269,25 @@ export function BoothApp({ remote }: { remote?: RemoteBooth }) {
       dispatch({
         type: "photo",
         index,
-        photo: { url, width: prepared.width, height: prepared.height, crop: DEFAULT_CROP, version: null, blob: prepared.blob, uploading: Boolean(remote) },
+        photo: {
+          url,
+          width: prepared.width,
+          height: prepared.height,
+          crop: DEFAULT_CROP,
+          version: null,
+          blob: prepared.blob,
+          uploading: Boolean(remote),
+        },
       });
       if (!remote) return;
       try {
         const res = await sessionApi.upload(remote.id, remote.token, index, prepared.blob);
-        dispatch({ type: "uploading", index, uploading: false, version: res.version });
+        dispatch({
+          type: "uploading",
+          index,
+          uploading: false,
+          version: res.version,
+        });
       } catch (e) {
         dispatch({ type: "photo", index, photo: null });
         toast(errorText(e, "Upload failed."), "error");
@@ -393,7 +433,10 @@ export function BoothApp({ remote }: { remote?: RemoteBooth }) {
         s.settings.labels.forEach((l, i) => l && canEditSlot(layout, i, role) && changeLabel(i, null));
         return;
       }
-      dispatch({ type: "settings", patch: freeSettingsPatch(kind, s.settings) });
+      dispatch({
+        type: "settings",
+        patch: freeSettingsPatch(kind, s.settings),
+      });
       pushSettings();
     },
     [remote, layout, role, changeLabel, pushSettings],
@@ -431,7 +474,11 @@ export function BoothApp({ remote }: { remote?: RemoteBooth }) {
     try {
       const s = stateRef.current;
       const created = await sessionApi.create(s.layoutId, s.settings);
-      saveBooth(created.id, { token: created.creatorToken, role: "a", guestToken: created.guestToken });
+      saveBooth(created.id, {
+        token: created.creatorToken,
+        role: "a",
+        guestToken: created.guestToken,
+      });
       // Send over anything already taken in the creator's half.
       for (const i of slotsForRole(layout, "a")) {
         const p = s.slots[i];
@@ -478,10 +525,23 @@ export function BoothApp({ remote }: { remote?: RemoteBooth }) {
     if (d === "right" && stepIndex > 0) goTo(STEPS[stepIndex - 1].id);
   });
 
+  const stageZoom = useZoomPan({ inline: true });
+  const { reset: resetZoom } = stageZoom;
+  const zoomed = stageZoom.view.scale > 1;
+  useEffect(() => resetZoom(), [state.layoutId, resetZoom]);
+
+  const [actionSlot, setActionSlot] = useState<HTMLDivElement | null>(null);
   const [viewerSrc, setViewerSrc] = useState<string | null>(null);
   async function openViewer() {
     try {
-      const blob = await canvasToBlob(await renderStripCanvas(stateRef.current, { ppi: VIEWER_PPI, watermark: !pro }), "image/jpeg", 0.9);
+      const blob = await canvasToBlob(
+        await renderStripCanvas(stateRef.current, {
+          ppi: VIEWER_PPI,
+          watermark: !pro,
+        }),
+        "image/jpeg",
+        0.9,
+      );
       setViewerSrc(URL.createObjectURL(blob));
     } catch {
       toast("Couldn't open the full-screen view.", "error");
@@ -495,21 +555,42 @@ export function BoothApp({ remote }: { remote?: RemoteBooth }) {
   return (
     <div className="booth-shell">
       <div className="booth-stage">
-        <StripPreview
-          state={state}
-          role={role}
-          onSelect={selectSlot}
-          onPan={(i, c) => changeCrop(i, c)}
-          onDropFile={(i, f) => void handleFiles(i, [f])}
-          watermark={!pro}
-        />
+        <div className={`stage-zoom${zoomed ? " zoomed" : ""}`} {...stageZoom.handlers}>
+          <div
+            className="stage-zoom-content"
+            style={{
+              transform: `translate3d(${stageZoom.view.x}px, ${stageZoom.view.y}px, 0) scale(${stageZoom.view.scale})`,
+            }}
+          >
+            <StripPreview
+              state={state}
+              role={role}
+              onSelect={selectSlot}
+              onPan={(i, c) => changeCrop(i, c)}
+              onDropFile={(i, f) => void handleFiles(i, [f])}
+              watermark={!pro}
+              zoom={stageZoom.view.scale}
+            />
+          </div>
+        </div>
         <p className="stage-hint">
-          {tab === "photos" ? "Tap a square to fill it" : "Your strip"}
-          {role ? ` · you fill the ${layout.splitLabel[role]}` : ""}
+          {zoomed ? "Drag to look around" : tab === "photos" ? "Tap a square to fill it · pinch to zoom" : "Your strip · pinch to zoom"}
+          {role && !zoomed ? ` · you fill the ${layout.splitLabel[role]}` : ""}
         </p>
-        <button type="button" className="stage-expand icon-btn" onClick={openViewer} aria-label="View your strip full screen">
-          <Icon name="expand" />
-        </button>
+        <div className="stage-tools" role="toolbar" aria-label="Preview zoom">
+          <button type="button" className="icon-btn" onClick={() => stageZoom.zoomBy(1 / ZOOM_STEP)} disabled={!zoomed} aria-label="Zoom out">
+            <Icon name="minus" />
+          </button>
+          <button type="button" className="icon-btn" onClick={() => stageZoom.zoomBy(ZOOM_STEP)} aria-label="Zoom in">
+            <Icon name="plus" />
+          </button>
+          <button type="button" className="icon-btn" onClick={resetZoom} disabled={!zoomed} aria-label="Reset zoom and recenter">
+            <Icon name="recenter" />
+          </button>
+          <button type="button" className="icon-btn" onClick={openViewer} aria-label="View your strip full screen">
+            <Icon name="expand" />
+          </button>
+        </div>
       </div>
 
       <section className="wizard" aria-labelledby={remote && step.id === "layout" ? "share-title" : "step-title"}>
@@ -531,11 +612,26 @@ export function BoothApp({ remote }: { remote?: RemoteBooth }) {
           </ol>
         </nav>
 
-        <div key={tab} className={`wizard-body ${direction > 0 ? "fwd" : "back"}`} {...stepSwipe}>
+        <div key={tab} className={`wizard-body ${direction > 0 ? "fwd" : "back"}`} data-step={tab} {...stepSwipe}>
           {!(remote && step.id === "layout") && (
-            <h1 id="step-title" className="step-title">
-              {step.title}
-            </h1>
+            <div className="step-head">
+              <h1 id="step-title" className="step-title">
+                {step.title}
+              </h1>
+              {tab === "layout" && (
+                <div className="mode-switch" role="group" aria-label="Who's in the booth">
+                  <button type="button" aria-pressed={mode === "together"} onClick={() => setMode("together")}>
+                    <Icon name="users" size={16} />
+                    Together<span className="label-long"> here</span>
+                  </button>
+                  <button type="button" aria-pressed={mode === "apart"} onClick={() => setMode("apart")}>
+                    <Icon name="pin" size={16} />
+                    <span className="label-long">In different places</span>
+                    <span className="label-short">Apart</span>
+                  </button>
+                </div>
+              )}
+            </div>
           )}
 
           {tab === "layout" && (
@@ -554,31 +650,19 @@ export function BoothApp({ remote }: { remote?: RemoteBooth }) {
                   onRemoveMine={() => slotsForRole(layout, remote.role).forEach((i) => state.slots[i] && clearPhoto(i))}
                 />
               ) : (
-                <>
-                  <div className="mode-switch" role="group" aria-label="Who's in the booth">
-                    <button type="button" aria-pressed={mode === "together"} onClick={() => setMode("together")}>
-                      Together here
-                    </button>
-                    <button type="button" aria-pressed={mode === "apart"} onClick={() => setMode("apart")}>
-                      In different places
-                    </button>
-                  </div>
+                <div className="layout-step">
                   <LayoutPicker value={state.layoutId} isPro={pro} onChange={(id) => dispatch({ type: "layout", layoutId: id })} />
-                  <p className="status">{layout.blurb}</p>
+                  <p className="status layout-blurb">{layout.blurb}</p>
                   {mode === "apart" && (
                     <ApartIntro layoutSplit={layout.splitLabel} onStart={startShared} starting={starting} busy={processing > 0} locked={locked} />
                   )}
-                </>
+                </div>
               )}
             </>
           )}
           {tab === "photos" && (
             <>
-              {proFromFriend && (
-                <p className="note">
-                  Your booth partner has Pro, so Pro layouts, frames and fonts are unlocked for you in this booth.
-                </p>
-              )}
+              {proFromFriend && <p className="note">Your booth partner has Pro, so Pro layouts, frames and fonts are unlocked for you in this booth.</p>}
               {mode === "apart" && !remote && (
                 <ApartIntro layoutSplit={layout.splitLabel} onStart={startShared} starting={starting} busy={processing > 0} locked={locked} compact />
               )}
@@ -622,8 +706,20 @@ export function BoothApp({ remote }: { remote?: RemoteBooth }) {
                 setStripGate(true);
                 setProReason("This strip uses some Pro things.");
               }}
+              onGetPro={() => setProReason("Pro removes the credit line and unlocks every layout, frame and font.")}
               proItems={locked ? proItemsList : null}
-              remote={remote && view ? { id: remote.id, token: remote.token, role: remote.role, gallery: view.gallery, refresh: refreshView } : null}
+              actionSlot={actionSlot}
+              remote={
+                remote && view
+                  ? {
+                      id: remote.id,
+                      token: remote.token,
+                      role: remote.role,
+                      gallery: view.gallery,
+                      refresh: refreshView,
+                    }
+                  : null
+              }
             />
           )}
         </div>
@@ -640,7 +736,7 @@ export function BoothApp({ remote }: { remote?: RemoteBooth }) {
               Next: {STEPS[stepIndex + 1].label}
             </button>
           ) : (
-            <span className="wizard-spacer" />
+            <div className="wizard-action" ref={setActionSlot} />
           )}
         </div>
       </section>
@@ -659,7 +755,12 @@ export function BoothApp({ remote }: { remote?: RemoteBooth }) {
         isPro={pro}
         onNeedPro={(reason) => setProReason(reason)}
       />
-      <StripViewer open={viewerSrc !== null} onClose={closeViewer} src={viewerSrc} alt={`Your ${layout.name.toLowerCase()}, ${filled} of ${state.slots.length} squares filled`} />
+      <StripViewer
+        open={viewerSrc !== null}
+        onClose={closeViewer}
+        src={viewerSrc}
+        alt={`Your ${layout.name.toLowerCase()}, ${filled} of ${state.slots.length} squares filled`}
+      />
       <ProDialog
         open={proReason !== null}
         reason={proReason ?? undefined}
@@ -692,14 +793,21 @@ function ApartIntro({
   compact?: boolean;
 }) {
   return (
-    <div className="note" style={{ display: "grid", gap: "0.6rem", margin: compact ? "0 0 1.25rem" : "1.25rem 0 0" }}>
+    <div
+      className="note"
+      style={{
+        display: "grid",
+        gap: "0.6rem",
+        margin: compact ? "0 0 1.25rem" : "1.25rem 0 0",
+      }}
+    >
       <p>
-        <strong>Apart mode:</strong> you fill the {layoutSplit.a}, your person fills the {layoutSplit.b} from their own
-        phone. When you&apos;re ready, we&apos;ll make a private link to send them.
+        <strong>Apart mode:</strong> you fill the {layoutSplit.a}, your person fills the {layoutSplit.b} from their own phone. When you&apos;re ready,
+        we&apos;ll make a private link to send them.
       </p>
       <p className="muted" style={{ fontSize: "0.88rem" }}>
-        Shared photos are stored privately for up to 24 hours so you can both see them, then deleted. You can delete
-        them sooner at any time. Nobody at Side by Side looks at them.
+        Shared photos are stored privately for up to 24 hours so you can both see them, then deleted. You can delete them sooner at any time. Nobody at Side by
+        Side looks at them.
       </p>
       <div>
         <button type="button" className="btn btn-primary btn-small" onClick={onStart} disabled={starting || busy}>

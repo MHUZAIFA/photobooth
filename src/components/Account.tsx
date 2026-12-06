@@ -1,11 +1,13 @@
 "use client";
 
-import { SignInButton, useAuth, UserButton } from "@clerk/nextjs";
+import { SignInButton, useAuth, useClerk, UserButton, useUser } from "@clerk/nextjs";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
-import { createContext, useContext, useEffect } from "react";
+import { usePathname, useSearchParams } from "next/navigation";
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { markSelectionForRestore } from "./booth/selection";
 import { Icon } from "./Icon";
+import { ThemeOptions } from "./ThemeSwitcher";
 
 interface AccountState {
   /** Accounts are configured on this site. */
@@ -23,9 +25,7 @@ export function useAccount() {
 /** Only rendered inside <ClerkProvider>, so Clerk's hooks are safe here. */
 export function ClerkAccountBridge({ children }: { children: React.ReactNode }) {
   const { isSignedIn, isLoaded } = useAuth();
-  return (
-    <AccountContext.Provider value={{ enabled: true, signedIn: Boolean(isSignedIn), loaded: isLoaded }}>{children}</AccountContext.Provider>
-  );
+  return <AccountContext.Provider value={{ enabled: true, signedIn: Boolean(isSignedIn), loaded: isLoaded }}>{children}</AccountContext.Provider>;
 }
 
 export function AccountButtons() {
@@ -50,47 +50,144 @@ export function AccountButtons() {
   );
 }
 
-/** Last tab of the phone tab bar for Pro members or signed-in people: their avatar, or a way in. */
-export function AccountTab({ current }: { current: boolean }) {
-  const a = useAccount();
-  if (a.enabled && a.loaded && a.signedIn) {
-    return (
-      <span className="tab-account" aria-current={current ? "page" : undefined}>
-        <UserButton>
-          <UserButton.MenuItems>
-            <UserButton.Link label="My album" labelIcon={<Icon name="gallery" size={16} />} href="/album" />
-            <UserButton.Link label="Pro" labelIcon={<Icon name="star" size={16} />} href="/pro" />
-          </UserButton.MenuItems>
-        </UserButton>
-        <span>You</span>
-      </span>
-    );
-  }
-  if (a.enabled && a.loaded) {
-    return (
-      <SignInButton mode="modal">
-        <button type="button" className="tab-account">
-          <Icon name="user" size={22} />
-          <span>Sign in</span>
-        </button>
-      </SignInButton>
-    );
-  }
+/** The signed-in person's photo, or their initial. */
+function ClerkAvatar() {
+  const { user } = useUser();
+  if (!user) return <Icon name="user" size={22} />;
+  return user.imageUrl ? (
+    // eslint-disable-next-line @next/next/no-img-element -- Clerk-hosted avatar
+    <img className="tab-avatar" src={user.imageUrl} alt="" width={26} height={26} />
+  ) : (
+    <span className="tab-avatar" aria-hidden="true">
+      {(user.firstName ?? user.username ?? "?").slice(0, 1).toUpperCase()}
+    </span>
+  );
+}
+
+function SignedInMenu({ onClose }: { onClose: () => void }) {
+  const { user } = useUser();
+  const clerk = useClerk();
+  const name = user?.fullName || user?.username || "Your account";
+  const email = user?.primaryEmailAddress?.emailAddress;
   return (
-    <Link href="/pro" className="tab-account" aria-current={current ? "page" : undefined}>
-      <Icon name="user" size={22} />
-      <span>You</span>
-    </Link>
+    <>
+      <div className="account-who">
+        <ClerkAvatar />
+        <div>
+          <strong>{name}</strong>
+          {email && <span className="status">{email}</span>}
+        </div>
+      </div>
+      <nav className="account-links" aria-label="Your account">
+        <Link href="/album" onClick={onClose}>
+          <Icon name="gallery" size={20} />
+          My album
+        </Link>
+        <Link href="/gallery/mine" onClick={onClose}>
+          <Icon name="image" size={20} />
+          My gallery strips
+        </Link>
+        <button
+          type="button"
+          onClick={() => {
+            onClose();
+            clerk.openUserProfile();
+          }}
+        >
+          <Icon name="user" size={20} />
+          Manage account
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            onClose();
+            void clerk.signOut();
+          }}
+        >
+          <Icon name="close" size={20} />
+          Sign out
+        </button>
+      </nav>
+    </>
+  );
+}
+
+/** Account options for phones, in a sheet that rises just above the tab bar. */
+function AccountSheet({ onClose }: { onClose: () => void }) {
+  const a = useAccount();
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const opener = document.activeElement as HTMLElement | null;
+    ref.current?.querySelector<HTMLElement>("button, a, input")?.focus();
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      opener?.focus();
+    };
+  }, [onClose]);
+
+  return createPortal(
+    <>
+      <div className="account-scrim" onClick={onClose} aria-hidden="true" />
+      <div ref={ref} id="account-sheet" className="account-sheet" role="dialog" aria-labelledby="account-sheet-title">
+        <div className="account-sheet-head">
+          <h2 id="account-sheet-title">{a.enabled && a.signedIn ? "Your account" : "Account"}</h2>
+          <button type="button" className="icon-btn sheet-close" onClick={onClose} aria-label="Close">
+            <Icon name="close" />
+          </button>
+        </div>
+        {a.enabled && a.signedIn && <SignedInMenu onClose={onClose} />}
+        <ThemeOptions name="sheet-theme" />
+        {a.enabled && !a.signedIn && (
+          <div className="account-signin">
+            <p className="status">Sign in to keep your strips forever and find them on any device.</p>
+            <SignInButton mode="modal">
+              <button type="button" className="btn btn-primary" onClick={onClose}>
+                Sign in
+              </button>
+            </SignInButton>
+          </div>
+        )}
+      </div>
+    </>,
+    document.body,
+  );
+}
+
+/** Last tab of the phone tab bar: their photo when signed in, otherwise a person icon. Opens the account sheet. */
+export function AccountTab() {
+  const a = useAccount();
+  const [open, setOpen] = useState(false);
+  const pathname = usePathname();
+  const close = useCallback(() => setOpen(false), []);
+
+  useEffect(() => {
+    // Leaving the page closes the sheet.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setOpen(false);
+  }, [pathname]);
+
+  const signedIn = a.enabled && a.loaded && a.signedIn;
+  return (
+    <>
+      <button type="button" className="tab-account" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+        {signedIn ? <ClerkAvatar /> : <Icon name="user" size={22} />}
+        <span>{signedIn ? "You" : "Account"}</span>
+      </button>
+      {open && <AccountSheet onClose={close} />}
+    </>
   );
 }
 
 /** A small prompt that invites guests to sign in to keep things. Hidden when accounts are off. */
-export function SignInToKeep({ children }: { children?: React.ReactNode }) {
+export function SignInToKeep({ children, className = "btn btn-small" }: { children?: React.ReactNode; className?: string }) {
   const a = useAccount();
   if (!a.enabled || !a.loaded || a.signedIn) return null;
   return (
     <SignInButton mode="modal">
-      <button type="button" className="btn btn-small">
+      <button type="button" className={className}>
         {children ?? "Sign in to keep it forever"}
       </button>
     </SignInButton>

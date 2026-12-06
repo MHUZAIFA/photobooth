@@ -19,8 +19,10 @@ export function SiteHeader() {
               <NavLinks />
             </Suspense>
             <HeaderPro />
-            <AccountButtons />
-            <ThemeSwitcher />
+            <div className="header-extras">
+              <AccountButtons />
+              <ThemeSwitcher />
+            </div>
           </nav>
         </div>
       </header>

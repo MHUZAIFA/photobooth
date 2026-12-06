@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { AccountTab, useAccount } from "./Account";
+import { AccountTab } from "./Account";
 import { Icon, type IconName } from "./Icon";
 import { usePro } from "./Providers";
 
@@ -19,14 +19,11 @@ const DESKTOP_LINKS: readonly NavItem[] = [
   { href: "/pro", label: "Pro", icon: "star" },
 ];
 
-const MOBILE_LINKS: readonly NavItem[] = [
-  { href: "/", label: "Home", icon: "home" },
-  { href: "/poses", label: "Poses", icon: "poses" },
-  { href: "/booth", label: "Booth", icon: "camera" },
-  { href: "/gallery", label: "Gallery", icon: "gallery" },
-];
-
-const PRO_LINK: NavItem = { href: "/pro", label: "Pro", icon: "star" };
+const GALLERY_TAB: NavItem = { href: "/gallery", label: "Gallery", icon: "gallery" };
+const HOME_TAB: NavItem = { href: "/me", label: "Home", icon: "home" };
+const POSES_TAB: NavItem = { href: "/poses", label: "Poses", icon: "poses" };
+const BOOTH_TAB: NavItem = { href: "/booth", label: "Booth", icon: "camera" };
+const PRO_TAB: NavItem = { href: "/pro", label: "Pro", icon: "star" };
 
 export function isCurrent(pathname: string, href: string) {
   if (href === "/") return pathname === "/";
@@ -58,42 +55,40 @@ export function StaticNavLinks() {
   return <Links pathname={null} />;
 }
 
-function TabLink({ item, pathname }: { item: NavItem; pathname: string }) {
+function TabLink({ item, pathname, filled = false }: { item: NavItem; pathname: string; filled?: boolean }) {
   const current = currentFor(pathname, item.href);
+  const booth = item.href === "/booth";
   return (
-    <Link href={item.href} aria-current={current} className={item.href === "/booth" ? "tab-booth" : undefined}>
-      <Icon name={item.icon} size={22} filled={item.icon === "star" && Boolean(current)} />
-      <span>{item.label}</span>
+    <Link href={item.href} aria-current={current} className={booth ? "tab-booth" : undefined} aria-label={booth ? item.label : undefined}>
+      <Icon name={item.icon} size={22} filled={filled} />
+      {!booth && <span>{item.label}</span>}
     </Link>
   );
 }
 
-/** Phone tab bar. Once someone has Pro or is signed in, the last tab becomes their account. */
+/**
+ * Phone tab bar. Free: Gallery, Poses, Booth, Pro, Account.
+ * Pro: Home (their own space), Poses, Booth, Pro (what's unlocked), Account.
+ */
 export function MobileNav() {
   const pathname = usePathname() ?? "";
   const { pro } = usePro();
-  const account = useAccount();
-  const showAccount = pro || (account.enabled && account.signedIn);
   return (
     <nav className="mobile-nav" aria-label="Main">
-      {MOBILE_LINKS.map((l) => (
-        <TabLink key={l.href} item={l} pathname={pathname} />
-      ))}
-      {showAccount ? <AccountTab current={isCurrent(pathname, "/album") || isCurrent(pathname, "/pro")} /> : <TabLink item={PRO_LINK} pathname={pathname} />}
+      <TabLink item={pro ? HOME_TAB : GALLERY_TAB} pathname={pathname} />
+      <TabLink item={POSES_TAB} pathname={pathname} />
+      <TabLink item={BOOTH_TAB} pathname={pathname} />
+      <TabLink item={PRO_TAB} pathname={pathname} filled={pro} />
+      <AccountTab />
     </nav>
   );
 }
 
-/** Phone header: a Pro badge for Pro members, otherwise a cart that leads to Pro. */
+/** Phone header: a cart that leads to Pro. Pro members see Pro in the tab bar instead. */
 export function HeaderPro() {
   const { pro, loaded } = usePro();
-  if (!loaded) return null;
-  return pro ? (
-    <Link href="/pro" className="header-pro is-pro" aria-label="You have Pro">
-      <Icon name="star" size={14} filled />
-      Pro
-    </Link>
-  ) : (
+  if (!loaded || pro) return null;
+  return (
     <Link href="/pro" className="header-pro" aria-label="Get Pro">
       <Icon name="cart" size={20} />
       <span className="header-pro-badge">Pro</span>

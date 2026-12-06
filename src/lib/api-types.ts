@@ -86,3 +86,11 @@ export interface SetupCheck {
   state: "ok" | "warn" | "missing";
   detail: string;
 }
+
+export interface FeedbackItem {
+  rating: number;
+  message: string;
+  email: string | null;
+  page: string;
+  createdAt: number;
+}

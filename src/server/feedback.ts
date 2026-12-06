@@ -1,5 +1,6 @@
 import "server-only";
 import { Resend } from "resend";
+import type { FeedbackItem } from "@/lib/api-types";
 import type { KV } from "./kv";
 
 /** Where feedback is emailed. Override with FEEDBACK_TO_EMAIL. */
@@ -12,13 +13,7 @@ export const FEEDBACK_TO = process.env.FEEDBACK_TO_EMAIL?.trim() || "appliedinno
 const FEEDBACK_FROM = process.env.FEEDBACK_FROM_EMAIL?.trim() || "Side by Side <onboarding@resend.dev>";
 const LIST = "sbs:feedback";
 
-export interface Feedback {
-  rating: number;
-  message: string;
-  email: string | null;
-  page: string;
-  createdAt: number;
-}
+export type Feedback = FeedbackItem;
 
 const stars = (n: number) => "★".repeat(n) + "☆".repeat(5 - n);
 

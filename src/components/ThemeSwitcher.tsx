@@ -16,9 +16,9 @@ function applyTheme(id: AppThemeId) {
   storage.write(THEME_STORAGE_KEY, id);
 }
 
-export function ThemeSwitcher() {
+/** The colour theme choices, used in the header menu and the phone account sheet. */
+export function ThemeOptions({ name = "app-theme" }: { name?: string }) {
   const [theme, setTheme] = useState<AppThemeId | null>(null);
-  const detailsRef = useRef<HTMLDetailsElement>(null);
 
   useEffect(() => {
     const current = document.documentElement.dataset.theme;
@@ -26,6 +26,35 @@ export function ThemeSwitcher() {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setTheme(isAppTheme(current) ? current : "light");
   }, []);
+
+  function choose(id: AppThemeId) {
+    setTheme(id);
+    applyTheme(id);
+  }
+
+  return (
+    <fieldset className="theme-options">
+      <legend>Colour theme</legend>
+      {APP_THEMES.map((t) => (
+        <label key={t.id} className="theme-option">
+          <input type="radio" name={name} value={t.id} checked={theme === t.id} onChange={() => choose(t.id)} className="visually-hidden" />
+          <span
+            className="swatch"
+            aria-hidden="true"
+            style={{ background: `linear-gradient(135deg, ${SWATCHES[t.id][0]} 50%, ${SWATCHES[t.id][1]} 50%)` }}
+          />
+          <span>
+            {t.name}
+            <small>{t.note}</small>
+          </span>
+        </label>
+      ))}
+    </fieldset>
+  );
+}
+
+export function ThemeSwitcher() {
+  const detailsRef = useRef<HTMLDetailsElement>(null);
 
   useEffect(() => {
     const el = detailsRef.current;
@@ -47,11 +76,6 @@ export function ThemeSwitcher() {
     };
   }, []);
 
-  function choose(id: AppThemeId) {
-    setTheme(id);
-    applyTheme(id);
-  }
-
   return (
     <details className="theme-switch" ref={detailsRef}>
       <summary aria-label="Change colour theme" title="Change colour theme">
@@ -63,30 +87,7 @@ export function ThemeSwitcher() {
         </svg>
       </summary>
       <div className="theme-panel glass">
-        <fieldset>
-          <legend>Colour theme</legend>
-          {APP_THEMES.map((t) => (
-            <label key={t.id} className="theme-option">
-              <input
-                type="radio"
-                name="app-theme"
-                value={t.id}
-                checked={theme === t.id}
-                onChange={() => choose(t.id)}
-                className="visually-hidden"
-              />
-              <span
-                className="swatch"
-                aria-hidden="true"
-                style={{ background: `linear-gradient(135deg, ${SWATCHES[t.id][0]} 50%, ${SWATCHES[t.id][1]} 50%)` }}
-              />
-              <span>
-                {t.name}
-                <small>{t.note}</small>
-              </span>
-            </label>
-          ))}
-        </fieldset>
+        <ThemeOptions />
       </div>
     </details>
   );

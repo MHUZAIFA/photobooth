@@ -17,7 +17,7 @@ const STEP = 1.5;
 /** Full-screen strip: pinch or double-tap to zoom, drag to look around, swipe down or Esc to close. */
 export function StripViewer({ open, onClose, src, alt, caption }: Props) {
   const ref = useModalDialog(open);
-  const { view, handlers, reset, zoomBy, pullDown } = useZoomPan(onClose);
+  const { view, handlers, reset, zoomBy, pullDown } = useZoomPan({ onDismiss: onClose });
   const zoomed = view.scale > 1;
 
   function close() {

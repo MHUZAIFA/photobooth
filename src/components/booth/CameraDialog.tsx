@@ -83,6 +83,7 @@ export function CameraDialog({ open, targets, onCapture, onClose, filter, onFilt
   const [more, setMore] = useState(false);
   const [guidePose, setGuidePose] = useState<Pose | null>(null);
   const [picker, setPicker] = useState(false);
+  const [poseTipDismissed, setPoseTipDismissed] = useState(false);
   const [triesLeft, setTriesLeft] = useState<number | null>(null);
   const [guideError, setGuideError] = useState<string | null>(null);
   const [unlocking, setUnlocking] = useState(false);
@@ -100,7 +101,11 @@ export function CameraDialog({ open, targets, onCapture, onClose, filter, onFilt
       setError(null);
       setReady(false);
       if (!navigator.mediaDevices?.getUserMedia) {
-        setError(window.isSecureContext ? "This browser can't use the camera. You can upload photos instead." : "The camera only works over a secure (https) connection.");
+        setError(
+          window.isSecureContext
+            ? "This browser can't use the camera. You can upload photos instead."
+            : "The camera only works over a secure (https) connection.",
+        );
         return;
       }
       try {
@@ -334,7 +339,13 @@ export function CameraDialog({ open, targets, onCapture, onClose, filter, onFilt
               <Icon name="grid" strokeWidth={1.6} />
               <span className="visually-hidden">Grid</span>
             </button>
-            <button type="button" className="icon-btn" onClick={() => setFacing((f) => (f === "user" ? "environment" : "user"))} disabled={shooting} title="Switch camera">
+            <button
+              type="button"
+              className="icon-btn"
+              onClick={() => setFacing((f) => (f === "user" ? "environment" : "user"))}
+              disabled={shooting}
+              title="Switch camera"
+            >
               <Icon name="flip" />
               <span className="visually-hidden">Switch camera</span>
             </button>
@@ -371,6 +382,17 @@ export function CameraDialog({ open, targets, onCapture, onClose, filter, onFilt
                   </button>
                 </div>
               )}
+              {ready && !guidePose && !picker && !shooting && !poseTipDismissed && (
+                <div className="guide-chip pose-tip">
+                  <button type="button" className="btn-link" onClick={openPicker}>
+                    <Icon name="guide" size={16} />
+                    Not sure how to pose? Try a pose guide
+                  </button>
+                  <button type="button" className="icon-btn" onClick={() => setPoseTipDismissed(true)} aria-label="Hide pose tip">
+                    <Icon name="close" size={14} />
+                  </button>
+                </div>
+              )}
               {count !== null && (
                 <div key={`count-${count}`} className="countdown" aria-hidden="true">
                   {count}
@@ -393,9 +415,7 @@ export function CameraDialog({ open, targets, onCapture, onClose, filter, onFilt
                             {triesLeft !== null && (
                               <>
                                 {" "}
-                                <strong>
-                                  {triesLeft > 0 ? `${triesLeft} free Pro tr${triesLeft === 1 ? "y" : "ies"} left.` : "Free Pro tries used."}
-                                </strong>
+                                <strong>{triesLeft > 0 ? `${triesLeft} free Pro tr${triesLeft === 1 ? "y" : "ies"} left.` : "Free Pro tries used."}</strong>
                               </>
                             )}
                           </>
