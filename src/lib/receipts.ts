@@ -1,3 +1,5 @@
+import { storage } from "./client/storage";
+
 /** Gallery manage tokens, remembered on this device so people can withdraw later. */
 export interface StoredReceipt {
   entryId: string;
@@ -6,33 +8,20 @@ export interface StoredReceipt {
 }
 
 const KEY = "sbs-gallery-receipts";
+const KEEP = 50;
 
 export function loadReceipts(): StoredReceipt[] {
-  try {
-    const raw = localStorage.getItem(KEY);
-    const parsed: unknown = raw ? JSON.parse(raw) : [];
-    return Array.isArray(parsed) ? (parsed as StoredReceipt[]) : [];
-  } catch {
-    return [];
-  }
+  const parsed = storage.readJson<unknown>(KEY, []);
+  return Array.isArray(parsed) ? (parsed as StoredReceipt[]) : [];
 }
 
 export function saveReceipt(r: Omit<StoredReceipt, "savedAt">) {
   const list = loadReceipts().filter((x) => x.entryId !== r.entryId);
-  list.unshift({ ...r, savedAt: Date.now() });
-  try {
-    localStorage.setItem(KEY, JSON.stringify(list.slice(0, 50)));
-  } catch {
-    // ignore
-  }
+  storage.writeJson(KEY, [{ ...r, savedAt: Date.now() }, ...list].slice(0, KEEP));
 }
 
 export function removeReceipt(entryId: string) {
-  try {
-    localStorage.setItem(KEY, JSON.stringify(loadReceipts().filter((x) => x.entryId !== entryId)));
-  } catch {
-    // ignore
-  }
+  storage.writeJson(KEY, loadReceipts().filter((x) => x.entryId !== entryId));
 }
 
 export function manageLink(origin: string, entryId: string, token: string) {

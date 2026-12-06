@@ -57,17 +57,76 @@ export function getPoseGuide(poseId: string): PoseGuide | null {
   return POSE_GUIDES[poseId] ?? null;
 }
 
-export function figurePaths(f: GuideFigure): { head: { cx: number; cy: number; rx: number; ry: number; rotate: string }; body: string } {
-  const { x, y, s } = f;
-  const neck = y + 13 * s;
-  const shoulder = y + 22 * s;
-  const w = 27 * s;
-  const body = [
-    `M ${x - w} 101`,
-    `C ${x - w} ${shoulder + 6 * s} ${x - 16 * s} ${shoulder - 2 * s} ${x - 6 * s} ${neck}`,
-    `L ${x + 6 * s} ${neck}`,
-    `C ${x + 16 * s} ${shoulder - 2 * s} ${x + w} ${shoulder + 6 * s} ${x + w} 101`,
-    "Z",
-  ].join(" ");
-  return { head: { cx: x, cy: y, rx: 9 * s, ry: 11.5 * s, rotate: `rotate(${f.tilt} ${x} ${y + 10 * s})` }, body };
+export interface Point {
+  x: number;
+  y: number;
+}
+
+export interface Arm {
+  elbow: Point;
+  hand: Point;
+}
+
+/** One body position, in figure units: head centre at 0,0, a head about 23 units tall. */
+export interface Stance {
+  lean: number;
+  head: number;
+  left: Arm;
+  right: Arm;
+}
+
+export interface Figure {
+  x: number;
+  y: number;
+  s: number;
+  rest: Stance;
+  target: Stance;
+}
+
+export const SHOULDER = { x: 18, y: 24 };
+export const HIP_PIVOT = { x: 0, y: 92 };
+export const NECK_PIVOT = { x: 0, y: 11 };
+
+const restArm = (side: -1 | 1): Arm => ({ elbow: { x: side * 23, y: 52 }, hand: { x: side * 22, y: 78 } });
+const REST: Stance = { lean: 0, head: 0, left: restArm(-1), right: restArm(1) };
+
+/** Where an elbow naturally sits for a hand at this spot, seen face-on through a camera. */
+export function elbowFor(hand: Point, side: -1 | 1): Point {
+  const shoulderX = side * SHOULDER.x;
+  if (hand.y < -8) return { x: side * Math.max(26, Math.abs(hand.x) + 10), y: (hand.y + SHOULDER.y) / 2 - 4 };
+  if (Math.abs(hand.x) > 30) return { x: (shoulderX + hand.x) / 2, y: (SHOULDER.y + hand.y) / 2 + 8 };
+  return { x: side * Math.max(14, Math.abs(hand.x) * 0.5 + 12), y: 58 };
+}
+
+function nearestFigure(figures: GuideFigure[], hand: GuideHand): number {
+  let best = 0;
+  figures.forEach((f, i) => {
+    if (Math.abs(f.x - hand.x) <= Math.abs(figures[best].x - hand.x)) best = i;
+  });
+  return best;
+}
+
+/** Turns a guide (figure spots plus hand targets) into figures that move from resting into the pose. */
+export function poseFigures(guide: PoseGuide): Figure[] {
+  const targets = guide.figures.map(() => ({ left: null as Arm | null, right: null as Arm | null }));
+  for (const hand of guide.hands) {
+    const i = nearestFigure(guide.figures, hand);
+    const f = guide.figures[i];
+    const local = { x: (hand.x - f.x) / f.s, y: (hand.y - f.y) / f.s };
+    const preferRight = local.x >= -3;
+    const side: "left" | "right" = preferRight ? (targets[i].right ? "left" : "right") : targets[i].left ? "right" : "left";
+    targets[i][side] = { elbow: elbowFor(local, side === "left" ? -1 : 1), hand: local };
+  }
+  return guide.figures.map((f, i) => ({
+    x: f.x,
+    y: f.y,
+    s: f.s,
+    rest: REST,
+    target: {
+      lean: f.tilt * 0.35,
+      head: f.tilt * 0.65,
+      left: targets[i].left ?? REST.left,
+      right: targets[i].right ?? REST.right,
+    },
+  }));
 }

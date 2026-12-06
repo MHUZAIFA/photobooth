@@ -5,8 +5,11 @@ import { useEffect, useState } from "react";
 import type { SessionGalleryView } from "@/lib/api-types";
 import type { Role } from "@/lib/layouts";
 import { manageLink, saveReceipt } from "@/lib/receipts";
+import { useCopy } from "@/hooks/useCopy";
 import { useToast } from "../Providers";
-import { galleryApi, loadBooth, saveBooth, sessionApi } from "./api";
+import { galleryApi, sessionApi } from "@/lib/client/api";
+import { errorText } from "@/lib/client/request";
+import { loadBooth, saveBooth } from "./boothStore";
 import { canvasToBlob, renderStripCanvas } from "./exportStrip";
 import type { BoothState } from "./state";
 
@@ -26,7 +29,7 @@ async function stripJpeg(state: BoothState, watermark: boolean) {
 }
 
 function Receipt({ entryId, token }: { entryId: string; token: string }) {
-  const toast = useToast();
+  const copy = useCopy();
   const link = manageLink(window.location.origin, entryId, token);
   return (
     <div className="note" style={{ display: "grid", gap: "0.5rem" }}>
@@ -37,7 +40,7 @@ function Receipt({ entryId, token }: { entryId: string; token: string }) {
       <button
         type="button"
         className="btn btn-small"
-        onClick={() => navigator.clipboard.writeText(link).then(() => toast("Private link copied. Keep it somewhere safe."))}
+        onClick={() => copy(link, "Private link copied. Keep it somewhere safe.")}
       >
         Copy my private take-down link
       </button>
@@ -88,8 +91,9 @@ export function GalleryOptIn({ state, remote, complete, watermark }: { state: Bo
         remote.refresh();
       }
       setReceipt({ entryId: r.entryId, token: r.manageToken });
+      toast(remote ? "Offered to the gallery. Your partner will be asked too." : "Sent for review.", "success");
     } catch (e) {
-      toast(e instanceof Error ? e.message : "Couldn't send it. Try again.", "error");
+      toast(errorText(e, "Couldn't send it. Try again."), "error");
     } finally {
       setBusy(false);
     }
@@ -103,13 +107,14 @@ export function GalleryOptIn({ state, remote, complete, watermark }: { state: Bo
         const r = await sessionApi.galleryConsent(remote.id, remote.token);
         saveReceipt({ entryId: r.entryId, manageToken: r.manageToken });
         setReceipt({ entryId: r.entryId, token: r.manageToken });
+        toast(r.status === "pending" ? "Thanks! It's with a moderator now." : "Your yes is saved.", "success");
       } else {
         await sessionApi.galleryDecline(remote.id, remote.token);
         toast("Okay. The strip won't be shared, and its copy was deleted.");
       }
       remote.refresh();
     } catch (e) {
-      toast(e instanceof Error ? e.message : "Something went wrong.", "error");
+      toast(errorText(e, "Something went wrong."), "error");
     } finally {
       setBusy(false);
     }

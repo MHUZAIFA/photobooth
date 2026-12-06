@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { AccountButtons } from "./Account";
 import { LogoMark } from "./Logo";
-import { MobileNav, NavLinks, StaticNavLinks } from "./NavLinks";
+import { HeaderPro, MobileNav, NavLinks, StaticNavLinks } from "./NavLinks";
 import { ThemeSwitcher } from "./ThemeSwitcher";
 
 export function SiteHeader() {
@@ -18,6 +18,7 @@ export function SiteHeader() {
             <Suspense fallback={<StaticNavLinks />}>
               <NavLinks />
             </Suspense>
+            <HeaderPro />
             <AccountButtons />
             <ThemeSwitcher />
           </nav>

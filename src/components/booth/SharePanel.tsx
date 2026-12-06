@@ -2,9 +2,12 @@
 
 import { useEffect, useState } from "react";
 import type { LayoutDef, Role } from "@/lib/layouts";
+import { useCopy } from "@/hooks/useCopy";
 import { useToast } from "../Providers";
 import { QrCode } from "../QrCode";
-import { forgetBooth, guestLink, sessionApi } from "./api";
+import { sessionApi } from "@/lib/client/api";
+import { errorText } from "@/lib/client/request";
+import { forgetBooth, guestLink } from "./boothStore";
 
 interface Props {
   id: string;
@@ -37,6 +40,7 @@ function useCountdown(until: number) {
 
 export function SharePanel({ id, role, token, guestToken, layout, expiresAt, filled, total, onClosed, onRemoveMine }: Props) {
   const toast = useToast();
+  const copyText = useCopy();
   const left = useCountdown(expiresAt);
   const [confirming, setConfirming] = useState(false);
   const [link, setLink] = useState<string | null>(null);
@@ -49,13 +53,7 @@ export function SharePanel({ id, role, token, guestToken, layout, expiresAt, fil
   }, [id, guestToken]);
 
   async function copy() {
-    if (!link) return;
-    try {
-      await navigator.clipboard.writeText(link);
-      toast("Link copied. Send it to your person!");
-    } catch {
-      toast("Couldn't copy. Select the link and copy it by hand.", "error");
-    }
+    if (link) await copyText(link, "Link copied. Send it to your person!");
   }
 
   async function share() {
@@ -69,10 +67,10 @@ export function SharePanel({ id, role, token, guestToken, layout, expiresAt, fil
     try {
       await sessionApi.destroy(id, token);
       forgetBooth(id);
-      toast("Deleted. Every photo in this booth is gone.");
+      toast("Deleted. Every photo in this booth is gone.", "success");
       onClosed();
     } catch (e) {
-      toast(e instanceof Error ? e.message : "Couldn't delete.", "error");
+      toast(errorText(e, "Couldn't delete."), "error");
     }
   }
 
@@ -153,7 +151,14 @@ export function SharePanel({ id, role, token, guestToken, layout, expiresAt, fil
             </button>
           )
         ) : (
-          <button type="button" className="btn btn-small" onClick={onRemoveMine}>
+          <button
+            type="button"
+            className="btn btn-small"
+            onClick={() => {
+              onRemoveMine();
+              toast("Your photos were removed from this booth.", "success");
+            }}
+          >
             Remove my photos
           </button>
         )}

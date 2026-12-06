@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { getKV } from "@/server/kv";
 import { recordFeedback } from "@/server/feedback";
-import { assertSameOrigin, enforceLimit, handle, HttpError, json, readJson } from "@/server/http";
+import { guardMutation, handle, json, readBody } from "@/server/http";
 import { LIMITS } from "@/server/ratelimit";
 
 const schema = z.object({
@@ -14,16 +14,12 @@ const schema = z.object({
     .pipe(z.union([z.literal(""), z.email()]))
     .optional(),
   page: z.string().max(200).regex(/^\/[A-Za-z0-9/_\-.]*$/).default("/"),
-  // Honeypot: real people never fill this hidden field.
   website: z.string().max(0).optional(),
 });
 
 export const POST = handle(async (req: Request) => {
-  assertSameOrigin(req);
-  await enforceLimit(req, LIMITS.feedback);
-  const parsed = schema.safeParse(await readJson(req, 8192));
-  if (!parsed.success) throw new HttpError(400, "Please pick a star rating (and keep the message under 2,000 characters).");
-  const { rating, message, email, page } = parsed.data;
+  await guardMutation(req, LIMITS.feedback);
+  const { rating, message, email, page } = await readBody(req, schema, "Please pick a star rating (and keep the message under 2,000 characters).", 8192);
   const { emailed } = await recordFeedback(getKV(), { rating, message, email: email || null, page, createdAt: Date.now() });
   return json({ ok: true, emailed }, { status: 201 });
 });

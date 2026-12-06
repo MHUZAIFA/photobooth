@@ -1,16 +1,13 @@
 import { isProRequest } from "@/server/auth";
 import { deps } from "@/server/deps";
-import { assertSameOrigin, enforceLimit, handle, HttpError, json, readJson } from "@/server/http";
+import { guardMutation, handle, json, readBody } from "@/server/http";
 import { LIMITS } from "@/server/ratelimit";
 import { createSession } from "@/server/sessions";
 import { createSessionSchema } from "@/server/validation";
 
 /** Opens a shared booth. Returns two secret tokens: one for the creator, one for the friend's link. */
 export const POST = handle(async (req: Request) => {
-  assertSameOrigin(req);
-  await enforceLimit(req, LIMITS.createSession);
-  const parsed = createSessionSchema.safeParse(await readJson(req));
-  if (!parsed.success) throw new HttpError(400, "That booth setup isn't valid.");
-  const result = await createSession(deps(), parsed.data, await isProRequest());
-  return json(result, { status: 201 });
+  await guardMutation(req, LIMITS.createSession);
+  const input = await readBody(req, createSessionSchema, "That booth setup isn't valid.");
+  return json(await createSession(deps(), input, await isProRequest()), { status: 201 });
 });

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { PoseFigure } from "@/components/PoseFigure";
 import { PoseRoulette } from "@/components/PoseRoulette";
 import { isFreeGuide, POSE_GROUPS, POSE_SEQUENCES, posesInGroup } from "@/lib/poses";
 
@@ -15,9 +16,9 @@ export default function PosesPage() {
         <span className="eyebrow">Guide</span>
         <h1>Pose ideas</h1>
         <p className="muted">
-          A few ideas for when you&apos;re not sure what to do in front of the camera. Pick one for each photo, or try
-          one of the four-photo sequences at the bottom. Press <strong>Try it</strong> and the booth&apos;s camera opens
-          with an outline of that pose to line up with. The booth classics are free; the others are Pro, and everyone
+          A few ideas for when you&apos;re not sure what to do in front of the camera. Each one shows a little figure
+          moving into the pose. Press <strong>Try it</strong> and the booth&apos;s camera opens with that same moving
+          cut-out to line yourself up with. The booth classics are free; the others are Pro, and everyone
           gets two free tries.
         </p>
       </header>
@@ -36,14 +37,17 @@ export default function PosesPage() {
       <PoseRoulette />
 
       {POSE_GROUPS.map((g) => (
-        <section key={g.id} id={g.id} className="section" aria-labelledby={`${g.id}-title`} style={{ scrollMarginTop: "5rem" }}>
+        <section key={g.id} id={g.id} className="section" aria-labelledby={`${g.id}-title`}>
           <div className="section-head">
             <h2 id={`${g.id}-title`}>{g.name}</h2>
             <p className="muted">{g.intro}</p>
           </div>
           <div className="grid-3">
             {posesInGroup(g.id).map((p) => (
-              <article key={p.id} className="card pose-card">
+              <article key={p.id} className="pose-card">
+                <div className="pose-card-figure">
+                  <PoseFigure poseId={p.id} variant="card" />
+                </div>
                 <h3>{p.title}</h3>
                 <p>{p.how}</p>
                 {p.tip && <p className="tip">{p.tip}</p>}
@@ -59,7 +63,7 @@ export default function PosesPage() {
         </section>
       ))}
 
-      <section id="stories" className="section" aria-labelledby="stories-title" style={{ scrollMarginTop: "5rem" }}>
+      <section id="stories" className="section" aria-labelledby="stories-title">
         <div className="section-head">
           <h2 id="stories-title">Four-frame stories</h2>
           <p className="muted">
@@ -76,7 +80,7 @@ export default function PosesPage() {
                 {s.frames.map((f, i) => (
                   <li key={i}>
                     <span>
-                      <span className="mono muted" style={{ fontSize: "0.7rem", display: "block" }}>
+                      <span className="sequence-n mono muted">
                         {i + 1}
                       </span>
                       {f}
@@ -92,7 +96,7 @@ export default function PosesPage() {
         </div>
       </section>
 
-      <section className="card" aria-labelledby="tips-title">
+      <section className="section" aria-labelledby="tips-title">
         <h2 id="tips-title">Small things that make a big difference</h2>
         <ul className="ticks">
           <li>Face a window or lamp. Soft light from the front flatters everyone.</li>

@@ -22,7 +22,7 @@ const display = Fraunces({
   axes: ["SOFT", "WONK", "opsz"],
   display: "swap",
 });
-const body = Nunito({ subsets: ["latin"], variable: "--font-body", display: "swap" });
+const body = Nunito({ subsets: ["latin"], variable: "--font-body", display: "swap", preload: false });
 // One plain typeface for the whole site. (The other fonts above are only for captions printed on strips.)
 const ui = Instrument_Sans({ subsets: ["latin"], variable: "--font-ui", display: "swap" });
 const hand = Caveat({ subsets: ["latin"], variable: "--font-hand", weight: ["500", "600", "700"], display: "swap" });

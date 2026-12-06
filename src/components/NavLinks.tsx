@@ -2,23 +2,46 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { AccountTab, useAccount } from "./Account";
+import { Icon, type IconName } from "./Icon";
+import { usePro } from "./Providers";
 
-const LINKS = [
-  { href: "/booth", label: "Booth" },
-  { href: "/poses", label: "Poses" },
-  { href: "/gallery", label: "Gallery" },
-  { href: "/pro", label: "Pro" },
-] as const;
+interface NavItem {
+  href: string;
+  label: string;
+  icon: IconName;
+}
 
-function isCurrent(pathname: string, href: string) {
+const DESKTOP_LINKS: readonly NavItem[] = [
+  { href: "/booth", label: "Booth", icon: "camera" },
+  { href: "/poses", label: "Poses", icon: "poses" },
+  { href: "/gallery", label: "Gallery", icon: "gallery" },
+  { href: "/pro", label: "Pro", icon: "star" },
+];
+
+const MOBILE_LINKS: readonly NavItem[] = [
+  { href: "/", label: "Home", icon: "home" },
+  { href: "/poses", label: "Poses", icon: "poses" },
+  { href: "/booth", label: "Booth", icon: "camera" },
+  { href: "/gallery", label: "Gallery", icon: "gallery" },
+];
+
+const PRO_LINK: NavItem = { href: "/pro", label: "Pro", icon: "star" };
+
+export function isCurrent(pathname: string, href: string) {
+  if (href === "/") return pathname === "/";
   return pathname === href || pathname.startsWith(`${href}/`) || (href === "/booth" && pathname.startsWith("/s/"));
+}
+
+function currentFor(pathname: string | null, href: string) {
+  return pathname && isCurrent(pathname, href) ? "page" : undefined;
 }
 
 function Links({ pathname }: { pathname: string | null }) {
   return (
     <div className="nav-links">
-      {LINKS.map((l) => (
-        <Link key={l.href} href={l.href} aria-current={pathname && isCurrent(pathname, l.href) ? "page" : undefined}>
+      {DESKTOP_LINKS.map((l) => (
+        <Link key={l.href} href={l.href} aria-current={currentFor(pathname, l.href)}>
           {l.label}
         </Link>
       ))}
@@ -35,25 +58,45 @@ export function StaticNavLinks() {
   return <Links pathname={null} />;
 }
 
-const ICONS: Record<(typeof LINKS)[number]["href"], React.ReactNode> = {
-  "/booth": <path d="M4 7h3l2-2h6l2 2h3v12H4zM12 16a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z" />,
-  "/poses": <path d="M12 6a2 2 0 1 0 0-4 2 2 0 0 0 0 4Zm-6 3 6 1 6-1M12 10v5l-3 6m3-6 3 6" />,
-  "/gallery": <path d="M4 4h7v9H4zM13 4h7v6h-7zM13 12h7v8h-7zM4 15h7v5H4z" />,
-  "/pro": <path d="m12 3 2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7Z" />,
-};
+function TabLink({ item, pathname }: { item: NavItem; pathname: string }) {
+  const current = currentFor(pathname, item.href);
+  return (
+    <Link href={item.href} aria-current={current} className={item.href === "/booth" ? "tab-booth" : undefined}>
+      <Icon name={item.icon} size={22} filled={item.icon === "star" && Boolean(current)} />
+      <span>{item.label}</span>
+    </Link>
+  );
+}
 
+/** Phone tab bar. Once someone has Pro or is signed in, the last tab becomes their account. */
 export function MobileNav() {
-  const pathname = usePathname();
+  const pathname = usePathname() ?? "";
+  const { pro } = usePro();
+  const account = useAccount();
+  const showAccount = pro || (account.enabled && account.signedIn);
   return (
     <nav className="mobile-nav" aria-label="Main">
-      {LINKS.map((l) => (
-        <Link key={l.href} href={l.href} aria-current={isCurrent(pathname, l.href) ? "page" : undefined}>
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round" aria-hidden="true">
-            {ICONS[l.href]}
-          </svg>
-          {l.label}
-        </Link>
+      {MOBILE_LINKS.map((l) => (
+        <TabLink key={l.href} item={l} pathname={pathname} />
       ))}
+      {showAccount ? <AccountTab current={isCurrent(pathname, "/album") || isCurrent(pathname, "/pro")} /> : <TabLink item={PRO_LINK} pathname={pathname} />}
     </nav>
+  );
+}
+
+/** Phone header: a Pro badge for Pro members, otherwise a cart that leads to Pro. */
+export function HeaderPro() {
+  const { pro, loaded } = usePro();
+  if (!loaded) return null;
+  return pro ? (
+    <Link href="/pro" className="header-pro is-pro" aria-label="You have Pro">
+      <Icon name="star" size={14} filled />
+      Pro
+    </Link>
+  ) : (
+    <Link href="/pro" className="header-pro" aria-label="Get Pro">
+      <Icon name="cart" size={20} />
+      <span className="header-pro-badge">Pro</span>
+    </Link>
   );
 }

@@ -1,7 +1,8 @@
 import { cookies } from "next/headers";
 import { getKV } from "@/server/kv";
-import { appOrigin, handle } from "@/server/http";
+import { appOrigin, enforceLimit, handle } from "@/server/http";
 import { ensureLicense, linkLicenseToUser, PRO_COOKIE, proCookieOptions, signLicenseCookie } from "@/server/license";
+import { LIMITS } from "@/server/ratelimit";
 import { currentUserId } from "@/server/user";
 import { getStripe, isPaidProCheckout, paymentIntentId } from "@/server/stripe";
 
@@ -10,6 +11,7 @@ import { getStripe, isPaidProCheckout, paymentIntentId } from "@/server/stripe";
  * checkout was paid (never trusting the URL alone), then set the Pro cookie.
  */
 export const GET = handle(async (req: Request) => {
+  await enforceLimit(req, LIMITS.restore);
   const origin = appOrigin(req);
   const sessionId = new URL(req.url).searchParams.get("session_id") ?? "";
   if (!/^cs_[A-Za-z0-9_]{10,200}$/.test(sessionId)) return Response.redirect(`${origin}/pro?error=missing`, 303);

@@ -11,12 +11,17 @@ import { PhotoError, prepareImageFile, type PreparedPhoto } from "@/lib/image";
 import { canEditSlot, getLayout, slotsForRole, type Role } from "@/lib/layouts";
 import { mergeLabels, normalizeSettings } from "@/lib/settings";
 import { getTextFont, type PhotoLabel, type TextSettings } from "@/lib/text";
+import { useSwipe } from "@/hooks/useSwipe";
 import { TextPanel } from "./TextPanel";
+import { Icon } from "../Icon";
 import { ProDialog } from "../ProDialog";
+import { StripViewer } from "../StripViewer";
 import { usePro, useToast } from "../Providers";
-import { ApiError, saveBooth, sessionApi } from "./api";
+import { sessionApi } from "@/lib/client/api";
+import { ApiError, errorText } from "@/lib/client/request";
+import { saveBooth } from "./boothStore";
 import { CameraDialog, type CameraStart } from "./CameraDialog";
-import { renderStripCanvas } from "./exportStrip";
+import { canvasToBlob, renderStripCanvas } from "./exportStrip";
 import { FinishPanel } from "./FinishPanel";
 import { FramePanel } from "./FramePanel";
 import { LayoutPicker } from "./LayoutPicker";
@@ -24,7 +29,7 @@ import { PhotoPanel } from "./PhotoPanel";
 import { rememberSelection, takeSelectionToRestore } from "./selection";
 import { ProItemsList } from "./ProItemsList";
 import { SharePanel } from "./SharePanel";
-import { boothReducer, initialBoothState, usesPro, type BoothState } from "./state";
+import { boothReducer, filledCount, initialBoothState, usesPro, type BoothState } from "./state";
 import { StripPreview } from "./StripPreview";
 
 export interface RemoteBooth {
@@ -46,6 +51,7 @@ const STEPS: { id: Tab; label: string; title: string }[] = [
 ];
 
 const POLL_MS = 4000;
+const VIEWER_PPI = 220;
 
 async function dimensionsOf(blob: Blob) {
   const bmp = await createImageBitmap(blob);
@@ -188,6 +194,7 @@ export function BoothApp({ remote }: { remote?: RemoteBooth }) {
               index: info.index,
               photo: { url: URL.createObjectURL(blob), ...dims, crop: info.crop, version: info.version, blob },
             });
+            if (!initial) toast(`Your person added a photo to square ${info.index + 1}.`);
           } catch {
             // Try again on the next poll.
           } finally {
@@ -196,7 +203,7 @@ export function BoothApp({ remote }: { remote?: RemoteBooth }) {
         }),
       );
     },
-    [remote],
+    [remote, toast],
   );
 
   useEffect(() => {
@@ -243,7 +250,7 @@ export function BoothApp({ remote }: { remote?: RemoteBooth }) {
         dispatch({ type: "uploading", index, uploading: false, version: res.version });
       } catch (e) {
         dispatch({ type: "photo", index, photo: null });
-        toast(e instanceof Error ? e.message : "Upload failed.", "error");
+        toast(errorText(e, "Upload failed."), "error");
       }
     },
     [remote, toast],
@@ -257,15 +264,18 @@ export function BoothApp({ remote }: { remote?: RemoteBooth }) {
       const order = [startIndex, ...s.slots.map((_, i) => (startIndex + 1 + i) % s.slots.length).filter((i) => i !== startIndex && !s.slots[i])];
       const targets = order.filter((i) => editable[i]).slice(0, files.length);
       setProcessing((n) => n + targets.length);
+      let added = 0;
       for (let k = 0; k < targets.length; k++) {
         try {
           await placePhoto(targets[k], await prepareImageFile(files[k]));
+          added++;
         } catch (e) {
           toast(e instanceof PhotoError ? e.message : "That photo couldn't be used.", "error");
         } finally {
           setProcessing((n) => n - 1);
         }
       }
+      if (added) toast(added > 1 ? `${added} photos added.` : "Photo added.", "success");
       if (files.length > targets.length) toast("There weren't enough empty squares for every photo.");
     },
     [layout, role, placePhoto, toast],
@@ -291,7 +301,7 @@ export function BoothApp({ remote }: { remote?: RemoteBooth }) {
   const clearPhoto = useCallback(
     (index: number) => {
       dispatch({ type: "photo", index, photo: null });
-      if (remote) sessionApi.clear(remote.id, remote.token, index).catch((e) => toast(e.message, "error"));
+      if (remote) sessionApi.clear(remote.id, remote.token, index).catch((e) => toast(errorText(e, "Couldn't remove it."), "error"));
     },
     [remote, toast],
   );
@@ -301,8 +311,9 @@ export function BoothApp({ remote }: { remote?: RemoteBooth }) {
       if (s && canEditSlot(layout, i, role)) clearPhoto(i);
     });
     dispatch({ type: "active", index: 0 });
+    toast("Cleared. Shoot them again.");
     setCameraOpen(true);
-  }, [layout, role, clearPhoto]);
+  }, [layout, role, clearPhoto, toast]);
 
   /**
    * Sends settings to a shared booth, debounced. The creator sends everything;
@@ -315,7 +326,7 @@ export function BoothApp({ remote }: { remote?: RemoteBooth }) {
     settingsTimer.current = setTimeout(() => {
       const s = stateRef.current.settings;
       const body = remote.role === "a" ? s : { labels: s.labels };
-      sessionApi.updateSettings(remote.id, remote.token, body).catch((e) => toast(e.message, "error"));
+      sessionApi.updateSettings(remote.id, remote.token, body).catch((e) => toast(errorText(e, "Couldn't save that change."), "error"));
     }, 500);
   }, [remote, toast]);
 
@@ -429,9 +440,10 @@ export function BoothApp({ remote }: { remote?: RemoteBooth }) {
           if (p.crop.zoom !== 1 || p.crop.x !== 0.5 || p.crop.y !== 0.5) await sessionApi.setCrop(created.id, created.creatorToken, i, p.crop);
         }
       }
+      toast("Shared booth ready. Send your person the link.", "success");
       router.push(`/s/${created.id}`);
     } catch (e) {
-      toast(e instanceof Error ? e.message : "Couldn't start the shared booth.", "error");
+      toast(errorText(e, "Couldn't start the shared booth."), "error");
       setStarting(false);
     }
   }
@@ -459,6 +471,26 @@ export function BoothApp({ remote }: { remote?: RemoteBooth }) {
   }
 
   const otherRole: Role = role === "a" ? "b" : "a";
+  const filled = filledCount(state);
+
+  const stepSwipe = useSwipe((d) => {
+    if (d === "left" && stepIndex < STEPS.length - 1) goTo(STEPS[stepIndex + 1].id);
+    if (d === "right" && stepIndex > 0) goTo(STEPS[stepIndex - 1].id);
+  });
+
+  const [viewerSrc, setViewerSrc] = useState<string | null>(null);
+  async function openViewer() {
+    try {
+      const blob = await canvasToBlob(await renderStripCanvas(stateRef.current, { ppi: VIEWER_PPI, watermark: !pro }), "image/jpeg", 0.9);
+      setViewerSrc(URL.createObjectURL(blob));
+    } catch {
+      toast("Couldn't open the full-screen view.", "error");
+    }
+  }
+  function closeViewer() {
+    if (viewerSrc) URL.revokeObjectURL(viewerSrc);
+    setViewerSrc(null);
+  }
 
   return (
     <div className="booth-shell">
@@ -475,6 +507,9 @@ export function BoothApp({ remote }: { remote?: RemoteBooth }) {
           {tab === "photos" ? "Tap a square to fill it" : "Your strip"}
           {role ? ` · you fill the ${layout.splitLabel[role]}` : ""}
         </p>
+        <button type="button" className="stage-expand icon-btn" onClick={openViewer} aria-label="View your strip full screen">
+          <Icon name="expand" />
+        </button>
       </div>
 
       <section className="wizard" aria-labelledby={remote && step.id === "layout" ? "share-title" : "step-title"}>
@@ -496,7 +531,7 @@ export function BoothApp({ remote }: { remote?: RemoteBooth }) {
           </ol>
         </nav>
 
-        <div key={tab} className={`wizard-body ${direction > 0 ? "fwd" : "back"}`}>
+        <div key={tab} className={`wizard-body ${direction > 0 ? "fwd" : "back"}`} {...stepSwipe}>
           {!(remote && step.id === "layout") && (
             <h1 id="step-title" className="step-title">
               {step.title}
@@ -513,7 +548,7 @@ export function BoothApp({ remote }: { remote?: RemoteBooth }) {
                   guestToken={remote.guestToken}
                   layout={layout}
                   expiresAt={view.expiresAt}
-                  filled={state.slots.filter(Boolean).length}
+                  filled={filled}
                   total={state.slots.length}
                   onClosed={remote.onClosed}
                   onRemoveMine={() => slotsForRole(layout, remote.role).forEach((i) => state.slots[i] && clearPhoto(i))}
@@ -624,6 +659,7 @@ export function BoothApp({ remote }: { remote?: RemoteBooth }) {
         isPro={pro}
         onNeedPro={(reason) => setProReason(reason)}
       />
+      <StripViewer open={viewerSrc !== null} onClose={closeViewer} src={viewerSrc} alt={`Your ${layout.name.toLowerCase()}, ${filled} of ${state.slots.length} squares filled`} />
       <ProDialog
         open={proReason !== null}
         reason={proReason ?? undefined}

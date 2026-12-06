@@ -270,10 +270,6 @@ export function isLayoutId(id: unknown): id is string {
   return typeof id === "string" && LAYOUTS.some((l) => l.id === id);
 }
 
-export function slotCount(layout: LayoutDef): number {
-  return layout.cells.length;
-}
-
 /** Can this role edit this square? In a booth on one device, everyone can. */
 export function canEditSlot(layout: LayoutDef, index: number, role: Role | null): boolean {
   if (index < 0 || index >= layout.cells.length || !Number.isInteger(index)) return false;

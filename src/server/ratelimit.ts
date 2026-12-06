@@ -17,6 +17,8 @@ export const LIMITS = {
   adminLogin: { name: "admin-login", limit: 5, windowSeconds: 900 },
   feedback: { name: "feedback", limit: 8, windowSeconds: 3600 },
   poseGuide: { name: "pose-guide", limit: 30, windowSeconds: 600 },
+  mutate: { name: "mutate", limit: 120, windowSeconds: 600 },
+  admin: { name: "admin", limit: 300, windowSeconds: 600 },
 } satisfies Record<string, LimitRule>;
 
 /** Fixed-window counter. Simple, cheap (one INCR per request) and good enough for abuse control. */

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { storage } from "@/lib/client/storage";
 import { APP_THEMES, isAppTheme, THEME_STORAGE_KEY, type AppThemeId } from "@/lib/themes";
 
 const SWATCHES: Record<AppThemeId, [string, string]> = {
@@ -12,11 +13,7 @@ const SWATCHES: Record<AppThemeId, [string, string]> = {
 
 function applyTheme(id: AppThemeId) {
   document.documentElement.dataset.theme = id;
-  try {
-    localStorage.setItem(THEME_STORAGE_KEY, id);
-  } catch {
-    // Private mode: the choice just won't persist.
-  }
+  storage.write(THEME_STORAGE_KEY, id);
 }
 
 export function ThemeSwitcher() {

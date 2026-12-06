@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { safeEqual, sha256Hex, signPayload, tokenMatchesHash, verifyPayload } from "./crypto";
-import { assertSameOrigin, bearerToken, HttpError, readBytes } from "./http";
+import { z } from "zod";
+import { assertSameOrigin, bearerToken, captionHeader, HttpError, readBytes } from "./http";
 import { MemoryKV } from "./kv";
 import {
   activeLicenseFromCookie,
@@ -84,6 +85,21 @@ describe("http helpers", () => {
     expect(() => assertSameOrigin(ok)).not.toThrow();
     const bad = new Request("http://app.test/api", { method: "POST", headers: { origin: "https://evil.test", host: "app.test" } });
     expect(() => assertSameOrigin(bad)).toThrow(HttpError);
+  });
+  it("falls back to Fetch Metadata when there is no Origin header", () => {
+    const req = (site?: string) => new Request("http://app.test/api", { method: "POST", headers: site ? { "sec-fetch-site": site } : {} });
+    expect(() => assertSameOrigin(req("same-origin"))).not.toThrow();
+    expect(() => assertSameOrigin(req("none"))).not.toThrow();
+    expect(() => assertSameOrigin(req())).not.toThrow();
+    expect(() => assertSameOrigin(req("cross-site"))).toThrow(HttpError);
+    expect(() => assertSameOrigin(req("same-site"))).toThrow(HttpError);
+  });
+  it("rejects bad captions with a 400 instead of crashing", () => {
+    const schema = z.string().max(5);
+    const req = (caption: string) => new Request("http://x", { headers: { "x-caption": caption } });
+    expect(captionHeader(req(encodeURIComponent("hi you")), z.string())).toBe("hi you");
+    expect(() => captionHeader(req("%E0%A4%A"), schema)).toThrow(HttpError);
+    expect(() => captionHeader(req("toolong"), schema)).toThrow(expect.objectContaining({ status: 400 }));
   });
   it("caps request bodies even when Content-Length lies", async () => {
     const big = new Request("http://x", { method: "PUT", body: new Uint8Array(2048) });

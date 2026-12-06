@@ -5,17 +5,12 @@ import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { isId } from "@/lib/ids";
 import { SignInToKeep, useAccount } from "./Account";
-import { copyDeleteKey } from "./booth/hosting";
+import { stripApi, type StripMeta } from "@/lib/client/api";
+import { copyDeleteKey } from "./booth/boothStore";
+import { downloadBlob } from "./booth/exportStrip";
 import { useToast } from "./Providers";
 
-interface Meta {
-  id: string;
-  caption: string;
-  createdAt: number;
-  expiresAt: number | null;
-  saved: boolean;
-  mine: boolean;
-}
+type Meta = StripMeta & { mine: boolean };
 
 /** The page a strip's QR code opens: view it, save it to the phone, keep it, or delete it. */
 export function DigitalCopy() {
@@ -33,42 +28,48 @@ export function DigitalCopy() {
       return;
     }
     setDeleteKey(copyDeleteKey(id));
-    fetch(`/api/strips/${id}`, { cache: "no-store" })
-      .then(async (r) => {
+    stripApi
+      .get(id)
+      .then((m) => {
         setNow(Date.now());
-        setMeta(r.ok ? ((await r.json()) as Meta) : "gone");
+        setMeta(m);
       })
       .catch(() => setMeta("gone"));
   }, [id, account.signedIn]);
 
   async function saveToPhone() {
-    const blob = await (await fetch(`/api/strips/${id}/image`)).blob();
-    const file = new File([blob], "side-by-side-strip.jpg", { type: "image/jpeg" });
-    if (navigator.canShare?.({ files: [file] })) {
-      await navigator.share({ files: [file] }).catch(() => undefined);
-    } else {
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = file.name;
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    try {
+      const blob = await stripApi.image(id);
+      const file = new File([blob], "side-by-side-strip.jpg", { type: "image/jpeg" });
+      if (navigator.canShare?.({ files: [file] })) {
+        await navigator.share({ files: [file] }).catch(() => undefined);
+      } else {
+        downloadBlob(blob, file.name);
+        toast("Strip downloaded.", "success");
+      }
+    } catch {
+      toast("Couldn't fetch the strip. Check your connection.", "error");
     }
   }
 
   async function keep() {
-    const res = await fetch(`/api/strips/${id}/claim`, { method: "POST", headers: { "x-delete-key": deleteKey ?? "" } });
-    if (res.ok) {
+    try {
+      await stripApi.claim(id, deleteKey);
       setMeta((m) => (m && m !== "gone" ? { ...m, saved: true, expiresAt: null, mine: true } : m));
-      toast("Saved to your album for good.");
-    } else toast("Couldn't save it. It may have been made on another device.", "error");
+      toast("Saved to your album for good.", "success");
+    } catch {
+      toast("Couldn't save it. It may have been made on another device.", "error");
+    }
   }
 
   async function remove() {
-    const res = await fetch(`/api/strips/${id}`, { method: "DELETE", headers: { "x-delete-key": deleteKey ?? "" } });
-    if (res.ok) {
+    try {
+      await stripApi.remove(id, deleteKey);
       setMeta("gone");
-      toast("Deleted.");
-    } else toast("Couldn't delete it.", "error");
+      toast("Deleted.", "success");
+    } catch {
+      toast("Couldn't delete it.", "error");
+    }
   }
 
   if (meta === null) return <p className="status page section">Developing your strip…</p>;

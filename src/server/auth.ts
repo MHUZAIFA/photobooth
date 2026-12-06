@@ -2,8 +2,10 @@ import "server-only";
 import { cookies } from "next/headers";
 import { safeEqual, sha256Hex, signPayload, verifyPayload } from "./crypto";
 import { env, licenseSecret } from "./env";
+import { enforceLimit, HttpError } from "./http";
 import { getKV } from "./kv";
 import { activeLicenseFromCookie, licenseForUser, linkLicenseToUser, PRO_COOKIE, type LicenseRecord } from "./license";
+import { LIMITS } from "./ratelimit";
 import { currentUserId } from "./user";
 
 export const ADMIN_COOKIE = "sbs_admin";
@@ -50,4 +52,9 @@ export async function isAdminRequest(): Promise<boolean> {
   if (!value) return false;
   const payload = verifyPayload<{ role?: unknown }>(value, licenseSecret());
   return payload?.role === "admin";
+}
+
+export async function requireAdmin(req: Request): Promise<void> {
+  await enforceLimit(req, LIMITS.admin);
+  if (!(await isAdminRequest())) throw new HttpError(401, "Please sign in.");
 }

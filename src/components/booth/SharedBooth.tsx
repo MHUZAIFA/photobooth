@@ -5,7 +5,9 @@ import { useParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { SessionView } from "@/lib/api-types";
 import { isId } from "@/lib/ids";
-import { ApiError, loadBooth, saveBooth, sessionApi, type StoredBooth } from "./api";
+import { sessionApi } from "@/lib/client/api";
+import { ApiError, errorText } from "@/lib/client/request";
+import { loadBooth, saveBooth, type StoredBooth } from "./boothStore";
 import { BoothApp, type RemoteBooth } from "./BoothApp";
 
 type Status =
@@ -53,7 +55,7 @@ export function SharedBooth() {
       .catch((e) => {
         if (cancelled) return;
         if (e instanceof ApiError && e.status === 404) setStatus({ kind: "closed" });
-        else setStatus({ kind: "error", message: e instanceof Error ? e.message : "Couldn't open the booth." });
+        else setStatus({ kind: "error", message: errorText(e, "Couldn't open the booth.") });
       });
     return () => {
       cancelled = true;

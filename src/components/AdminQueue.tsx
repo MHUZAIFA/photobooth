@@ -2,6 +2,9 @@
 
 import { useCallback, useEffect, useState } from "react";
 import type { GalleryManageView } from "@/lib/api-types";
+import { adminApi } from "@/lib/client/api";
+import { ApiError, errorText } from "@/lib/client/request";
+import { useToast } from "./Providers";
 import { SetupCheckList } from "./SetupCheckList";
 
 export function AdminQueue() {
@@ -9,13 +12,17 @@ export function AdminQueue() {
   const [items, setItems] = useState<GalleryManageView[]>([]);
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const toast = useToast();
 
   const load = useCallback(async () => {
-    const res = await fetch("/api/admin/queue", { cache: "no-store" });
-    if (res.status === 401) return setAuthed(false);
-    setAuthed(true);
-    setItems(((await res.json()) as { items: GalleryManageView[] }).items);
-  }, []);
+    try {
+      setItems((await adminApi.queue()).items);
+      setAuthed(true);
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 401) return setAuthed(false);
+      toast(errorText(e, "The queue couldn't load."), "error");
+    }
+  }, [toast]);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -25,23 +32,24 @@ export function AdminQueue() {
   async function login(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
-    const res = await fetch("/api/admin/login", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ password }),
-    });
-    if (!res.ok) return setError(((await res.json()) as { error?: string }).error ?? "Sign-in failed.");
+    try {
+      await adminApi.login(password);
+    } catch (err) {
+      return setError(errorText(err, "Sign-in failed."));
+    }
     setPassword("");
+    toast("Signed in.", "success");
     await load();
   }
 
   async function decide(id: string, decision: "approve" | "reject") {
-    const res = await fetch(`/api/admin/gallery/${id}`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ decision }),
-    });
-    if (res.ok) setItems((xs) => xs.filter((x) => x.id !== id));
+    try {
+      await adminApi.review(id, decision);
+      setItems((xs) => xs.filter((x) => x.id !== id));
+      toast(decision === "approve" ? "Approved. It's live in the gallery." : "Rejected and deleted.", "success");
+    } catch (e) {
+      toast(errorText(e, "That didn't work."), "error");
+    }
   }
 
   if (authed === null) return <p className="status">Loading…</p>;
@@ -74,8 +82,9 @@ export function AdminQueue() {
           type="button"
           className="btn btn-small btn-quiet"
           onClick={async () => {
-            await fetch("/api/admin/login", { method: "DELETE" });
+            await adminApi.logout().catch(() => undefined);
             setAuthed(false);
+            toast("Signed out.");
           }}
         >
           Sign out

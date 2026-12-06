@@ -6,13 +6,14 @@ import type { SessionGalleryView } from "@/lib/api-types";
 import { getLayout, type Role } from "@/lib/layouts";
 import { SignInToKeep, useAccount } from "../Account";
 import { STRIP_SAVED_EVENT } from "../FeedbackWidget";
+import { errorText } from "@/lib/client/request";
 import { useToast } from "../Providers";
 import { QrCode } from "../QrCode";
 import { canvasToBlob, downloadBlob, renderStripCanvas, stripFilename } from "./exportStrip";
 import { GalleryOptIn } from "./GalleryOptIn";
 import { hostStrip, stripSignature, type HostedStrip } from "./hosting";
 import { papersFor, PrintSheet, type Paper } from "./PrintSheet";
-import type { BoothState } from "./state";
+import { filledCount, type BoothState } from "./state";
 
 interface Props {
   state: BoothState;
@@ -44,7 +45,7 @@ export function FinishPanel({ state, locked, pro, onNeedPro, proItems, remote }:
   const [hosted, setHosted] = useState<{ sig: string; strip: HostedStrip } | null>(null);
   const watermark = !pro;
   const [printJob, setPrintJob] = useState<{ url: string; layout: typeof layout; paper: Paper } | null>(null);
-  const filled = state.slots.filter(Boolean).length;
+  const filled = filledCount(state);
   const complete = filled === state.slots.length;
   const [canShareFiles, setCanShareFiles] = useState(false);
   useEffect(() => {
@@ -72,7 +73,7 @@ export function FinishPanel({ state, locked, pro, onNeedPro, proItems, remote }:
     try {
       await fn();
     } catch (err) {
-      toast(err instanceof Error && err.message ? err.message : "That didn't work. Please try again.", "error");
+      toast(errorText(err, "That didn't work. Please try again."), "error");
     } finally {
       setBusy(null);
     }
@@ -92,6 +93,7 @@ export function FinishPanel({ state, locked, pro, onNeedPro, proItems, remote }:
     guard(async () => {
       const blob = await canvasToBlob(await renderFinal(), type === "png" ? "image/png" : "image/jpeg", 0.92);
       downloadBlob(blob, stripFilename(type));
+      toast(`Strip downloaded as ${type.toUpperCase()}.`, "success");
       saved();
     }, type);
 
@@ -102,6 +104,7 @@ export function FinishPanel({ state, locked, pro, onNeedPro, proItems, remote }:
       await navigator.share({ files: [file], title: "Our photo strip" }).catch(() => undefined);
     } else {
       downloadBlob(blob, file.name);
+      toast("Sharing isn't available here, so we downloaded it instead.");
     }
     saved();
   }, "share");
@@ -114,12 +117,13 @@ export function FinishPanel({ state, locked, pro, onNeedPro, proItems, remote }:
 
   const toPhone = guard(async () => {
     setPhone(await ensureHosted());
+    toast("Scan the QR code with your phone.", "success");
     saved();
   }, "phone");
 
   const saveToAlbum = guard(async () => {
     const strip = await ensureHosted();
-    toast(strip.saved ? "Saved to your album." : "Saved for 24 hours.");
+    toast(strip.saved ? "Saved to your album." : "Saved for 24 hours.", "success");
     saved();
   }, "album");
 

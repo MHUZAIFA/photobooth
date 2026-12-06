@@ -2,6 +2,9 @@
 
 import { usePathname } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
+import { feedbackApi } from "@/lib/client/api";
+import { errorText } from "@/lib/client/request";
+import { storage } from "@/lib/client/storage";
 
 const ASKED_KEY = "sbs-feedback-asked";
 /** Fired by the booth when someone downloads, shares or prints a strip. */
@@ -24,12 +27,8 @@ export function FeedbackWidget() {
   // After someone saves their first strip, ask once (per device) how it went.
   useEffect(() => {
     const onSaved = () => {
-      try {
-        if (localStorage.getItem(ASKED_KEY)) return;
-        localStorage.setItem(ASKED_KEY, "1");
-      } catch {
-        return;
-      }
+      if (storage.read(ASKED_KEY)) return;
+      storage.write(ASKED_KEY, "1");
       setTimeout(() => {
         setNudge(true);
         setStage("open");
@@ -55,12 +54,7 @@ export function FeedbackWidget() {
     setStage("sending");
     setError(null);
     try {
-      const res = await fetch("/api/feedback", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ rating, message, email, page: pathname || "/", website: "" }),
-      });
-      if (!res.ok) throw new Error(((await res.json()) as { error?: string }).error ?? "Couldn't send.");
+      await feedbackApi.send({ rating, message, email, page: pathname || "/", website: "" });
       setStage("thanks");
       setTimeout(() => {
         setStage("closed");
@@ -69,7 +63,7 @@ export function FeedbackWidget() {
         setEmail("");
       }, 2600);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Couldn't send. Try again.");
+      setError(errorText(err, "Couldn't send. Try again."));
       setStage("open");
     }
   }
@@ -132,7 +126,6 @@ export function FeedbackWidget() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
               />
-              {/* Honeypot for bots; hidden from people and screen readers. */}
               <input type="text" name="website" tabIndex={-1} autoComplete="off" className="hp" aria-hidden="true" />
               {error && (
                 <p className="error-text" role="alert">

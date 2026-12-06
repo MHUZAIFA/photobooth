@@ -1,11 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { startCheckout } from "./booth/api";
+import { proApi, startCheckout } from "@/lib/client/api";
+import { errorText } from "@/lib/client/request";
+import { PRO_PRICE } from "@/lib/pricing";
+import { useCopy } from "@/hooks/useCopy";
 import { usePro, useToast } from "./Providers";
 import { QrCode } from "./QrCode";
-
-const PRICE = process.env.NEXT_PUBLIC_PRO_PRICE_LABEL ?? "$4.99";
 
 export function BuyButton() {
   const { pro, loaded } = usePro();
@@ -24,12 +25,12 @@ export function BuyButton() {
           try {
             await startCheckout();
           } catch (e) {
-            setError(e instanceof Error ? e.message : "Checkout couldn't start.");
+            setError(errorText(e, "Checkout couldn't start."));
             setBusy(false);
           }
         }}
       >
-        {busy ? "Opening secure checkout…" : `Unlock Pro for ${PRICE}`}
+        {busy ? "Opening secure checkout…" : `Unlock Pro for ${PRO_PRICE}`}
       </button>
       {error && (
         <p className="error-text" role="alert">
@@ -63,18 +64,12 @@ export function RestoreForm() {
     setBusy(true);
     setError(null);
     try {
-      const res = await fetch("/api/pro/restore", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ code }),
-      });
-      const body = (await res.json()) as { error?: string };
-      if (!res.ok) throw new Error(body.error ?? "That code didn't work.");
+      await proApi.restore(code);
       await refresh();
-      toast("Pro unlocked on this device.");
+      toast("Pro unlocked on this device.", "success");
       setCode("");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "That code didn't work.");
+      setError(errorText(err, "That code didn't work."));
     } finally {
       setBusy(false);
     }
@@ -116,6 +111,7 @@ export function RestoreForm() {
 export function MyCode() {
   const { pro, code, refresh } = usePro();
   const toast = useToast();
+  const copy = useCopy();
   if (!pro || !code) return null;
   return (
     <div className="card glass" style={{ display: "grid", gap: "0.75rem" }}>
@@ -134,16 +130,20 @@ export function MyCode() {
         Pro there. We don&apos;t keep your email, so this code is the only way to restore.
       </p>
       <div className="btn-row">
-        <button type="button" className="btn btn-small" onClick={() => navigator.clipboard.writeText(code).then(() => toast("Code copied."))}>
+        <button type="button" className="btn btn-small" onClick={() => copy(code, "Code copied.")}>
           Copy code
         </button>
         <button
           type="button"
           className="btn btn-small btn-quiet"
           onClick={async () => {
-            await fetch("/api/pro/restore", { method: "DELETE" });
-            await refresh();
-            toast("Pro removed from this browser. Your code still works elsewhere.");
+            try {
+              await proApi.forget();
+              await refresh();
+              toast("Pro removed from this browser. Your code still works elsewhere.");
+            } catch (e) {
+              toast(errorText(e, "Couldn't remove Pro. Try again."), "error");
+            }
           }}
         >
           Remove Pro from this browser

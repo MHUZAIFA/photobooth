@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { createContext, useContext, useEffect } from "react";
 import { markSelectionForRestore } from "./booth/selection";
-
+import { Icon } from "./Icon";
 
 interface AccountState {
   /** Accounts are configured on this site. */
@@ -47,6 +47,40 @@ export function AccountButtons() {
         Sign in
       </button>
     </SignInButton>
+  );
+}
+
+/** Last tab of the phone tab bar for Pro members or signed-in people: their avatar, or a way in. */
+export function AccountTab({ current }: { current: boolean }) {
+  const a = useAccount();
+  if (a.enabled && a.loaded && a.signedIn) {
+    return (
+      <span className="tab-account" aria-current={current ? "page" : undefined}>
+        <UserButton>
+          <UserButton.MenuItems>
+            <UserButton.Link label="My album" labelIcon={<Icon name="gallery" size={16} />} href="/album" />
+            <UserButton.Link label="Pro" labelIcon={<Icon name="star" size={16} />} href="/pro" />
+          </UserButton.MenuItems>
+        </UserButton>
+        <span>You</span>
+      </span>
+    );
+  }
+  if (a.enabled && a.loaded) {
+    return (
+      <SignInButton mode="modal">
+        <button type="button" className="tab-account">
+          <Icon name="user" size={22} />
+          <span>Sign in</span>
+        </button>
+      </SignInButton>
+    );
+  }
+  return (
+    <Link href="/pro" className="tab-account" aria-current={current ? "page" : undefined}>
+      <Icon name="user" size={22} />
+      <span>You</span>
+    </Link>
   );
 }
 

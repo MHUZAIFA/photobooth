@@ -2,18 +2,23 @@
 
 import { useState } from "react";
 import type { SetupCheck } from "@/lib/api-types";
+import { adminApi } from "@/lib/client/api";
+import { errorText } from "@/lib/client/request";
+import { useToast } from "./Providers";
 
 const MARK = { ok: "✓", warn: "!", missing: "✕" } as const;
 
 export function SetupCheckList() {
   const [checks, setChecks] = useState<SetupCheck[] | null>(null);
   const [busy, setBusy] = useState(false);
+  const toast = useToast();
 
   async function run() {
     setBusy(true);
     try {
-      const res = await fetch("/api/admin/setup", { cache: "no-store" });
-      if (res.ok) setChecks(((await res.json()) as { checks: SetupCheck[] }).checks);
+      setChecks((await adminApi.setup()).checks);
+    } catch (e) {
+      toast(errorText(e, "The setup check failed."), "error");
     } finally {
       setBusy(false);
     }

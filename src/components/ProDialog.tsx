@@ -1,11 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
+import { errorText } from "@/lib/client/request";
+import { useModalDialog } from "@/hooks/useModalDialog";
 import { FRAMES } from "@/lib/frames";
 import { LAYOUTS } from "@/lib/layouts";
 import { PRO_PRICE } from "@/lib/pricing";
-import { startCheckout } from "./booth/api";
+import { startCheckout } from "@/lib/client/api";
 import { PriceTag } from "./PriceTag";
 
 interface Props {
@@ -21,16 +23,9 @@ const proLayouts = LAYOUTS.filter((l) => l.pro).length;
 const proFrames = FRAMES.filter((f) => f.pro).length;
 
 export function ProDialog({ open, onClose, reason, preview, children }: Props) {
-  const ref = useRef<HTMLDialogElement>(null);
+  const ref = useModalDialog(open);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    const d = ref.current;
-    if (!d) return;
-    if (open && !d.open) d.showModal();
-    if (!open && d.open) d.close();
-  }, [open]);
 
   async function buy() {
     setBusy(true);
@@ -38,7 +33,7 @@ export function ProDialog({ open, onClose, reason, preview, children }: Props) {
     try {
       await startCheckout();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Checkout couldn't start.");
+      setError(errorText(e, "Checkout couldn't start."));
       setBusy(false);
     }
   }

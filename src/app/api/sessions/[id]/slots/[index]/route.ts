@@ -1,7 +1,7 @@
 import { normalizeCrop } from "@/lib/geometry";
 import { MAX_UPLOAD_BYTES } from "@/lib/image";
 import { deps, imageResponse, requireId } from "@/server/deps";
-import { assertSameOrigin, bearerToken, enforceLimit, handle, HttpError, json, readBytes, readJson } from "@/server/http";
+import { bearerToken, enforceLimit, guardMutation, handle, HttpError, json, readBody, readBytes } from "@/server/http";
 import { LIMITS } from "@/server/ratelimit";
 import { clearSlot, putSlotPhoto, readSlot, requireSession, setSlotCrop } from "@/server/sessions";
 import { cropSchema, slotIndexSchema } from "@/server/validation";
@@ -27,26 +27,21 @@ export const GET = handle(async (req: Request, ctx: Ctx) => {
 
 /** Uploads a JPEG the browser already resized. We check it's a JPEG and store it as-is. */
 export const PUT = handle(async (req: Request, ctx: Ctx) => {
-  assertSameOrigin(req);
-  await enforceLimit(req, LIMITS.upload);
+  await guardMutation(req, LIMITS.upload);
   const { d, session, index } = await resolve(req, ctx);
-  const bytes = await readBytes(req, MAX_UPLOAD_BYTES);
-  const slot = await putSlotPhoto(d, session, index, bytes);
+  const slot = await putSlotPhoto(d, session, index, await readBytes(req, MAX_UPLOAD_BYTES));
   return json({ index, version: slot.version, crop: normalizeCrop(slot.crop) }, { status: 201 });
 });
 
 export const PATCH = handle(async (req: Request, ctx: Ctx) => {
-  assertSameOrigin(req);
-  await enforceLimit(req, LIMITS.upload);
+  await guardMutation(req, LIMITS.upload);
   const { d, session, index } = await resolve(req, ctx);
-  const parsed = cropSchema.safeParse(await readJson(req));
-  if (!parsed.success) throw new HttpError(400, "That crop isn't valid.");
-  await setSlotCrop(d, session, index, parsed.data);
+  await setSlotCrop(d, session, index, await readBody(req, cropSchema, "That crop isn't valid."));
   return json({ ok: true });
 });
 
 export const DELETE = handle(async (req: Request, ctx: Ctx) => {
-  assertSameOrigin(req);
+  await guardMutation(req, LIMITS.upload);
   const { d, session, index } = await resolve(req, ctx);
   await clearSlot(d, session, index);
   return json({ ok: true });

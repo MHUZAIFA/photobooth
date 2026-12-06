@@ -58,22 +58,46 @@ export async function enforceLimit(req: Request, rule: LimitRule): Promise<void>
   }
 }
 
-/** Rejects cross-site form posts and fetches on state-changing routes. */
+interface Parser<T> {
+  safeParse(value: unknown): { success: true; data: T } | { success: false };
+}
+
+const CROSS_SITE = new HttpError(403, "Cross-site request refused.");
+const TRUSTED_FETCH_SITES = new Set(["same-origin", "none"]);
+
+/**
+ * Rejects cross-site form posts and fetches on state-changing routes.
+ * Browsers always send Origin on these; when it is missing, Fetch Metadata is the fallback.
+ */
 export function assertSameOrigin(req: Request): void {
   const origin = req.headers.get("origin");
-  if (!origin) return; // Non-browser clients (and same-origin GETs) may omit it.
-  const host = req.headers.get("x-forwarded-host") ?? req.headers.get("host");
-  try {
-    if (new URL(origin).host !== host) throw new HttpError(403, "Cross-site request refused.");
-  } catch (e) {
-    if (e instanceof HttpError) throw e;
-    throw new HttpError(403, "Cross-site request refused.");
+  if (!origin) {
+    const site = req.headers.get("sec-fetch-site");
+    if (site && !TRUSTED_FETCH_SITES.has(site)) throw CROSS_SITE;
+    return;
   }
+  const host = req.headers.get("x-forwarded-host") ?? req.headers.get("host");
+  let originHost: string;
+  try {
+    originHost = new URL(origin).host;
+  } catch {
+    throw CROSS_SITE;
+  }
+  if (originHost !== host) throw CROSS_SITE;
+}
+
+/** Same-origin check plus a rate limit: the guard every state-changing route starts with. */
+export async function guardMutation(req: Request, rule: LimitRule): Promise<void> {
+  assertSameOrigin(req);
+  await enforceLimit(req, rule);
+}
+
+export async function readText(req: Request, maxBytes: number): Promise<string> {
+  return new TextDecoder().decode(await readBytes(req, maxBytes, "Request too large."));
 }
 
 export async function readJson(req: Request, maxBytes = 16_384): Promise<unknown> {
-  const text = await req.text();
-  if (text.length > maxBytes) throw new HttpError(413, "Request too large.");
+  const text = await readText(req, maxBytes);
   try {
     return JSON.parse(text);
   } catch {
@@ -81,11 +105,31 @@ export async function readJson(req: Request, maxBytes = 16_384): Promise<unknown
   }
 }
 
+/** Parses a JSON body against a schema; any mismatch is a 400 with a friendly message. */
+export async function readBody<T>(req: Request, schema: Parser<T>, message: string, maxBytes?: number): Promise<T> {
+  const parsed = schema.safeParse(await readJson(req, maxBytes));
+  if (!parsed.success) throw new HttpError(400, message);
+  return parsed.data;
+}
+
+/** Captions travel URI-encoded in a header next to binary uploads. */
+export function captionHeader(req: Request, schema: Parser<string>): string {
+  let raw = "";
+  try {
+    raw = decodeURIComponent(req.headers.get("x-caption") ?? "");
+  } catch {
+    throw new HttpError(400, "That caption couldn't be read.");
+  }
+  const parsed = schema.safeParse(raw);
+  if (!parsed.success) throw new HttpError(400, "That caption is too long.");
+  return parsed.data;
+}
+
 /** Reads a request body into memory with a hard size cap, without trusting Content-Length. */
-export async function readBytes(req: Request, maxBytes: number): Promise<Uint8Array> {
+export async function readBytes(req: Request, maxBytes: number, tooLarge = "That photo is too large."): Promise<Uint8Array> {
   const declared = Number(req.headers.get("content-length") ?? 0);
-  if (declared > maxBytes) throw new HttpError(413, "That photo is too large.");
-  if (!req.body) throw new HttpError(400, "No photo was sent.");
+  if (declared > maxBytes) throw new HttpError(413, tooLarge);
+  if (!req.body) return new Uint8Array();
   const reader = req.body.getReader();
   const chunks: Uint8Array[] = [];
   let total = 0;
@@ -95,7 +139,7 @@ export async function readBytes(req: Request, maxBytes: number): Promise<Uint8Ar
     total += value.byteLength;
     if (total > maxBytes) {
       await reader.cancel();
-      throw new HttpError(413, "That photo is too large.");
+      throw new HttpError(413, tooLarge);
     }
     chunks.push(value);
   }

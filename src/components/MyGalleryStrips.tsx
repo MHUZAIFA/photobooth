@@ -2,6 +2,9 @@
 
 import { useEffect, useState } from "react";
 import type { GalleryManageView } from "@/lib/api-types";
+import { galleryApi } from "@/lib/client/api";
+import { ApiError } from "@/lib/client/request";
+import { useCopy } from "@/hooks/useCopy";
 import { isId } from "@/lib/ids";
 import { loadReceipts, manageLink, removeReceipt, saveReceipt, type StoredReceipt } from "@/lib/receipts";
 import { useToast } from "./Providers";
@@ -19,16 +22,15 @@ const STATUS: Record<GalleryManageView["status"], string> = {
 };
 
 async function fetchRow(r: StoredReceipt): Promise<Row> {
-  const headers = { Authorization: `Bearer ${r.manageToken}` };
-  const res = await fetch(`/api/gallery/${r.entryId}`, { headers, cache: "no-store" });
-  if (!res.ok) return { receipt: r, view: null, image: null };
-  const view = (await res.json()) as GalleryManageView;
-  const img = await fetch(`/api/gallery/${r.entryId}/image`, { headers, cache: "no-store" });
-  return { receipt: r, view, image: img.ok ? URL.createObjectURL(await img.blob()) : null };
+  const view = await galleryApi.manage(r.entryId, r.manageToken).catch(() => null);
+  if (!view) return { receipt: r, view: null, image: null };
+  const image = await galleryApi.image(r.entryId, r.manageToken).catch(() => null);
+  return { receipt: r, view, image: image ? URL.createObjectURL(image) : null };
 }
 
 export function MyGalleryStrips() {
   const toast = useToast();
+  const copy = useCopy();
   const [rows, setRows] = useState<Row[] | null>(null);
 
   useEffect(() => {
@@ -48,15 +50,14 @@ export function MyGalleryStrips() {
   }, []);
 
   async function withdraw(row: Row) {
-    const res = await fetch(`/api/gallery/${row.receipt.entryId}`, {
-      method: "DELETE",
-      headers: { Authorization: `Bearer ${row.receipt.manageToken}` },
-    });
-    if (res.ok || res.status === 404) {
-      removeReceipt(row.receipt.entryId);
-      setRows((rs) => rs?.filter((r) => r !== row) ?? null);
-      toast("Taken down and deleted.");
-    } else toast("Couldn't take it down. Please try again.", "error");
+    try {
+      await galleryApi.withdraw(row.receipt.entryId, row.receipt.manageToken);
+    } catch (e) {
+      if (!(e instanceof ApiError && e.status === 404)) return toast("Couldn't take it down. Please try again.", "error");
+    }
+    removeReceipt(row.receipt.entryId);
+    setRows((rs) => rs?.filter((r) => r !== row) ?? null);
+    toast("Taken down and deleted.", "success");
   }
 
   if (rows === null) return <p className="status" role="status">Checking your strips…</p>;
@@ -87,11 +88,7 @@ export function MyGalleryStrips() {
               <button
                 type="button"
                 className="btn btn-small"
-                onClick={() =>
-                  navigator.clipboard
-                    .writeText(manageLink(window.location.origin, row.receipt.entryId, row.receipt.manageToken))
-                    .then(() => toast("Private link copied."))
-                }
+                onClick={() => copy(manageLink(window.location.origin, row.receipt.entryId, row.receipt.manageToken), "Private link copied.")}
               >
                 Copy private link
               </button>
@@ -103,6 +100,7 @@ export function MyGalleryStrips() {
               onClick={() => {
                 removeReceipt(row.receipt.entryId);
                 setRows((rs) => rs?.filter((r) => r !== row) ?? null);
+                toast("Forgotten on this device.");
               }}
             >
               Forget it

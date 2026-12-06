@@ -1,0 +1,100 @@
+import type {
+  CreateSessionResponse,
+  GalleryCard,
+  GalleryManageView,
+  GalleryReceipt,
+  PoseGuideStatus,
+  ProStatus,
+  SessionView,
+  SetupCheck,
+  StripSettings,
+} from "@/lib/api-types";
+import type { Crop } from "@/lib/geometry";
+import { jpegBody, jsonBody, request } from "./request";
+
+export interface StripMeta {
+  id: string;
+  caption: string;
+  createdAt: number;
+  expiresAt: number | null;
+  saved: boolean;
+}
+
+export interface HostedStripResponse extends StripMeta {
+  deleteKey: string | null;
+}
+
+export interface GalleryPage {
+  items: GalleryCard[];
+  total: number;
+  offset: number;
+  pageSize: number;
+}
+
+const DELETE: RequestInit = { method: "DELETE" };
+const deleteKeyHeader = (key: string | null) => ({ "x-delete-key": key ?? "" });
+const captionHeader = (caption: string) => ({ "x-caption": encodeURIComponent(caption) });
+
+export const sessionApi = {
+  create: (layoutId: string, settings: StripSettings) => request<CreateSessionResponse>("/api/sessions", jsonBody("POST", { layoutId, settings })),
+  get: (id: string, token: string) => request<SessionView>(`/api/sessions/${id}`, { token }),
+  updateSettings: (id: string, token: string, patch: Partial<StripSettings>) => request<SessionView>(`/api/sessions/${id}`, { ...jsonBody("PATCH", patch), token }),
+  destroy: (id: string, token: string) => request<{ deleted: boolean }>(`/api/sessions/${id}`, { ...DELETE, token }),
+  upload: (id: string, token: string, index: number, blob: Blob) => request<{ version: string; crop: Crop }>(`/api/sessions/${id}/slots/${index}`, { ...jpegBody("PUT", blob), token }),
+  setCrop: (id: string, token: string, index: number, crop: Crop) => request<{ ok: true }>(`/api/sessions/${id}/slots/${index}`, { ...jsonBody("PATCH", crop), token }),
+  clear: (id: string, token: string, index: number) => request<{ ok: true }>(`/api/sessions/${id}/slots/${index}`, { ...DELETE, token }),
+  photo: (id: string, token: string, index: number) => request<Blob>(`/api/sessions/${id}/slots/${index}`, { token }),
+  galleryPreview: (id: string, token: string) => request<Blob>(`/api/sessions/${id}/gallery`, { token }),
+  gallerySubmit: (id: string, token: string, jpeg: Blob) =>
+    request<GalleryReceipt>(`/api/sessions/${id}/gallery`, { ...jpegBody("POST", jpeg, { "x-gallery-consent": "i-agree" }), token }),
+  galleryConsent: (id: string, token: string) =>
+    request<GalleryReceipt>(`/api/sessions/${id}/gallery`, { method: "PUT", token, headers: { "x-gallery-consent": "i-agree" } }),
+  galleryDecline: (id: string, token: string) => request<{ removed: true }>(`/api/sessions/${id}/gallery`, { ...DELETE, token }),
+};
+
+export const galleryApi = {
+  list: (offset: number) => request<GalleryPage>(`/api/gallery?offset=${offset}`),
+  submit: (jpeg: Blob, caption: string) =>
+    request<GalleryReceipt>("/api/gallery", jpegBody("POST", jpeg, { "x-gallery-consent": "everyone-agreed", ...captionHeader(caption) })),
+  manage: (entryId: string, token: string) => request<GalleryManageView>(`/api/gallery/${entryId}`, { token }),
+  image: (entryId: string, token: string) => request<Blob>(`/api/gallery/${entryId}/image`, { token }),
+  withdraw: (entryId: string, token: string) => request<{ removed: true }>(`/api/gallery/${entryId}`, { ...DELETE, token }),
+};
+
+export const stripApi = {
+  host: (jpeg: Blob, caption: string) => request<HostedStripResponse>("/api/strips", jpegBody("POST", jpeg, captionHeader(caption))),
+  get: (id: string) => request<StripMeta & { mine: boolean }>(`/api/strips/${id}`),
+  image: (id: string) => request<Blob>(`/api/strips/${id}/image`),
+  claim: (id: string, deleteKey: string | null) => request<StripMeta>(`/api/strips/${id}/claim`, { method: "POST", headers: deleteKeyHeader(deleteKey) }),
+  remove: (id: string, deleteKey: string | null = null) => request<{ deleted: true }>(`/api/strips/${id}`, { ...DELETE, headers: deleteKeyHeader(deleteKey) }),
+  album: () => request<{ items: StripMeta[] }>("/api/album"),
+};
+
+export const proApi = {
+  status: () => request<ProStatus>("/api/pro/status"),
+  restore: (code: string) => request<{ pro: true }>("/api/pro/restore", jsonBody("POST", { code })),
+  forget: () => request<{ pro: false }>("/api/pro/restore", DELETE),
+  checkout: () => request<{ url: string }>("/api/checkout", { method: "POST" }),
+};
+
+export async function startCheckout(): Promise<void> {
+  window.location.assign((await proApi.checkout()).url);
+}
+
+export const poseGuideApi = {
+  status: () => request<PoseGuideStatus>("/api/pose-guide"),
+  unlock: (poseId: string) => request<PoseGuideStatus>("/api/pose-guide", jsonBody("POST", { poseId })),
+};
+
+export const feedbackApi = {
+  send: (body: { rating: number; message: string; email: string; page: string; website: string }) =>
+    request<{ ok: true; emailed: boolean }>("/api/feedback", jsonBody("POST", body)),
+};
+
+export const adminApi = {
+  queue: () => request<{ items: GalleryManageView[] }>("/api/admin/queue"),
+  login: (password: string) => request<{ ok: true }>("/api/admin/login", jsonBody("POST", { password })),
+  logout: () => request<{ ok: true }>("/api/admin/login", DELETE),
+  review: (id: string, decision: "approve" | "reject") => request<{ ok: true }>(`/api/admin/gallery/${id}`, jsonBody("POST", { decision })),
+  setup: () => request<{ checks: SetupCheck[] }>("/api/admin/setup"),
+};

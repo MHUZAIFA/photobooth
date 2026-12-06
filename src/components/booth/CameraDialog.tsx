@@ -1,12 +1,17 @@
 "use client";
 
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
+import { useModalDialog } from "@/hooks/useModalDialog";
+import { useSwipe } from "@/hooks/useSwipe";
 import { FILTERS, filterCss, type FilterId } from "@/lib/filters";
 import { captureVideoFrame, type PreparedPhoto } from "@/lib/image";
 import { getPoseGuide } from "@/lib/poseGuides";
+import { Icon } from "../Icon";
+import { PoseFigure } from "../PoseFigure";
+import { useToast } from "../Providers";
 import { isFreeGuide, POSE_GROUPS, POSE_SEQUENCES, POSES, randomPoses, type Pose } from "@/lib/poses";
-import { ApiError, poseGuideApi } from "./api";
-import { PoseGuideOverlay } from "./PoseGuideOverlay";
+import { poseGuideApi } from "@/lib/client/api";
+import { ApiError, errorText } from "@/lib/client/request";
 
 interface Props {
   open: boolean;
@@ -47,7 +52,8 @@ function cameraErrorMessage(err: unknown): string {
 }
 
 export function CameraDialog({ open, targets, onCapture, onClose, filter, onFilter, isPro, onNeedPro, start }: Props) {
-  const dialogRef = useRef<HTMLDialogElement>(null);
+  const dialogRef = useModalDialog(open);
+  const toast = useToast();
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const abortRef = useRef(false);
@@ -86,13 +92,6 @@ export function CameraDialog({ open, targets, onCapture, onClose, filter, onFilt
     streamRef.current?.getTracks().forEach((t) => t.stop());
     streamRef.current = null;
   }, []);
-
-  useEffect(() => {
-    const d = dialogRef.current;
-    if (!d) return;
-    if (open && !d.open) d.showModal();
-    if (!open && d.open) d.close();
-  }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -166,7 +165,7 @@ export function CameraDialog({ open, targets, onCapture, onClose, filter, onFilt
       return true;
     } catch (err) {
       if (err instanceof ApiError && err.status === 402) setTriesLeft(0);
-      setGuideError(err instanceof Error ? err.message : "That didn't work. Try again.");
+      setGuideError(errorText(err, "That didn't work. Try again."));
       return false;
     } finally {
       setUnlocking(false);
@@ -247,6 +246,7 @@ export function CameraDialog({ open, targets, onCapture, onClose, filter, onFilt
         await onCapture(queue[s], await takeOne(video));
       }
       setAnnounce("All done!");
+      toast(queue.length > 1 ? `${queue.length} photos added to your strip.` : "Photo added to your strip.", "success");
       await wait(500);
       onClose();
     } catch {
@@ -267,6 +267,13 @@ export function CameraDialog({ open, targets, onCapture, onClose, filter, onFilt
   }
 
   const left = targets.length;
+  const filterSwipe = useSwipe((direction) => {
+    if (!onFilter || shooting || (direction !== "left" && direction !== "right")) return;
+    const i = FILTERS.findIndex((f) => f.id === filter);
+    const next = FILTERS[(i + (direction === "left" ? 1 : -1) + FILTERS.length) % FILTERS.length];
+    onFilter(next.id);
+    setAnnounce(`Look: ${next.name}`);
+  });
 
   return (
     <dialog
@@ -281,9 +288,7 @@ export function CameraDialog({ open, targets, onCapture, onClose, filter, onFilt
       <div className={`capture-shell${screenFlash ? " lit" : ""}`}>
         <header className="capture-top">
           <button type="button" className="icon-btn" onClick={cancel} aria-label="Close camera">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-              <path d="M6 6l12 12M18 6L6 18" />
-            </svg>
+            <Icon name="close" size={22} strokeWidth={2} />
           </button>
           <h2 id="capture-title" className="capture-title">
             {shooting ? `Photo ${shot} of ${total}` : left ? `${left} square${left > 1 ? "s" : ""} to fill` : "Retake this square"}
@@ -298,10 +303,7 @@ export function CameraDialog({ open, targets, onCapture, onClose, filter, onFilt
               disabled={shooting}
               title="Pose guide"
             >
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
-                <circle cx="12" cy="7.5" r="3.5" strokeDasharray="2.5 2" />
-                <path d="M5 21c0-4.4 3.1-7.5 7-7.5s7 3.1 7 7.5" strokeDasharray="2.5 2" />
-              </svg>
+              <Icon name="guide" />
               <span className="visually-hidden">Pose guide</span>
             </button>
             <button
@@ -312,9 +314,7 @@ export function CameraDialog({ open, targets, onCapture, onClose, filter, onFilt
               disabled={shooting}
               title={torch ? "Flash: uses your camera light" : "Flash: lights you up with the screen"}
             >
-              <svg width="20" height="20" viewBox="0 0 24 24" fill={flash ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true">
-                <path d="M13 2 4 14h7l-1 8 9-12h-7z" />
-              </svg>
+              <Icon name="flash" filled={flash} />
               <span className="visually-hidden">Flash</span>
             </button>
             <button
@@ -327,24 +327,15 @@ export function CameraDialog({ open, targets, onCapture, onClose, filter, onFilt
               }}
               title="Ring light: a soft glow around the preview. Turn your screen brightness up for the best light."
             >
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-                <circle cx="12" cy="12" r="8.5" strokeWidth="3" />
-                <circle cx="12" cy="12" r="3" />
-              </svg>
+              <Icon name="ring" />
               <span className="visually-hidden">Ring light</span>
             </button>
             <button type="button" className={`icon-btn${grid ? " on" : ""}`} aria-pressed={grid} onClick={() => setGrid((g) => !g)} title="Grid lines">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
-                <rect x="3" y="3" width="18" height="18" rx="2" />
-                <path d="M9 3v18M15 3v18M3 9h18M3 15h18" />
-              </svg>
+              <Icon name="grid" strokeWidth={1.6} />
               <span className="visually-hidden">Grid</span>
             </button>
             <button type="button" className="icon-btn" onClick={() => setFacing((f) => (f === "user" ? "environment" : "user"))} disabled={shooting} title="Switch camera">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M20 7h-3l-2-2H9L7 7H4v12h16z" />
-                <path d="M9 13a3 3 0 0 1 5.2-2M15 13a3 3 0 0 1-5.2 2" />
-              </svg>
+              <Icon name="flip" />
               <span className="visually-hidden">Switch camera</span>
             </button>
           </div>
@@ -359,17 +350,17 @@ export function CameraDialog({ open, targets, onCapture, onClose, filter, onFilt
               {error}
             </p>
           ) : (
-            <div className="capture-view">
+            <div className="capture-view" {...(picker ? {} : filterSwipe)}>
               <video
                 ref={videoRef}
                 playsInline
                 muted
                 className={facing === "user" && mirror ? "mirror" : ""}
                 style={{ filter: filterCss(filter) }}
-                aria-label="Camera preview"
+                aria-label={onFilter ? "Camera preview. Swipe sideways to change the look." : "Camera preview"}
               />
               {grid && <div className="capture-grid" aria-hidden="true" />}
-              {guidePose && getPoseGuide(guidePose.id) && <PoseGuideOverlay guide={getPoseGuide(guidePose.id)!} />}
+              {guidePose && <PoseFigure poseId={guidePose.id} variant="camera" />}
               {guidePose && !shooting && (
                 <div className="guide-chip">
                   <span>
@@ -412,9 +403,7 @@ export function CameraDialog({ open, targets, onCapture, onClose, filter, onFilt
                       </p>
                     </div>
                     <button type="button" className="icon-btn" onClick={() => setPicker(false)} aria-label="Close pose guide">
-                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-                        <path d="M6 6l12 12M18 6L6 18" />
-                      </svg>
+                      <Icon name="close" size={18} strokeWidth={2} />
                     </button>
                   </div>
                   {guideError && (
@@ -566,11 +555,9 @@ export function CameraDialog({ open, targets, onCapture, onClose, filter, onFilt
 }
 
 function PoseThumb({ poseId }: { poseId: string }) {
-  const guide = getPoseGuide(poseId);
-  if (!guide) return null;
   return (
     <span className="guide-thumb" aria-hidden="true">
-      <PoseGuideOverlay guide={guide} thumb />
+      <PoseFigure poseId={poseId} variant="thumb" />
     </span>
   );
 }

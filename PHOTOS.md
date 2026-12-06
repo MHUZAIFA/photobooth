@@ -49,8 +49,11 @@ Use free photos from **Unsplash** (<https://unsplash.com>) or **Pexels** (<https
 
 Your own photo-booth strips and photos of real people (with their OK) will always look the most genuine. Use the same file names and leave out the `credit`.
 
-## Booth strips on the Gallery page
+## Sample strips on the Gallery page
 
-The "A hundred years of squeezing in" section on `/gallery` shows real booth strips from Wikimedia Commons. They live in `public/photos/strips/` and are listed, with the author, licence and source link for each, in `src/content/webStrips.ts`.
+The gallery wall opens with five sample strips (a couple, a family, friends) so it never looks empty. They are drawn in the browser by the booth's own renderer, with real layouts, frames and filters, so they always match what the booth makes. Approved visitor strips are added after them.
 
-They are grouped into Couples, Friends, Family and Just one. Each is CC BY, CC BY-SA, CC0 (Rijksmuseum) or public domain, all of which allow use on this site; the CC BY and CC BY-SA ones need their credit and licence link, which is shown under every photo. They have only been resized. To add one, pick a strip on Commons with one of those licences, save it to `public/photos/strips/`, and add an entry to `WEB_STRIPS` with its size, author, licence and page link.
+- Photos: `public/photos/samples/<pexels id>.jpg`, from Pexels (free to use, no attribution required: <https://www.pexels.com/license/>). Each strip uses one photo shoot, so the same people appear in every frame.
+- Definitions: `src/content/sampleStrips.ts` (layout, frame, filter, caption, date and photos for each).
+
+To add one, download a Pexels shoot (about 720 px on the long edge), save it with its Pexels id as the file name, and add an entry to `SAMPLE_STRIPS`.

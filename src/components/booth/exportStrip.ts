@@ -4,15 +4,22 @@ import { loadImage } from "@/lib/image";
 import { getLayout } from "@/lib/layouts";
 import { createCanvas, ensureFontsLoaded, readFontSet, renderStrip, type RenderPhoto } from "@/lib/render";
 import type { StripSettings } from "@/lib/api-types";
+import type { Crop } from "@/lib/geometry";
 import { formatStripDate } from "@/lib/text";
 import { qrMatrix } from "@/lib/qr";
 import { watermarkText } from "@/lib/watermark";
-import type { BoothState } from "./state";
 
 export function dateTextFor(settings: StripSettings, date = new Date()): string | null {
   if (!settings.showDate) return null;
   const t = settings.text;
   return formatStripDate(date, t.dateStyle, t.dateCustom) || null;
+}
+
+/** Anything that describes a strip: the live booth, or a ready-made sample. */
+export interface StripSource {
+  layoutId: string;
+  settings: StripSettings;
+  slots: ReadonlyArray<{ url: string; crop: Crop } | null>;
 }
 
 export interface ExportOptions {
@@ -26,7 +33,7 @@ export interface ExportOptions {
 }
 
 /** Renders the finished strip at full print resolution (or a smaller `ppi` for uploads). */
-export async function renderStripCanvas(state: BoothState, { ppi = PRINT_DPI, date = new Date(), watermark, qrUrl }: ExportOptions): Promise<HTMLCanvasElement> {
+export async function renderStripCanvas(state: StripSource, { ppi = PRINT_DPI, date = new Date(), watermark, qrUrl }: ExportOptions): Promise<HTMLCanvasElement> {
   const layout = getLayout(state.layoutId);
   const frame = getFrame(state.settings.frameId);
   const fonts = readFontSet();

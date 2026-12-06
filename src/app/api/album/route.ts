@@ -1,10 +1,10 @@
 import { deps } from "@/server/deps";
-import { handle, HttpError, json } from "@/server/http";
+import { enforceLimit, handle, json } from "@/server/http";
+import { LIMITS } from "@/server/ratelimit";
 import { listAlbum } from "@/server/strips";
-import { currentUserId } from "@/server/user";
+import { requireUserId } from "@/server/user";
 
-export const GET = handle(async () => {
-  const userId = await currentUserId();
-  if (!userId) throw new HttpError(401, "Sign in to see your album.");
-  return json({ items: await listAlbum(deps(), userId) });
+export const GET = handle(async (req: Request) => {
+  await enforceLimit(req, LIMITS.read);
+  return json({ items: await listAlbum(deps(), await requireUserId("Sign in to see your album.")) });
 });

@@ -1,9 +1,11 @@
 import type Stripe from "stripe";
 import { env } from "@/server/env";
-import { handle, HttpError, json } from "@/server/http";
+import { handle, HttpError, json, readText } from "@/server/http";
 import { getKV } from "@/server/kv";
 import { ensureLicense, revokeByPaymentIntent } from "@/server/license";
 import { getStripe, isPaidProCheckout, paymentIntentId } from "@/server/stripe";
+
+const MAX_EVENT_BYTES = 512 * 1024;
 
 /**
  * Stripe webhook. The signature check needs the exact raw body, so we read
@@ -13,7 +15,7 @@ export const POST = handle(async (req: Request) => {
   if (!env.stripeWebhookSecret) throw new HttpError(503, "Webhook not configured.");
   const signature = req.headers.get("stripe-signature");
   if (!signature) throw new HttpError(400, "Missing signature.");
-  const body = await req.text();
+  const body = await readText(req, MAX_EVENT_BYTES);
 
   let event: Stripe.Event;
   try {
@@ -33,7 +35,6 @@ export const POST = handle(async (req: Request) => {
     case "charge.refunded": {
       const charge = event.data.object;
       const pi = typeof charge.payment_intent === "string" ? charge.payment_intent : charge.payment_intent?.id;
-      // `refunded` is only true for a full refund; partial refunds keep Pro.
       if (pi && charge.refunded) await revokeByPaymentIntent(kv, pi);
       break;
     }

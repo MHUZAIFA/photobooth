@@ -36,7 +36,6 @@ function strip(x: number, y: number): string {
 export const LOGO_LEFT = strip(LEFT_X, TOP_Y);
 export const LOGO_RIGHT = strip(LEFT_X + STRIP_W + GAP, TOP_Y + STEP);
 export const LOGO_TILT = { left: { deg: 5, cx: LEFT_X + STRIP_W / 2, cy: TOP_Y + STRIP_H / 2 }, right: { deg: -4, cx: LEFT_X + STRIP_W * 1.5 + GAP, cy: TOP_Y + STEP + STRIP_H / 2 } };
-export const LOGO_PATH = LOGO_LEFT + LOGO_RIGHT;
 
 function logoBody(fill: string): string {
   const { left, right } = LOGO_TILT;

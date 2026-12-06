@@ -2,28 +2,27 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { stripApi, type StripMeta } from "@/lib/client/api";
 import { SignInToKeep, useAccount } from "./Account";
 import { useToast } from "./Providers";
 import { QrCode } from "./QrCode";
 
-interface Item {
-  id: string;
-  caption: string;
-  createdAt: number;
-}
-
 export function Album() {
   const account = useAccount();
   const toast = useToast();
-  const [items, setItems] = useState<Item[] | null>(null);
+  const [items, setItems] = useState<StripMeta[] | null>(null);
   const [qrFor, setQrFor] = useState<string | null>(null);
 
   useEffect(() => {
     if (!account.signedIn) return;
-    fetch("/api/album", { cache: "no-store" })
-      .then(async (r) => setItems(r.ok ? ((await r.json()) as { items: Item[] }).items : []))
-      .catch(() => setItems([]));
-  }, [account.signedIn]);
+    stripApi
+      .album()
+      .then((r) => setItems(r.items))
+      .catch(() => {
+        setItems([]);
+        toast("Your album couldn't load. Please refresh.", "error");
+      });
+  }, [account.signedIn, toast]);
 
   if (!account.enabled)
     return <p className="note">Accounts aren&apos;t switched on for this site yet.</p>;
@@ -48,11 +47,13 @@ export function Album() {
     );
 
   async function remove(id: string) {
-    const res = await fetch(`/api/strips/${id}`, { method: "DELETE" });
-    if (res.ok) {
+    try {
+      await stripApi.remove(id);
       setItems((xs) => xs?.filter((x) => x.id !== id) ?? null);
-      toast("Deleted for good.");
-    } else toast("Couldn't delete it.", "error");
+      toast("Deleted for good.", "success");
+    } catch {
+      toast("Couldn't delete it.", "error");
+    }
   }
 
   return (

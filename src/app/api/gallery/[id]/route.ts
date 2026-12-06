@@ -1,6 +1,6 @@
 import { deps, requireId } from "@/server/deps";
 import { removeEntry, requireManaged, toManageView } from "@/server/gallery";
-import { assertSameOrigin, bearerToken, enforceLimit, handle, json } from "@/server/http";
+import { bearerToken, enforceLimit, guardMutation, handle, json } from "@/server/http";
 import { LIMITS } from "@/server/ratelimit";
 
 type Ctx = { params: Promise<{ id: string }> };
@@ -14,7 +14,7 @@ export const GET = handle(async (req: Request, { params }: Ctx) => {
 
 /** Withdraw consent: deletes the strip from the gallery and from storage, immediately. */
 export const DELETE = handle(async (req: Request, { params }: Ctx) => {
-  assertSameOrigin(req);
+  await guardMutation(req, LIMITS.mutate);
   const d = deps();
   const entry = await requireManaged(d, requireId((await params).id), bearerToken(req));
   await removeEntry(d, entry);

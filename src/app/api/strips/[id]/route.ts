@@ -1,5 +1,5 @@
 import { deps, requireId } from "@/server/deps";
-import { assertSameOrigin, enforceLimit, handle, HttpError, json } from "@/server/http";
+import { enforceLimit, guardMutation, handle, HttpError, json } from "@/server/http";
 import { LIMITS } from "@/server/ratelimit";
 import { deleteStrip, getStrip, toPublic } from "@/server/strips";
 import { currentUserId } from "@/server/user";
@@ -15,7 +15,7 @@ export const GET = handle(async (req: Request, { params }: Ctx) => {
 });
 
 export const DELETE = handle(async (req: Request, { params }: Ctx) => {
-  assertSameOrigin(req);
+  await guardMutation(req, LIMITS.mutate);
   const id = requireId((await params).id);
   await deleteStrip(deps(), id, { userId: await currentUserId(), deleteKey: req.headers.get("x-delete-key") });
   return json({ deleted: true });
