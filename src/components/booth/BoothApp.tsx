@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import type { SessionView, StripSettings } from "@/lib/api-types";
 import { getFrame, isFrameId } from "@/lib/frames";
+import { isFilterId } from "@/lib/filters";
 import { freeLayoutFor, freeSettingsPatch, proItemsUsed, type ProItemKind } from "@/lib/proItems";
 import { DEFAULT_CROP, type Crop } from "@/lib/geometry";
 import { PhotoError, prepareImageFile, type PreparedPhoto } from "@/lib/image";
@@ -119,7 +120,7 @@ export function BoothApp({ remote }: { remote?: RemoteBooth }) {
     };
   }, [proReason]);
 
-  /* ---------- "Try it" links: /booth#try=<pose>, #story=<sequence>, #layout=<id>, #frame=<id> or #font=<id> ---------- */
+  /* ---------- "Try it" links: /booth#try=<pose>, #story=<sequence>, #layout=<id>, #frame=<id>, #filter=<id> or #font=<id> ---------- */
   const [cameraStart, setCameraStart] = useState<CameraStart | null>(null);
   useEffect(() => {
     if (remote) return;
@@ -129,16 +130,18 @@ export function BoothApp({ remote }: { remote?: RemoteBooth }) {
     const layoutId = params.get("layout");
     const frameId = params.get("frame");
     const fontId = params.get("font");
-    if (!poseId && !storyId && !layoutId && !frameId && !fontId) return;
+    const filterId = params.get("filter");
+    if (!poseId && !storyId && !layoutId && !frameId && !fontId && !filterId) return;
     window.history.replaceState(null, "", window.location.pathname + window.location.search);
     if (!poseId && !storyId) {
       if (isLayoutId(layoutId)) dispatch({ type: "layout", layoutId });
       if (isFrameId(frameId)) dispatch({ type: "settings", patch: { frameId, filter: getFrame(frameId).suggestedFilter } });
+      if (isFilterId(filterId)) dispatch({ type: "settings", patch: { filter: filterId } });
       const font = TEXT_FONTS.find((f) => f.id === fontId);
       if (font) dispatch({ type: "text", patch: { font: font.id } });
       // The link lives in the URL, which only the browser can read.
       // eslint-disable-next-line react-hooks/set-state-in-effect
-      setTab(font ? "text" : isFrameId(frameId) ? "frame" : "layout");
+      setTab(font ? "text" : isFrameId(frameId) || isFilterId(filterId) ? "frame" : "layout");
       return;
     }
     setCameraStart({ poseId, storyId });

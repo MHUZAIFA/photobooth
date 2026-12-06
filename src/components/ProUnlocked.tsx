@@ -7,6 +7,7 @@ import { Icon } from "./Icon";
 import { MyCode } from "./ProPanel";
 import { usePro } from "./Providers";
 import { isNewFrame } from "@/lib/drops";
+import { FILTERS } from "@/lib/filters";
 import { FRAMES } from "@/lib/frames";
 import { LAYOUTS } from "@/lib/layouts";
 import { isFreeGuide, POSES } from "@/lib/poses";
@@ -16,6 +17,22 @@ const PRO_LAYOUTS = LAYOUTS.filter((l) => l.pro);
 const PRO_FRAMES = FRAMES.filter((f) => f.pro).sort((a, b) => Number(isNewFrame(b)) - Number(isNewFrame(a)));
 const PRO_FONTS = TEXT_FONTS.filter((f) => f.pro);
 const PRO_POSES = POSES.filter((p) => !isFreeGuide(p.id));
+const PRO_FILTERS = FILTERS.filter((f) => f.pro);
+
+const STATS = [
+  { n: LAYOUTS.length, label: "layouts" },
+  { n: FRAMES.length, label: "frames" },
+  { n: PRO_FILTERS.length, label: "trend filters" },
+  { n: PRO_FONTS.length, label: "extra fonts" },
+  { n: PRO_POSES.length, label: "pose guides" },
+];
+
+const PERKS: { icon: Parameters<typeof Icon>[0]["name"]; title: string; body: string }[] = [
+  { icon: "check", title: "No “made with” line", body: "Nothing printed along the bottom of your strips." },
+  { icon: "image", title: "New frames every month", body: "They show up here with a (New) tag, at no extra cost." },
+  { icon: "users", title: "Share it with your person", body: "Start a booth together and one other person gets Pro on their account too." },
+  { icon: "phone", title: "On all your devices", body: "Sign in, or use your restore code below, on any phone or computer." },
+];
 
 function TryLink({ href, name }: { href: string; name: string }) {
   return (
@@ -33,11 +50,32 @@ export function ProGate({ children }: { children: React.ReactNode }) {
     <div className="page section pro-unlocked">
       <header className="section-head">
         <p className="eyebrow unlocked-badge">
-          <Icon name="star" size={16} filled /> Unlocked
+          <Icon name="star" size={16} filled /> Unlocked · paid once, yours for good
         </p>
         <h1>Your Pro</h1>
-        <p>Everything below is yours on this device. Pick one and start a strip with it.</p>
+        <p>Nothing to renew, ever. Pick anything below and start a strip with it.</p>
       </header>
+
+      <ul className="pro-stats" aria-label="What Pro includes">
+        {STATS.map((s) => (
+          <li key={s.label}>
+            <strong>{s.n}</strong>
+            <span>{s.label}</span>
+          </li>
+        ))}
+      </ul>
+
+      <ul className="pro-benefits pro-perks">
+        {PERKS.map((p) => (
+          <li key={p.title}>
+            <span className="pro-benefit-icon">
+              <Icon name={p.icon} size={22} />
+            </span>
+            <strong>{p.title}</strong>
+            <span>{p.body}</span>
+          </li>
+        ))}
+      </ul>
 
       <section aria-labelledby="have-layouts" className="unlocked-group">
         <h2 id="have-layouts">Layouts</h2>
@@ -95,6 +133,22 @@ export function ProGate({ children }: { children: React.ReactNode }) {
         </ul>
       </section>
 
+      <section aria-labelledby="have-filters" className="unlocked-group">
+        <h2 id="have-filters">Trend filters</h2>
+        <ul className="unlocked-list">
+          {PRO_FILTERS.map((f) => (
+            <li key={f.id} className="unlocked-item">
+              <span className="unlocked-thumb unlocked-filter" aria-hidden="true">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src="/photos/samples/5225487.jpg" alt="" style={{ filter: f.css }} />
+              </span>
+              <span className="unlocked-name">{f.name}</span>
+              <TryLink href={`/booth#filter=${f.id}`} name={`the ${f.name} filter`} />
+            </li>
+          ))}
+        </ul>
+      </section>
+
       <section aria-labelledby="have-poses" className="unlocked-group">
         <h2 id="have-poses">Pose guides</h2>
         <ul className="unlocked-list">
@@ -107,16 +161,6 @@ export function ProGate({ children }: { children: React.ReactNode }) {
               <TryLink href={`/booth#try=${p.id}`} name={p.title} />
             </li>
           ))}
-        </ul>
-      </section>
-
-      <section aria-labelledby="have-more" className="unlocked-group">
-        <h2 id="have-more">Also included</h2>
-        <ul className="unlocked-perks">
-          <li>No &ldquo;made with Side by Side&rdquo; line on your strips</li>
-          <li>Text colours and words on a photo</li>
-          <li>Pro works for everyone in a booth you share</li>
-          <li>New frames each month</li>
         </ul>
       </section>
 

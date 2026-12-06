@@ -19,8 +19,7 @@
 export const site = {
   name: "Side by Side",
   tagline: "A photo booth that works from anywhere.",
-  description:
-    "Make a photo-booth strip on your phone or laptop, together or with someone far away. Download it or print it at home. Free, no account needed.",
+  description: "Make a photo-booth strip on your phone or laptop, together or with someone far away. Download it or print it at home. Free, no account needed.",
 
   home: {
     hero: {
@@ -66,7 +65,13 @@ export const site = {
       themLabel: "Photo booth",
       usLabel: "Side by Side",
       rows: [
-        { label: "Cost", them: "Paid per strip. Renting one for a party usually costs $250–$550.", themMark: "no", us: "Free. Pro is {price}, one time.", usMark: "yes" },
+        {
+          label: "Cost",
+          them: "Paid per strip. Renting one for a party usually costs $250–$550.",
+          themMark: "no",
+          us: "Free. Pro is {price}, one time.",
+          usMark: "yes",
+        },
         { label: "Where", them: "Wherever the machine is", themMark: "no", us: "On any phone or laptop", usMark: "yes" },
         { label: "Far apart", them: "Everyone has to be there", themMark: "no", us: "Each person adds their own half", usMark: "yes" },
         { label: "Retakes", them: "No retakes", themMark: "no", us: "Retake any photo", usMark: "yes" },
@@ -86,7 +91,10 @@ export const site = {
       intro: "Here's exactly where your photos go, and when they're deleted.",
       facts: [
         { t: "On one device", d: "Photos are made and finished in your browser. They're never uploaded." },
-        { t: "With someone far away", d: "Photos are stored privately so the other person can see them, and deleted after 24 hours. You can delete them sooner." },
+        {
+          t: "With someone far away",
+          d: "Photos are stored privately so the other person can see them, and deleted after 24 hours. You can delete them sooner.",
+        },
         { t: "Sent to your phone", d: "Only the finished strip is uploaded. Without an account it's deleted after 24 hours." },
         { t: "If you sign in", d: "Strips you save stay in your album until you delete them." },
         { t: "The public gallery", d: "Nothing is shared unless everyone in the strip agrees, and you can take it down at any time." },
@@ -115,7 +123,7 @@ export const site = {
           "No “made with Side by Side” line on your strips",
           "All {allLayouts} layouts and {allFrames} frames, plus new frames each month",
           "More fonts, text colours, and words on photos",
-          "Anyone you share a booth with gets Pro features in that booth",
+          "Share it: one person you make a strip with gets Pro too",
         ],
         button: "Get Pro",
       },
@@ -143,11 +151,23 @@ export const site = {
       title: "Questions",
       items: [
         { q: "Do I need an account?", a: "No. You can make, download and print strips without one. Sign in only if you want to keep strips online." },
-        { q: "Can I use photos I already have?", a: "Yes. Tap a square and choose “Choose from my photos”. If you pick several, they fill the squares in order." },
+        {
+          q: "Can I use photos I already have?",
+          a: "Yes. Tap a square and choose “Choose from my photos”. If you pick several, they fill the squares in order.",
+        },
         { q: "Is Pro a subscription?", a: "No. You pay once and keep it. A restore code unlocks it on your other devices." },
-        { q: "Can I install it like an app?", a: "Yes. On iPhone, tap Share, then “Add to Home Screen”. On Android or desktop Chrome, use the install option in the browser menu." },
-        { q: "How do I print it?", a: "On the Print step, press Print. You can print two strips on 4×6 photo paper and cut them apart, or print on Letter or A4. Set the printer scale to 100%." },
-        { q: "What happens to photos when we're in different places?", a: "They're stored privately, only reachable with your link, and deleted after 24 hours. Whoever started the booth can delete them sooner." },
+        {
+          q: "Can I install it like an app?",
+          a: "Yes. On iPhone, tap Share, then “Add to Home Screen”. On Android or desktop Chrome, use the install option in the browser menu.",
+        },
+        {
+          q: "How do I print it?",
+          a: "On the Print step, press Print. You can print two strips on 4×6 photo paper and cut them apart, or print on Letter or A4. Set the printer scale to 100%.",
+        },
+        {
+          q: "What happens to photos when we're in different places?",
+          a: "They're stored privately, only reachable with your link, and deleted after 24 hours. Whoever started the booth can delete them sooner.",
+        },
       ],
     },
   },
