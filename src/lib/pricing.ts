@@ -9,3 +9,6 @@
  */
 export const PRO_PRICE = process.env.NEXT_PUBLIC_PRO_PRICE_LABEL || "$4.99";
 export const PRO_REGULAR_PRICE = process.env.NEXT_PUBLIC_PRO_REGULAR_PRICE_LABEL || null;
+
+/** Strips a signed-in free account keeps in its album. Pro keeps any number. */
+export const FREE_ALBUM_STRIPS = 3;

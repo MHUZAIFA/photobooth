@@ -65,6 +65,44 @@ describe("hosted strips", () => {
   });
 });
 
+describe("album limit", () => {
+  const fill = async (owner: string, n: number, isPro = false) => {
+    for (let i = 0; i < n; i++) {
+      clock += 1000;
+      await createStrip(deps, jpeg(), { owner, caption: String(i), isPro });
+    }
+  };
+
+  it("a free album keeps 3 strips; the 4th is a 24-hour copy so its link still works", async () => {
+    await fill("user_1", 3);
+    const fourth = await createStrip(deps, jpeg(), { owner: "user_1", caption: "4" });
+    expect(fourth.albumFull).toBe(true);
+    expect(fourth.record.owner).toBeNull();
+    expect(fourth.record.expiresAt).not.toBeNull();
+    expect(fourth.deleteKey).toBeTruthy();
+    expect(await listAlbum(deps, "user_1")).toHaveLength(3);
+  });
+
+  it("deleting one makes room again", async () => {
+    await fill("user_1", 3);
+    const [first] = await listAlbum(deps, "user_1");
+    await deleteStrip(deps, first.id, { userId: "user_1", deleteKey: null });
+    expect((await createStrip(deps, jpeg(), { owner: "user_1", caption: "again" })).albumFull).toBe(false);
+  });
+
+  it("Pro albums have no limit", async () => {
+    await fill("user_pro", 5, true);
+    expect(await listAlbum(deps, "user_pro")).toHaveLength(5);
+  });
+
+  it("a full free album can't claim a guest copy", async () => {
+    await fill("user_1", 3);
+    const guest = await createStrip(deps, jpeg(), { owner: null, caption: "g" });
+    await expect(claimStrip(deps, guest.record.id, "user_1", guest.deleteKey)).rejects.toMatchObject({ status: 403 });
+    await expect(claimStrip(deps, guest.record.id, "user_1", guest.deleteKey, true)).resolves.toMatchObject({ owner: "user_1" });
+  });
+});
+
 describe("feedback", () => {
   const original = process.env.RESEND_API_KEY;
   afterEach(() => {

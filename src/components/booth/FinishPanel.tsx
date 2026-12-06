@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import type { SessionGalleryView } from "@/lib/api-types";
 import { getLayout, type Role } from "@/lib/layouts";
+import { FREE_ALBUM_STRIPS } from "@/lib/pricing";
 import { SignInToKeep, useAccount } from "../Account";
 import { Icon, type IconName } from "../Icon";
 import { errorText } from "@/lib/client/request";
@@ -64,6 +65,7 @@ const PHONE = "(max-width: 760px)";
 function expiryText(h: HostedStrip): string {
   if (h.saved || h.expiresAt === null) return "Saved in your album. It stays until you delete it.";
   const hours = Math.max(1, Math.round((h.expiresAt - Date.now()) / 3_600_000));
+  if (h.albumFull) return `Your album is full (${FREE_ALBUM_STRIPS} strips), so this link works for ${hours} more hours. Get Pro to keep every strip.`;
   return `This link works for ${hours} more hours, then the copy is deleted.`;
 }
 
@@ -177,6 +179,11 @@ export function FinishPanel({ state, locked, pro, onNeedPro, onGetPro, proItems,
 
   const saveToAlbum = guard(async () => {
     const strip = await ensureHosted();
+    if (strip.albumFull) {
+      toast(`Your album holds ${FREE_ALBUM_STRIPS} strips, so this one is kept for 24 hours. Delete one in My album, or get Pro for unlimited.`);
+      saved("Saved for 24 hours");
+      return;
+    }
     toast(strip.saved ? "Saved to your album." : "Saved for 24 hours.", "success");
     saved(strip.saved ? "Saved to your album" : "Saved for 24 hours");
   }, "album");

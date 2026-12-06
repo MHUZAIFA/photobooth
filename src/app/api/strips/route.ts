@@ -1,6 +1,7 @@
 import { MAX_UPLOAD_BYTES } from "@/lib/image";
 import { deps } from "@/server/deps";
 import { captionHeader, guardMutation, handle, json, readBytes } from "@/server/http";
+import { isProRequest } from "@/server/auth";
 import { LIMITS } from "@/server/ratelimit";
 import { createStrip, toPublic } from "@/server/strips";
 import { currentUserId } from "@/server/user";
@@ -8,12 +9,14 @@ import { captionSchema } from "@/server/validation";
 
 /**
  * Hosts a finished strip for a QR code / short link.
- * Signed in: saved to the album with no expiry. Guest: deleted after 24 hours.
+ * Signed in: saved to the album with no expiry (free albums hold a few; then it's kept 24 hours).
+ * Guest: deleted after 24 hours.
  */
 export const POST = handle(async (req: Request) => {
   await guardMutation(req, LIMITS.gallerySubmit);
   const caption = captionHeader(req, captionSchema);
   const owner = await currentUserId();
-  const { record, deleteKey } = await createStrip(deps(), await readBytes(req, MAX_UPLOAD_BYTES), { owner, caption });
-  return json({ ...toPublic(record), deleteKey }, { status: 201 });
+  const isPro = owner ? await isProRequest() : false;
+  const { record, deleteKey, albumFull } = await createStrip(deps(), await readBytes(req, MAX_UPLOAD_BYTES), { owner, caption, isPro });
+  return json({ ...toPublic(record), deleteKey, albumFull }, { status: 201 });
 });

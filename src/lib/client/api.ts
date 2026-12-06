@@ -23,6 +23,8 @@ export interface StripMeta {
 
 export interface HostedStripResponse extends StripMeta {
   deleteKey: string | null;
+  /** A free account's album was full, so this copy is kept for 24 hours instead. */
+  albumFull: boolean;
 }
 
 export interface GalleryPage {
@@ -39,10 +41,13 @@ const captionHeader = (caption: string) => ({ "x-caption": encodeURIComponent(ca
 export const sessionApi = {
   create: (layoutId: string, settings: StripSettings) => request<CreateSessionResponse>("/api/sessions", jsonBody("POST", { layoutId, settings })),
   get: (id: string, token: string) => request<SessionView>(`/api/sessions/${id}`, { token }),
-  updateSettings: (id: string, token: string, patch: Partial<StripSettings>) => request<SessionView>(`/api/sessions/${id}`, { ...jsonBody("PATCH", patch), token }),
+  updateSettings: (id: string, token: string, patch: Partial<StripSettings>) =>
+    request<SessionView>(`/api/sessions/${id}`, { ...jsonBody("PATCH", patch), token }),
   destroy: (id: string, token: string) => request<{ deleted: boolean }>(`/api/sessions/${id}`, { ...DELETE, token }),
-  upload: (id: string, token: string, index: number, blob: Blob) => request<{ version: string; crop: Crop }>(`/api/sessions/${id}/slots/${index}`, { ...jpegBody("PUT", blob), token }),
-  setCrop: (id: string, token: string, index: number, crop: Crop) => request<{ ok: true }>(`/api/sessions/${id}/slots/${index}`, { ...jsonBody("PATCH", crop), token }),
+  upload: (id: string, token: string, index: number, blob: Blob) =>
+    request<{ version: string; crop: Crop }>(`/api/sessions/${id}/slots/${index}`, { ...jpegBody("PUT", blob), token }),
+  setCrop: (id: string, token: string, index: number, crop: Crop) =>
+    request<{ ok: true }>(`/api/sessions/${id}/slots/${index}`, { ...jsonBody("PATCH", crop), token }),
   clear: (id: string, token: string, index: number) => request<{ ok: true }>(`/api/sessions/${id}/slots/${index}`, { ...DELETE, token }),
   photo: (id: string, token: string, index: number) => request<Blob>(`/api/sessions/${id}/slots/${index}`, { token }),
   galleryPreview: (id: string, token: string) => request<Blob>(`/api/sessions/${id}/gallery`, { token }),

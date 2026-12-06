@@ -9,6 +9,7 @@ export interface HostedStrip {
   expiresAt: number | null;
   saved: boolean;
   deleteKey: string | null;
+  albumFull: boolean;
 }
 
 /** Resolution for hosted copies: sharp on a phone, light to upload. */
@@ -27,5 +28,12 @@ export async function hostStrip(state: BoothState, watermark: boolean): Promise<
   const jpeg = await canvasToBlob(await renderStripCanvas(state, { ppi: HOSTED_PPI, watermark }), "image/jpeg", 0.88);
   const body = await stripApi.host(jpeg, state.settings.caption);
   if (body.deleteKey) rememberCopy(body.id, body.deleteKey);
-  return { id: body.id, url: `${window.location.origin}/c/${body.id}`, expiresAt: body.expiresAt, saved: body.saved, deleteKey: body.deleteKey };
+  return {
+    id: body.id,
+    url: `${window.location.origin}/c/${body.id}`,
+    expiresAt: body.expiresAt,
+    saved: body.saved,
+    deleteKey: body.deleteKey,
+    albumFull: body.albumFull,
+  };
 }
