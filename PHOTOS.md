@@ -57,3 +57,12 @@ The gallery wall opens with five sample strips (a couple, a family, friends) so 
 - Definitions: `src/content/sampleStrips.ts` (layout, frame, filter, caption, date and photos for each).
 
 To add one, download a Pexels shoot (about 720 px on the long edge), save it with its Pexels id as the file name, and add an entry to `SAMPLE_STRIPS`.
+
+## Pose photos on the Poses page
+
+Each pose card shows a real photo of the pose. Hovering it (or pressing **How to**) swaps in the moving figure.
+
+- Photos: `public/photos/poses/<pose id>.jpg`, cropped to 720×540, from Pexels (free to use, no attribution required).
+- List: `src/content/posePhotos.ts` (alt text and the Pexels id for each pose). A pose without an entry just shows its figure, as "Mirror twins" does now.
+
+To swap one, download the Pexels photo, crop it to 4:3, save it under the pose id, and update its entry.

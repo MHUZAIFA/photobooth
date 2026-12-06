@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { PoseFigure } from "@/components/PoseFigure";
+import { PoseCardMedia } from "@/components/PoseCardMedia";
 import { PoseRoulette } from "@/components/PoseRoulette";
 import { isFreeGuide, POSE_GROUPS, POSE_SEQUENCES, posesInGroup } from "@/lib/poses";
 
@@ -16,10 +16,9 @@ export default function PosesPage() {
         <span className="eyebrow">Guide</span>
         <h1>Pose ideas</h1>
         <p className="muted">
-          A few ideas for when you&apos;re not sure what to do in front of the camera. Each one shows a little figure
-          moving into the pose. Press <strong>Try it</strong> and the booth&apos;s camera opens with that same moving
-          cut-out to line yourself up with. The booth classics are free; the others are Pro, and everyone
-          gets two free tries.
+          A few ideas for when you&apos;re not sure what to do in front of the camera. Each one has a real photo of the pose; hover over it, or press{" "}
+          <strong>How to</strong>, to watch a figure move into it. Press <strong>Try it</strong> and the booth&apos;s camera opens with that same moving cut-out
+          to line yourself up with. The booth classics are free; the others are Pro, and everyone gets two free tries.
         </p>
       </header>
 
@@ -45,9 +44,7 @@ export default function PosesPage() {
           <div className="grid-3">
             {posesInGroup(g.id).map((p) => (
               <article key={p.id} className="pose-card">
-                <div className="pose-card-figure">
-                  <PoseFigure poseId={p.id} variant="card" />
-                </div>
+                <PoseCardMedia poseId={p.id} title={p.title} />
                 <h3>{p.title}</h3>
                 <p>{p.how}</p>
                 {p.tip && <p className="tip">{p.tip}</p>}
@@ -67,8 +64,8 @@ export default function PosesPage() {
         <div className="section-head">
           <h2 id="stories-title">Four-frame stories</h2>
           <p className="muted">
-            Shoot these in order and the strip reads like a little comic. You can switch on these prompts in the
-            booth&apos;s camera, and it will show you each pose as it counts down.
+            Shoot these in order and the strip reads like a little comic. You can switch on these prompts in the booth&apos;s camera, and it will show you each
+            pose as it counts down.
           </p>
         </div>
         <div className="grid-2">
@@ -80,9 +77,7 @@ export default function PosesPage() {
                 {s.frames.map((f, i) => (
                   <li key={i}>
                     <span>
-                      <span className="sequence-n mono muted">
-                        {i + 1}
-                      </span>
+                      <span className="sequence-n mono muted">{i + 1}</span>
                       {f}
                     </span>
                   </li>

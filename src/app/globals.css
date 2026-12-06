@@ -6136,3 +6136,53 @@ body:has(.account-sheet) .feedback {
   border-left: 0;
   margin-left: 0;
 }
+
+.pose-card-media {
+  position: relative;
+}
+.pose-card-media img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: opacity 0.25s ease;
+}
+.pose-card-media.is-showing img {
+  opacity: 0;
+}
+.pose-card-how {
+  position: absolute;
+  inset: 0;
+  animation: pose-how-in 0.25s ease;
+}
+@keyframes pose-how-in {
+  from {
+    opacity: 0;
+  }
+}
+.pose-card-toggle {
+  position: absolute;
+  right: 0.6rem;
+  bottom: 0.6rem;
+  padding: 0.35rem 0.75rem;
+  border: 0;
+  border-radius: 999px;
+  background: rgb(0 0 0 / 0.55);
+  color: #fff;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+.pose-card-toggle:hover {
+  background: rgb(0 0 0 / 0.7);
+}
+@media (prefers-reduced-motion: reduce) {
+  .pose-card-media img,
+  .pose-card-how {
+    transition: none;
+    animation: none;
+  }
+}
