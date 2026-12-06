@@ -96,10 +96,6 @@ export function FinishPanel({ state, locked, pro, onNeedPro, onGetPro, proItems,
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setCanShareFiles("canShare" in navigator);
   }, []);
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (account.signedIn) setWithQr(true);
-  }, [account.signedIn]);
 
   /** Uploads the strip once per version, then reuses the same link. */
   const ensureHosted = useCallback(async (): Promise<HostedStrip> => {

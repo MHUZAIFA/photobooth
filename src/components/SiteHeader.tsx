@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { AccountButtons } from "./Account";
+import { AccountButtons, AlbumLink } from "./Account";
 import { LogoMark } from "./Logo";
 import { BoothWatcher } from "./booth/BoothWatcher";
 import { InstallPrompt } from "./InstallPrompt";
@@ -20,11 +20,16 @@ export function SiteHeader() {
             <Suspense fallback={<StaticNavLinks />}>
               <NavLinks />
             </Suspense>
-            <HeaderBell />
+            <div className="header-extras">
+              <AlbumLink />
+            </div>
             <HeaderPro />
             <div className="header-extras">
-              <AccountButtons />
               <ThemeSwitcher />
+            </div>
+            <HeaderBell />
+            <div className="header-extras">
+              <AccountButtons />
             </div>
           </nav>
         </div>

@@ -3405,17 +3405,33 @@ html[data-scrolled] .site-header::before {
 .toast > span {
   flex: 1;
 }
-.toast.success {
-  box-shadow:
-    inset 3px 0 0 var(--good),
-    var(--glass-shadow);
+.toast.toast {
+  --toast-bg: #1c1c1c;
+  background: var(--toast-bg);
+  color: #fff;
+  border-color: transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: 0 10px 30px rgb(0 0 0 / 0.18);
 }
-.toast.error {
-  background: var(--glass-strong);
-  color: var(--ink);
-  box-shadow:
-    inset 3px 0 0 var(--danger),
-    var(--glass-shadow);
+.toast.toast.success {
+  --toast-bg: #1f7a45;
+}
+.toast.toast.error {
+  --toast-bg: #b3261e;
+}
+[data-theme="dark"] .toast.toast.info {
+  --toast-bg: #f2f2f2;
+  color: #141414;
+}
+.toast.toast .toast-close {
+  color: currentColor;
+  opacity: 0.8;
+}
+.toast.toast .toast-close:hover {
+  background: rgb(255 255 255 / 0.16);
+  color: currentColor;
+  opacity: 1;
 }
 .toast-close {
   flex: none;
@@ -5612,4 +5628,11 @@ body:has(.account-sheet) .feedback {
 }
 .account-install {
   justify-content: center;
+}
+
+/* Phones keep the bell before the Pro cart; desktop ends with theme, bell, profile. */
+@media (max-width: 760px) {
+  .nav .header-bell {
+    order: -1;
+  }
 }

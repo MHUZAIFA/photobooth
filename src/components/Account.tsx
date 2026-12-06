@@ -30,15 +30,23 @@ export function ClerkAccountBridge({ children }: { children: React.ReactNode }) 
   return <AccountContext.Provider value={{ enabled: true, signedIn: Boolean(isSignedIn), loaded: isLoaded }}>{children}</AccountContext.Provider>;
 }
 
+/** "My album" sits with the page links, so the profile picture can stay at the far right. */
+export function AlbumLink() {
+  const a = useAccount();
+  if (!a.enabled || !a.loaded || !a.signedIn) return null;
+  return (
+    <Link href="/album" className="nav-link">
+      My album
+    </Link>
+  );
+}
+
 export function AccountButtons() {
   const a = useAccount();
   if (!a.enabled || !a.loaded) return null;
   if (a.signedIn) {
     return (
       <span className="account">
-        <Link href="/album" className="nav-link">
-          My album
-        </Link>
         <UserButton />
       </span>
     );
