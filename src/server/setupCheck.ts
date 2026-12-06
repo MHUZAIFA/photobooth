@@ -24,7 +24,11 @@ export function configChecks(e: Env, requestHost: string): SetupCheck[] {
     add("Site address", "warn", `NEXT_PUBLIC_APP_URL is ${appHost}, but you opened ${requestHost}. Links, Stripe and the strip credit use ${appHost}.`);
   else add("Site address", "ok", appUrl);
 
-  add("Photo storage (Blob)", val(e, "BLOB_READ_WRITE_TOKEN") ? "ok" : "missing", val(e, "BLOB_READ_WRITE_TOKEN") ? "Token set" : "Connect a Blob store to the project");
+  add(
+    "Photo storage (Blob)",
+    val(e, "BLOB_READ_WRITE_TOKEN") ? "ok" : "missing",
+    val(e, "BLOB_READ_WRITE_TOKEN") ? "Token set" : "Connect a Blob store to the project",
+  );
 
   const redis = (val(e, "UPSTASH_REDIS_REST_URL") ?? val(e, "KV_REST_API_URL")) && (val(e, "UPSTASH_REDIS_REST_TOKEN") ?? val(e, "KV_REST_API_TOKEN"));
   add("Database (Upstash Redis)", redis ? "ok" : "missing", redis ? "URL and token set" : "Connect Upstash Redis to the project");
@@ -43,7 +47,11 @@ export function configChecks(e: Env, requestHost: string): SetupCheck[] {
   const ck = val(e, "CLERK_SECRET_KEY");
   const prefixed = Object.keys(e).find((k) => /^(NEXT_PUBLIC_)?[A-Z0-9]+_CLERK_(PUBLISHABLE|SECRET)_KEY$/.test(k) && val(e, k));
   if ((!pk || !ck) && prefixed)
-    add("Accounts (Clerk)", "missing", `Clerk keys are only under a prefixed name (${prefixed}). Copy the keys from Clerk → API keys into NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY and CLERK_SECRET_KEY.`);
+    add(
+      "Accounts (Clerk)",
+      "missing",
+      `Clerk keys are only under a prefixed name (${prefixed}). Copy the keys from Clerk → API keys into NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY and CLERK_SECRET_KEY.`,
+    );
   else if (!pk && !ck) add("Accounts (Clerk)", "warn", "Off. The site works without sign-in.");
   else if (!pk || !ck) add("Accounts (Clerk)", "missing", "Only one of the two Clerk keys is set");
   else add("Accounts (Clerk)", "ok", pk.startsWith("pk_live_") ? "Production keys" : "Development keys. Switch to production before launch.");
@@ -52,6 +60,17 @@ export function configChecks(e: Env, requestHost: string): SetupCheck[] {
   if (!val(e, "RESEND_API_KEY")) add("Feedback emails (Resend)", "warn", "Off. Feedback is still saved and shown here.");
   else if (!from) add("Feedback emails (Resend)", "warn", "Key set, but sending from Resend's test address. Verify your domain and set FEEDBACK_FROM_EMAIL.");
   else add("Feedback emails (Resend)", "ok", `Sending from ${from}`);
+
+  const vapidPub = val(e, "VAPID_PUBLIC_KEY");
+  const vapidPriv = val(e, "VAPID_PRIVATE_KEY");
+  if (!vapidPub && !vapidPriv) add("Push notifications", "warn", "Off. Run npx web-push generate-vapid-keys and set VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY.");
+  else if (!vapidPub || !vapidPriv) add("Push notifications", "missing", "Only one of the two VAPID keys is set");
+  else add("Push notifications", "ok", "On");
+
+  const notifyFrom = val(e, "NOTIFY_FROM_EMAIL") ?? from;
+  if (!val(e, "RESEND_API_KEY")) add("Booth emails", "warn", "Off. Set RESEND_API_KEY to email people when their shared strip is ready.");
+  else if (!notifyFrom) add("Booth emails", "warn", "Sending from Resend's test address, which only reaches the Resend account owner. Set NOTIFY_FROM_EMAIL.");
+  else add("Booth emails", "ok", `Sending from ${notifyFrom}`);
 
   return out;
 }
@@ -103,7 +122,11 @@ export async function liveChecks(e: Env): Promise<SetupCheck[]> {
         else if (match.status !== "enabled") out.push({ label: "Stripe webhook address", state: "warn", detail: `${want} is ${match.status}` });
         else out.push({ label: "Stripe webhook address", state: "ok", detail: want });
       } catch (err) {
-        out.push({ label: "Stripe webhook address", state: "warn", detail: `Couldn't list webhooks: ${err instanceof Error ? err.message.slice(0, 120) : "error"}` });
+        out.push({
+          label: "Stripe webhook address",
+          state: "warn",
+          detail: `Couldn't list webhooks: ${err instanceof Error ? err.message.slice(0, 120) : "error"}`,
+        });
       }
     }
   }

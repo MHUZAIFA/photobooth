@@ -15,6 +15,7 @@ import { getTextFont, TEXT_FONTS, type PhotoLabel, type TextSettings } from "@/l
 import { useSwipe } from "@/hooks/useSwipe";
 import { useZoomPan } from "@/hooks/useZoomPan";
 import { TextPanel } from "./TextPanel";
+import { SignInToKeep, useAccount } from "../Account";
 import { Icon } from "../Icon";
 import { ProDialog } from "../ProDialog";
 import { StripViewer } from "../StripViewer";
@@ -824,13 +825,24 @@ export function BoothApp({ remote }: { remote?: RemoteBooth }) {
 /** Apart mode on the last step: makes the private link once, then the shared booth takes over. */
 function ApartLink({ starting, busy, locked, onStart }: { starting: boolean; busy: boolean; locked: boolean; onStart: () => void }) {
   const [asked, setAsked] = useState(false);
+  const account = useAccount();
+  const needsSignIn = account.enabled && (!account.loaded || !account.signedIn);
   useEffect(() => {
-    if (asked || locked || busy) return;
+    if (asked || locked || busy || needsSignIn) return;
     // Starting the shared booth is a one-off side effect of reaching this step.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setAsked(true);
     onStart();
-  }, [asked, locked, busy, onStart]);
+  }, [asked, locked, busy, needsSignIn, onStart]);
+  if (account.enabled && account.loaded && !account.signedIn) {
+    return (
+      <div className="apart-link is-signin">
+        <Icon name="link" size={20} />
+        <span>Sign in to get your link.</span>
+        <SignInToKeep className="btn btn-primary btn-small">Sign in</SignInToKeep>
+      </div>
+    );
+  }
   return (
     <div className="apart-link" role="status">
       <Icon name="link" size={20} />

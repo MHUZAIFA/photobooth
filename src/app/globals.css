@@ -5439,6 +5439,22 @@ body:has(.account-sheet) .feedback {
   font-size: 0.92rem;
 }
 
+.apart-link.is-signin {
+  flex-wrap: wrap;
+}
+
+.apart-link.is-signin span {
+  flex: 1 1 12rem;
+}
+
+.share-notify {
+  justify-self: start;
+}
+
+.join-gate p {
+  margin-bottom: 1.25rem;
+}
+
 .header-bell {
   position: relative;
   display: inline-flex;

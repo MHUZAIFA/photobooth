@@ -12,6 +12,8 @@ const appHost = (() => {
   }
 })();
 const clerkHosts = clerkOn ? ` https://*.clerk.accounts.dev https://*.protect.clerk.com${appHost ? ` https://clerk.${appHost}` : ""}` : "";
+/** Clerk's bot protection checks the connection on a few extra ports of its own domain. */
+const clerkProbe = clerkOn ? " https://*.protect.clerk.com:*" : "";
 
 /**
  * Content Security Policy.
@@ -26,7 +28,7 @@ const csp = [
   `img-src 'self' blob: data:${clerkOn ? " https://img.clerk.com" : ""}`,
   "media-src 'self' blob: mediastream:",
   "font-src 'self'",
-  `connect-src 'self'${clerkHosts}`,
+  `connect-src 'self'${clerkHosts}${clerkProbe}`,
   ...(clerkOn ? ["frame-src https://challenges.cloudflare.com"] : []),
   "worker-src 'self' blob:",
   "manifest-src 'self'",

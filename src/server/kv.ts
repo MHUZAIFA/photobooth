@@ -15,6 +15,8 @@ export interface KV {
   hget(key: string, field: string): Promise<string | null>;
   hgetall(key: string): Promise<Record<string, string> | null>;
   hset(key: string, values: Record<string, string>): Promise<void>;
+  /** Sets one field only if it isn't there yet; returns whether it was set. */
+  hsetnx(key: string, field: string, value: string): Promise<boolean>;
   hdel(key: string, ...fields: string[]): Promise<void>;
   expire(key: string, seconds: number): Promise<void>;
   /** Seconds left, -1 for no expiry, -2 when the key doesn't exist. */
@@ -60,6 +62,9 @@ export class UpstashKV implements KV {
   }
   async hset(key: string, values: Record<string, string>) {
     await this.r.hset(key, values);
+  }
+  async hsetnx(key: string, field: string, value: string) {
+    return (await this.r.hsetnx(key, field, value)) === 1;
   }
   async hdel(key: string, ...fields: string[]) {
     if (fields.length) await this.r.hdel(key, ...fields);
@@ -147,6 +152,12 @@ export class MemoryKV implements KV {
   async hset(key: string, values: Record<string, string>) {
     const h = this.hash(key, true)!;
     Object.entries(values).forEach(([k, v]) => h.set(k, v));
+  }
+  async hsetnx(key: string, field: string, value: string) {
+    const h = this.hash(key, true)!;
+    if (h.has(field)) return false;
+    h.set(field, value);
+    return true;
   }
   async hdel(key: string, ...fields: string[]) {
     const h = this.hash(key);

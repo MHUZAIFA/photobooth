@@ -3,6 +3,7 @@ import type { Role } from "@/lib/layouts";
 
 /** Shared booth credentials, kept only on this device. */
 export interface StoredBooth {
+  /** Empty when the booth opens through the signed-in account instead of a link key. */
   token: string;
   role: Role;
   /** Only the creator keeps the friend's link, so they can send it again. */
@@ -29,7 +30,7 @@ export function listBooths(): { id: string; booth: StoredBooth }[] {
       if (!key?.startsWith("sbs-booth:")) continue;
       const id = key.slice("sbs-booth:".length);
       const booth = loadBooth(id);
-      if (booth?.token) out.push({ id, booth });
+      if (booth?.role) out.push({ id, booth });
     }
   } catch {}
   return out;

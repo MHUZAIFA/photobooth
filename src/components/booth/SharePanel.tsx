@@ -5,6 +5,7 @@ import type { SessionView } from "@/lib/api-types";
 import type { LayoutDef, Role } from "@/lib/layouts";
 import { useCopy } from "@/hooks/useCopy";
 import { canAskToNotify } from "@/lib/client/notifications";
+import { enableNotifications } from "@/lib/client/push";
 import { useToast } from "../Providers";
 import { Icon } from "../Icon";
 import { QrCode } from "../QrCode";
@@ -134,15 +135,16 @@ export function SharePanel({ id, role, token, guestToken, layout, view, expiresA
               <Icon name="qr" size={16} />
               QR
             </button>
-            {canAsk && (
-              <button type="button" className="btn btn-small" onClick={() => void Notification.requestPermission().then(() => setCanAsk(canAskToNotify()))}>
-                <Icon name="bell" size={16} />
-                Notify me
-              </button>
-            )}
           </div>
           {showQr && <QrCode value={link} size={150} label="QR code with the invite link" />}
         </div>
+      )}
+
+      {canAsk && !progress.ready && (
+        <button type="button" className="btn btn-small share-notify" onClick={() => void enableNotifications().then(() => setCanAsk(canAskToNotify()))}>
+          <Icon name="bell" size={16} />
+          Notify me on this device too
+        </button>
       )}
 
       {!compact && (

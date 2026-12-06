@@ -1,5 +1,5 @@
 import { MAX_UPLOAD_BYTES } from "@/lib/image";
-import { deps, imageResponse, requireId } from "@/server/deps";
+import { deps, imageResponse, requireId, viewer } from "@/server/deps";
 import { consentFromSession, declineFromSession, getEntry, submitFromSession } from "@/server/gallery";
 import { bearerToken, enforceLimit, guardMutation, handle, HttpError, json, readBytes } from "@/server/http";
 import { LIMITS } from "@/server/ratelimit";
@@ -9,7 +9,7 @@ type Ctx = { params: Promise<{ id: string }> };
 
 async function load(req: Request, ctx: Ctx) {
   const d = deps();
-  const session = await requireSession(d, requireId((await ctx.params).id), bearerToken(req));
+  const session = await requireSession(d, requireId((await ctx.params).id), bearerToken(req), await viewer());
   return { d, session };
 }
 

@@ -3,10 +3,15 @@ import { isId } from "@/lib/ids";
 import { getBlobStore } from "./blob";
 import { HttpError } from "./http";
 import { getKV } from "./kv";
-import type { Deps } from "./sessions";
+import type { Deps, Viewer } from "./sessions";
+import { ACCOUNTS_ON, currentUserId } from "./user";
 
 export function deps(): Deps {
   return { kv: getKV(), blob: getBlobStore() };
+}
+
+export async function viewer(): Promise<Viewer> {
+  return { userId: await currentUserId(), accountsOn: ACCOUNTS_ON };
 }
 
 export function requireId(value: string): string {

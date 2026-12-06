@@ -1,0 +1,110 @@
+import "server-only";
+import { clerkClient } from "@clerk/nextjs/server";
+import { Resend } from "resend";
+import webpush, { type PushSubscription } from "web-push";
+import { sha256Hex } from "./crypto";
+import { env } from "./env";
+import type { KV } from "./kv";
+
+export interface Message {
+  title: string;
+  body: string;
+  /** Path on this site, e.g. /s/abc?step=finish. Also the notification's tag, so the same news replaces itself. */
+  path: string;
+  /** Button text in the email. */
+  action: string;
+}
+
+export type Sender = (userIds: (string | undefined)[], msg: Message) => Promise<void>;
+
+const MAX_DEVICES = 10;
+const pushKey = (userId: string) => `sbs:push:${userId}`;
+const PUSH_KEEP_SECONDS = 180 * 24 * 60 * 60;
+
+const vapid = () => {
+  const publicKey = process.env.VAPID_PUBLIC_KEY?.trim();
+  const privateKey = process.env.VAPID_PRIVATE_KEY?.trim();
+  if (!publicKey || !privateKey) return null;
+  const subject = process.env.VAPID_SUBJECT?.trim() || env.appUrl || "mailto:hello@example.com";
+  return { publicKey, privateKey, subject };
+};
+
+export const pushPublicKey = () => vapid()?.publicKey ?? null;
+
+export async function savePushSubscription(kv: KV, userId: string, sub: PushSubscription) {
+  const field = sha256Hex(sub.endpoint).slice(0, 32);
+  const existing = (await kv.hgetall(pushKey(userId))) ?? {};
+  const fields = Object.keys(existing);
+  if (!(field in existing) && fields.length >= MAX_DEVICES) await kv.hdel(pushKey(userId), fields[0]);
+  await kv.hset(pushKey(userId), { [field]: JSON.stringify(sub) });
+  await kv.expire(pushKey(userId), PUSH_KEEP_SECONDS);
+}
+
+export async function removePushSubscription(kv: KV, userId: string, endpoint: string) {
+  await kv.hdel(pushKey(userId), sha256Hex(endpoint).slice(0, 32));
+}
+
+async function pushTo(kv: KV, userId: string, msg: Message) {
+  const keys = vapid();
+  if (!keys) return;
+  const subs = await kv.hgetall(pushKey(userId));
+  if (!subs) return;
+  const payload = JSON.stringify({ title: msg.title, body: msg.body, url: msg.path });
+  await Promise.all(
+    Object.entries(subs).map(async ([field, raw]) => {
+      try {
+        await webpush.sendNotification(JSON.parse(raw) as PushSubscription, payload, {
+          vapidDetails: keys,
+          TTL: 24 * 60 * 60,
+          urgency: "high",
+        });
+      } catch (err) {
+        const status = (err as { statusCode?: number }).statusCode;
+        if (status === 404 || status === 410) await kv.hdel(pushKey(userId), field);
+        else console.error("[notify] push failed", status ?? (err instanceof Error ? err.message : err));
+      }
+    }),
+  );
+}
+
+const FROM = () => process.env.NOTIFY_FROM_EMAIL?.trim() || process.env.FEEDBACK_FROM_EMAIL?.trim() || "Side by Side <onboarding@resend.dev>";
+
+const escapeHtml = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
+export function emailFor(msg: Message, origin: string, firstName: string | null) {
+  const url = new URL(msg.path, origin).href;
+  const hello = firstName ? `Hi ${firstName},` : "Hi,";
+  const text = [hello, "", msg.body, "", `${msg.action}: ${url}`, "", "Side by Side"].join("\n");
+  const html = `<!doctype html><html><body style="margin:0;background:#f6f5f2;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;color:#1b1b1b">
+<div style="max-width:480px;margin:0 auto;padding:32px 24px">
+<p style="font-size:15px;margin:0 0 16px">${escapeHtml(hello)}</p>
+<h1 style="font-size:22px;margin:0 0 8px">${escapeHtml(msg.title)}</h1>
+<p style="font-size:15px;line-height:1.5;margin:0 0 24px;color:#444">${escapeHtml(msg.body)}</p>
+<a href="${escapeHtml(url)}" style="display:inline-block;background:#1b1b1b;color:#fff;text-decoration:none;padding:12px 20px;border-radius:999px;font-size:15px">${escapeHtml(msg.action)}</a>
+<p style="font-size:12px;color:#888;margin:32px 0 0">Side by Side · You're getting this because you're in a shared booth.</p>
+</div></body></html>`;
+  return { subject: msg.title, text, html };
+}
+
+async function emailTo(userId: string, msg: Message, origin: string) {
+  const apiKey = process.env.RESEND_API_KEY?.trim();
+  if (!apiKey) return;
+  const user = await (await clerkClient()).users.getUser(userId);
+  const to = user.primaryEmailAddress?.emailAddress;
+  if (!to) return;
+  const res = await new Resend(apiKey).emails.send({ from: FROM(), to, ...emailFor(msg, origin, user.firstName) });
+  if (res.error) console.error("[notify] email failed", res.error.message);
+}
+
+/** Push to every device the person allowed, and email them. Failures are logged, never thrown. */
+export function deliver(kv: KV, origin: string): Sender {
+  return async (userIds, msg) => {
+    const ids = [...new Set(userIds.filter((u): u is string => Boolean(u)))];
+    const results = await Promise.allSettled(ids.flatMap((id) => [pushTo(kv, id, msg), emailTo(id, msg, origin)]));
+    for (const r of results) if (r.status === "rejected") console.error("[notify]", r.reason instanceof Error ? r.reason.message : r.reason);
+  };
+}
+
+export function siteOrigin(req: Request): string {
+  return env.appUrl ?? new URL(req.url).origin;
+}

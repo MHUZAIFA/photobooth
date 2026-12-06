@@ -6,8 +6,10 @@ import type { SessionView } from "@/lib/api-types";
 import { sessionApi } from "@/lib/client/api";
 import { celebrate, haptic } from "@/lib/client/feel";
 import { addNote, systemNotify } from "@/lib/client/notifications";
+import { refreshPush } from "@/lib/client/push";
 import { ApiError } from "@/lib/client/request";
 import { getLayout, slotsForRole, type Role } from "@/lib/layouts";
+import { useAccount } from "../Account";
 import { useToast } from "../Providers";
 import { forgetBooth, listBooths, saveBooth, type StoredBooth } from "./boothStore";
 
@@ -27,8 +29,15 @@ export function progressOf(view: SessionView, role: Role) {
 export function BoothWatcher() {
   const toast = useToast();
   const pathname = usePathname();
+  const account = useAccount();
+  const blocked = account.enabled && (!account.loaded || !account.signedIn);
 
   useEffect(() => {
+    if (account.enabled && account.signedIn) void refreshPush();
+  }, [account.enabled, account.signedIn]);
+
+  useEffect(() => {
+    if (blocked) return;
     let stopped = false;
 
     async function check(id: string, booth: StoredBooth) {
@@ -79,7 +88,7 @@ export function BoothWatcher() {
       clearInterval(timer);
       document.removeEventListener("visibilitychange", sweep);
     };
-  }, [toast, pathname]);
+  }, [toast, pathname, blocked]);
 
   return null;
 }

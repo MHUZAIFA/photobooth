@@ -1,7 +1,10 @@
+import { after } from "next/server";
 import { normalizeCrop } from "@/lib/geometry";
 import { MAX_UPLOAD_BYTES } from "@/lib/image";
-import { deps, imageResponse, requireId } from "@/server/deps";
+import { announceProgress } from "@/server/boothNews";
+import { deps, imageResponse, requireId, viewer } from "@/server/deps";
 import { bearerToken, enforceLimit, guardMutation, handle, HttpError, json, readBody, readBytes } from "@/server/http";
+import { deliver, siteOrigin } from "@/server/notify";
 import { LIMITS } from "@/server/ratelimit";
 import { clearSlot, putSlotPhoto, readSlot, requireSession, setSlotCrop } from "@/server/sessions";
 import { cropSchema, slotIndexSchema } from "@/server/validation";
@@ -13,7 +16,7 @@ async function resolve(req: Request, ctx: Ctx) {
   const parsedIndex = slotIndexSchema.safeParse(index);
   if (!parsedIndex.success) throw new HttpError(404, "Not found.");
   const d = deps();
-  const session = await requireSession(d, requireId(id), bearerToken(req));
+  const session = await requireSession(d, requireId(id), bearerToken(req), await viewer());
   return { d, session, index: parsedIndex.data };
 }
 
@@ -30,6 +33,8 @@ export const PUT = handle(async (req: Request, ctx: Ctx) => {
   await guardMutation(req, LIMITS.upload);
   const { d, session, index } = await resolve(req, ctx);
   const slot = await putSlotPhoto(d, session, index, await readBytes(req, MAX_UPLOAD_BYTES));
+  const send = deliver(d.kv, siteOrigin(req));
+  after(() => announceProgress(d, session.meta.id, session.role, send));
   return json({ index, version: slot.version, crop: normalizeCrop(slot.crop) }, { status: 201 });
 });
 

@@ -34,6 +34,10 @@ export interface StoredMeta {
   galleryId: string | null;
   /** Who in this booth has Pro. If anyone does, the whole booth gets Pro features. */
   pro?: { a?: boolean; b?: boolean };
+  /** The signed-in account behind each half. Kept in its own hash field (user:a, user:b) so meta rewrites can't lose it. */
+  users?: { a?: string; b?: string };
+  /** Pro has been passed between the two accounts (or there was nothing to pass). */
+  proShared?: boolean;
 }
 
 export interface StoredSlot {
@@ -46,16 +50,29 @@ export interface SessionContext {
   meta: StoredMeta;
   slots: Map<number, StoredSlot>;
   role: Role;
+  /** This request was the first time the account opened its half. */
+  joined?: boolean;
 }
+
+/** Who is asking. With accounts on, every booth half belongs to exactly one signed-in account. */
+export interface Viewer {
+  userId: string | null;
+  accountsOn: boolean;
+}
+
+export const otherRole = (role: Role): Role => (role === "a" ? "b" : "a");
 
 const key = (id: string) => `sbs:sess:${id}`;
 const slotField = (i: number) => `slot:${i}`;
+const userField = (r: Role) => `user:${r}`;
 
 export async function createSession(
   deps: Deps,
   input: { layoutId: string; settings: StripSettings },
   isPro: boolean,
+  viewer?: Viewer,
 ): Promise<CreateSessionResponse> {
+  if (viewer?.accountsOn && !viewer.userId) throw new HttpError(401, "Sign in to make a shared link.");
   const layout = getLayout(input.layoutId);
   const settings = normalizeSettings(input.settings, layout);
   if (settingsUsePro(settings, layout.id) && !isPro) {
@@ -76,7 +93,7 @@ export async function createSession(
     galleryId: null,
     pro: isPro ? { a: true } : undefined,
   };
-  await deps.kv.hset(key(id), { meta: JSON.stringify(meta) });
+  await deps.kv.hset(key(id), { meta: JSON.stringify(meta), ...(viewer?.userId ? { [userField("a")]: viewer.userId } : {}) });
   await deps.kv.expire(key(id), SESSION_TTL_SECONDS);
   return { id, creatorToken, guestToken, expiresAt: meta.expiresAt };
 }
@@ -86,7 +103,9 @@ export async function loadSession(deps: Deps, id: string): Promise<{ meta: Store
   if (!raw?.meta) return null;
   const stored = JSON.parse(raw.meta) as StoredMeta;
   // Older booths were saved before text styling existed; fill in defaults.
-  const meta: StoredMeta = { ...stored, settings: normalizeSettings(stored.settings, getLayout(stored.layoutId)) };
+  const { users: _ignored, ...rest } = stored;
+  const users = { ...(raw[userField("a")] ? { a: raw[userField("a")] } : {}), ...(raw[userField("b")] ? { b: raw[userField("b")] } : {}) };
+  const meta: StoredMeta = { ...rest, settings: normalizeSettings(stored.settings, getLayout(stored.layoutId)), users };
   // Redis expiry is the real guard; this covers clock edges and the in-memory store.
   if (meta.expiresAt <= (deps.now ?? Date.now)()) return null;
   const slots = new Map<number, StoredSlot>();
@@ -102,12 +121,54 @@ export function roleForToken(meta: StoredMeta, token: string | null): Role | nul
   return null;
 }
 
-/** Loads a session and checks the bearer token. Same 404 for "missing" and "wrong token" so ids can't be probed. */
-export async function requireSession(deps: Deps, id: string, token: string | null): Promise<SessionContext> {
+function roleForUser(meta: StoredMeta, userId: string | null): Role | null {
+  if (!userId) return null;
+  if (meta.users?.a === userId) return "a";
+  if (meta.users?.b === userId) return "b";
+  return null;
+}
+
+/**
+ * Loads a session for the bearer token, or for the signed-in account already tied to it.
+ * Same 404 for "missing" and "wrong token" so ids can't be probed.
+ * With accounts on, the first account to open a half keeps it; nobody else can use that link.
+ */
+export async function requireSession(deps: Deps, id: string, token: string | null, viewer?: Viewer): Promise<SessionContext> {
   const loaded = await loadSession(deps, id);
-  const role = loaded ? roleForToken(loaded.meta, token) : null;
+  const role = loaded ? (roleForToken(loaded.meta, token) ?? roleForUser(loaded.meta, viewer?.userId ?? null)) : null;
   if (!loaded || !role) throw new HttpError(404, "This booth has closed or the link is incomplete.");
-  return { ...loaded, role };
+  const ctx: SessionContext = { ...loaded, role };
+  if (!viewer?.accountsOn) return ctx;
+
+  if (!viewer.userId) throw new HttpError(401, role === "b" ? "Sign in to add your photos." : "Sign in to open your booth.");
+  const owner = ctx.meta.users?.[role];
+  if (owner === viewer.userId) return ctx;
+  if (owner)
+    throw new HttpError(
+      403,
+      role === "b" ? "Someone else already opened this link. Ask your person for a new booth." : "This booth belongs to another account.",
+    );
+  if (ctx.meta.users?.[otherRole(role)] === viewer.userId) throw new HttpError(409, "That's your own booth. Send this link to your person instead.");
+
+  if (!(await deps.kv.hsetnx(key(ctx.meta.id), userField(role), viewer.userId))) {
+    // Someone else opened the same half a moment earlier.
+    if ((await deps.kv.hget(key(ctx.meta.id), userField(role))) !== viewer.userId)
+      throw new HttpError(403, "Someone else already opened this link. Ask your person for a new booth.");
+    return { ...ctx, meta: { ...ctx.meta, users: { ...ctx.meta.users, [role]: viewer.userId } } };
+  }
+  ctx.meta = { ...ctx.meta, users: { ...ctx.meta.users, [role]: viewer.userId } };
+  return { ...ctx, joined: true };
+}
+
+/** Every square for this person has a photo. */
+export function halfDone(meta: StoredMeta, slots: Map<number, StoredSlot>, role: Role): boolean {
+  const layout = getLayout(meta.layoutId);
+  return layout.owners.every((owner, i) => owner !== role || slots.has(i));
+}
+
+export async function markProShared(deps: Deps, ctx: SessionContext) {
+  ctx.meta = { ...ctx.meta, proShared: true };
+  await deps.kv.hset(key(ctx.meta.id), { meta: JSON.stringify(ctx.meta) });
 }
 
 export function toView(ctx: SessionContext, gallery: SessionGalleryView | null): SessionView {

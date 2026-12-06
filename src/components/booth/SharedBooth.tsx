@@ -2,11 +2,12 @@
 
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { SessionView } from "@/lib/api-types";
 import { isId } from "@/lib/ids";
 import { sessionApi } from "@/lib/client/api";
 import { ApiError, errorText } from "@/lib/client/request";
+import { SignInToKeep, useAccount } from "../Account";
 import { loadBooth, saveBooth, type StoredBooth } from "./boothStore";
 import { BoothApp, type RemoteBooth } from "./BoothApp";
 
@@ -15,6 +16,8 @@ type Status =
   | { kind: "ready"; booth: StoredBooth; view: SessionView }
   | { kind: "missing-key" }
   | { kind: "closed" }
+  | { kind: "sign-in"; message: string }
+  | { kind: "taken"; message: string }
   | { kind: "error"; message: string };
 
 /** Reads the secret from the #fragment, keeps it on this device, then scrubs it from the address bar. */
@@ -30,6 +33,10 @@ export function SharedBooth() {
   const id = params.id;
   const startTab = useSearchParams().get("step");
   const [status, setStatus] = useState<Status>({ kind: "loading" });
+  const account = useAccount();
+  const tokenRef = useRef<string | null | undefined>(undefined);
+  const waitingForAccount = account.enabled && !account.loaded;
+  const signedIn = account.enabled && account.signedIn;
 
   useEffect(() => {
     if (!isId(id)) {
@@ -37,31 +44,36 @@ export function SharedBooth() {
       setStatus({ kind: "closed" });
       return;
     }
-    const fromHash = takeTokenFromHash();
-    const stored = loadBooth(id);
-    const token = fromHash ?? stored?.token;
-    if (!token) {
-      setStatus({ kind: "missing-key" });
+    // Kept for this visit: the address bar is scrubbed right away, and signing in shouldn't lose it.
+    if (tokenRef.current === undefined) tokenRef.current = takeTokenFromHash() ?? loadBooth(id)?.token ?? null;
+    if (waitingForAccount) return;
+    const token = tokenRef.current;
+    if (!token && !signedIn) {
+      setStatus(account.enabled ? { kind: "sign-in", message: "Sign in to open your booth." } : { kind: "missing-key" });
       return;
     }
     let cancelled = false;
     sessionApi
-      .get(id, token)
+      .get(id, token ?? "")
       .then((view) => {
         if (cancelled) return;
-        const booth: StoredBooth = { ...(stored?.token === token ? stored : {}), token, role: view.role };
+        const stored = loadBooth(id);
+        const booth: StoredBooth = { ...(stored?.token === (token ?? "") ? stored : {}), token: token ?? "", role: view.role };
         saveBooth(id, booth);
         setStatus({ kind: "ready", booth, view });
       })
       .catch((e) => {
         if (cancelled) return;
-        if (e instanceof ApiError && e.status === 404) setStatus({ kind: "closed" });
+        if (!(e instanceof ApiError)) setStatus({ kind: "error", message: errorText(e, "Couldn't open the booth.") });
+        else if (e.status === 401) setStatus({ kind: "sign-in", message: e.message });
+        else if (e.status === 403 || e.status === 409) setStatus({ kind: "taken", message: e.message });
+        else if (e.status === 404) setStatus({ kind: token ? "closed" : "missing-key" });
         else setStatus({ kind: "error", message: errorText(e, "Couldn't open the booth.") });
       });
     return () => {
       cancelled = true;
     };
-  }, [id]);
+  }, [id, waitingForAccount, signedIn, account.enabled]);
 
   const onClosed = useCallback(() => setStatus({ kind: "closed" }), []);
 
@@ -83,6 +95,22 @@ export function SharedBooth() {
         <p className="status" role="status">
           Opening the booth…
         </p>
+      )}
+      {status.kind === "sign-in" && (
+        <div className="join-gate">
+          <h1>Sign in to join</h1>
+          <p>We&apos;ll tell you both when the strip is ready. If either of you has Pro, the other gets it too.</p>
+          <SignInToKeep className="btn btn-primary">Sign in</SignInToKeep>
+        </div>
+      )}
+      {status.kind === "taken" && (
+        <>
+          <h1>This link is already in use</h1>
+          <p>{status.message}</p>
+          <Link className="btn btn-primary" href="/booth">
+            Start your own strip
+          </Link>
+        </>
       )}
       {status.kind === "missing-key" && (
         <>

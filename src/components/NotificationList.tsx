@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { enableNotifications } from "@/lib/client/push";
 import { canAskToNotify, clearNotes, markAllRead, useNotes, type NoteKind } from "@/lib/client/notifications";
 import { Icon, type IconName } from "./Icon";
 
@@ -34,7 +35,7 @@ export function NotificationList() {
   return (
     <div className="notes">
       {canAsk && (
-        <button type="button" className="btn btn-small" onClick={() => void Notification.requestPermission().then(() => setCanAsk(canAskToNotify()))}>
+        <button type="button" className="btn btn-small" onClick={() => void enableNotifications().then(() => setCanAsk(canAskToNotify()))}>
           <Icon name="bell" size={18} />
           Also tell me when this tab is closed
         </button>

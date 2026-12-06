@@ -20,6 +20,8 @@ export interface LicenseRecord {
   paymentIntentId: string | null;
   createdAt: number;
   status: "active" | "revoked";
+  /** Shared by the person who bought it. Works like Pro but can't be passed on, and the code stays private. */
+  gifted?: boolean;
 }
 
 const byCode = (code: string) => `sbs:lic:code:${code}`;
@@ -81,10 +83,31 @@ export async function linkLicenseToUser(kv: KV, userId: string, code: string): P
 }
 
 export async function licenseForUser(kv: KV, userId: string): Promise<LicenseRecord | null> {
-  const code = await kv.get(byUser(userId));
-  if (!code) return null;
-  const rec = await getLicense(kv, code);
-  return rec?.status === "active" ? rec : null;
+  const own = await kv.get(byUser(userId));
+  const ownRec = own ? await getLicense(kv, own) : null;
+  if (ownRec?.status === "active") return ownRec;
+  const giftCode = await kv.get(giftedTo(userId));
+  const gift = giftCode ? await getLicense(kv, giftCode) : null;
+  return gift?.status === "active" ? { ...gift, gifted: true } : null;
+}
+
+const giftOf = (code: string) => `sbs:lic:gift:${code}`;
+const giftedTo = (userId: string) => `sbs:lic:gifted:${userId}`;
+
+/**
+ * Each Pro purchase can be shared with exactly one other account, for good.
+ * Returns "gifted" the first time, "same" if that person already has it from this code, "used" if it went to someone else.
+ */
+export async function shareLicense(kv: KV, code: string, toUserId: string): Promise<"gifted" | "same" | "used"> {
+  const won = await kv.set(giftOf(code), toUserId, { nx: true });
+  if (!won) return (await kv.get(giftOf(code))) === toUserId ? "same" : "used";
+  await kv.set(giftedTo(toUserId), code);
+  return "gifted";
+}
+
+/** The account this purchase was shared with, if any. */
+export async function sharedWith(kv: KV, code: string): Promise<string | null> {
+  return kv.get(giftOf(code));
 }
 
 export function signLicenseCookie(code: string): string {
