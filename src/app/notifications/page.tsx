@@ -5,9 +5,10 @@ export const metadata: Metadata = { title: "Notifications", robots: { index: fal
 
 export default function NotificationsPage() {
   return (
-    <div className="page section" style={{ maxWidth: 680 }}>
-      <header className="section-head">
+    <div className="page section">
+      <header className="page-head">
         <h1>Notifications</h1>
+        <p>News from the booths you share.</p>
       </header>
       <NotificationList />
     </div>

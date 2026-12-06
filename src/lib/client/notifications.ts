@@ -48,6 +48,10 @@ export function markAllRead() {
   save(notes.map((n) => ({ ...n, read: true })));
 }
 
+export function removeNote(id: string) {
+  save(load().filter((n) => n.id !== id));
+}
+
 export function clearNotes() {
   save([]);
 }
