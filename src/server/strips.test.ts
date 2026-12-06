@@ -100,6 +100,25 @@ describe("album limit", () => {
     expect(deps.blob.files.size).toBe(1);
   });
 
+  it("an edit keeps the strip's id, so its link and printed QR code keep working", async () => {
+    const first = await createStrip(deps, jpeg(), { owner: "user_1", caption: "v1" });
+    const edit = await createStrip(deps, jpeg(), { owner: "user_1", caption: "v2", replaces: { id: first.record.id, deleteKey: null } });
+    expect(edit.record.id).toBe(first.record.id);
+    expect(edit.record.createdAt).toBe(first.record.createdAt);
+    expect((await getStrip(deps, first.record.id))?.caption).toBe("v2");
+    expect(deps.blob.files.has(first.record.pathname)).toBe(false);
+    expect(deps.blob.files.has(edit.record.pathname)).toBe(true);
+
+    const guest = await createStrip(deps, jpeg(), { owner: null, caption: "g1" });
+    clock += 3600_000;
+    const guestEdit = await createStrip(deps, jpeg(), { owner: null, caption: "g2", replaces: { id: guest.record.id, deleteKey: guest.deleteKey } });
+    expect(guestEdit.record.id).toBe(guest.record.id);
+    expect(guestEdit.deleteKey).toBe(guest.deleteKey);
+    expect(guestEdit.record.expiresAt).toBe(guest.record.expiresAt);
+    await deleteStrip(deps, guest.record.id, { userId: null, deleteKey: guest.deleteKey });
+    expect(await getStrip(deps, guest.record.id)).toBeNull();
+  });
+
   it("replacing works in a full album, and can't touch someone else's strip", async () => {
     await fill("user_1", 2);
     const third = await createStrip(deps, jpeg(), { owner: "user_1", caption: "3" });

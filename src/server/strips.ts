@@ -93,22 +93,31 @@ export async function createStrip(
   const guest = owner === null;
   // Album files are grouped by a hash of the user id, so storage paths never reveal who someone is.
   const folder = guest ? "copies" : `albums/${sha256Hex(`album:${owner}`).slice(0, 20)}`;
-  const pathname = `${folder}/${id}.jpg`;
+
+  // An edit of a strip kept the same way (same album, or the same guest copy) keeps its id,
+  // so links and printed QR codes keep working. Only the image is swapped.
+  const inPlace = old !== null && old.owner === owner;
+  const stripId = inPlace ? old.id : id;
+  const pathname = inPlace ? `${folder}/${stripId}-${randomId(6)}.jpg` : `${folder}/${stripId}.jpg`;
   await deps.blob.put(pathname, bytes, { ttlDays: guest ? 1 : null });
-  const deleteKey = guest ? randomId(16) : null;
-  const record: StripRecord = {
-    id,
-    owner,
-    pathname,
-    caption: opts.caption,
-    createdAt: now,
-    expiresAt: guest ? now + GUEST_STRIP_TTL_SECONDS * 1000 : null,
-    deleteHash: deleteKey ? sha256Hex(deleteKey) : null,
-  };
-  await deps.kv.set(key(id), JSON.stringify(record), guest ? { ttlSeconds: GUEST_STRIP_TTL_SECONDS } : undefined);
-  if (owner) await deps.kv.zadd(albumKey(owner), now, id);
-  if (owner && opts.source) await deps.kv.hset(sourcesKey(owner), { [opts.source]: id });
-  if (old && old.id !== id) await forget(deps, old);
+  const deleteKey = guest ? (inPlace ? (opts.replaces?.deleteKey ?? null) : randomId(16)) : null;
+  const record: StripRecord = inPlace
+    ? { ...old, pathname, caption: opts.caption }
+    : {
+        id: stripId,
+        owner,
+        pathname,
+        caption: opts.caption,
+        createdAt: now,
+        expiresAt: guest ? now + GUEST_STRIP_TTL_SECONDS * 1000 : null,
+        deleteHash: deleteKey ? sha256Hex(deleteKey) : null,
+      };
+  const ttlSeconds = record.expiresAt === null ? undefined : Math.max(1, Math.ceil((record.expiresAt - now) / 1000));
+  await deps.kv.set(key(stripId), JSON.stringify(record), ttlSeconds ? { ttlSeconds } : undefined);
+  if (owner) await deps.kv.zadd(albumKey(owner), now, stripId);
+  if (owner && opts.source) await deps.kv.hset(sourcesKey(owner), { [opts.source]: stripId });
+  if (old && inPlace) await deps.blob.del([old.pathname]);
+  else if (old) await forget(deps, old);
   return { record, deleteKey, albumFull };
 }
 

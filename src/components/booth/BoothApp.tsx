@@ -26,7 +26,7 @@ import { ApiError, errorText } from "@/lib/client/request";
 import { saveBooth } from "./boothStore";
 import { CameraDialog, type CameraStart } from "./CameraDialog";
 import { canvasToBlob, renderStripCanvas } from "./exportStrip";
-import { FinishPanel } from "./FinishPanel";
+import { FinishPanel, type HostedCopy } from "./FinishPanel";
 import { FramePanel } from "./FramePanel";
 import { LayoutPicker } from "./LayoutPicker";
 import { PhotoPanel } from "./PhotoPanel";
@@ -94,6 +94,13 @@ export function BoothApp({ remote }: { remote?: RemoteBooth }) {
   /** Photos still being resized on this device; sharing waits for them so none are left behind. */
   const [processing, setProcessing] = useState(0);
   const [proPreview, setProPreview] = useState<string | null>(null);
+  const [hosted, setHosted] = useState<HostedCopy | null>(null);
+  const [committed, setCommitted] = useState(false);
+  const photosLocked = committed && !remote;
+  const photosLockedRef = useRef(photosLocked);
+  useEffect(() => {
+    photosLockedRef.current = photosLocked;
+  }, [photosLocked]);
   // In a shared booth, Pro from either person unlocks Pro for both.
   const pro = ownPro || Boolean(view?.boothPro);
   const proFromFriend = !ownPro && Boolean(view?.boothPro);
@@ -305,8 +312,13 @@ export function BoothApp({ remote }: { remote?: RemoteBooth }) {
     [remote, toast],
   );
 
+  const tellLocked = useCallback(() => {
+    toast("This strip's photos are set, because you've already saved or shared it. Start a new strip to use different photos.");
+  }, [toast]);
+
   const handleFiles = useCallback(
     async (startIndex: number, files: File[]) => {
+      if (photosLockedRef.current) return tellLocked();
       const s = stateRef.current;
       const editable = s.slots.map((_, i) => canEditSlot(layout, i, role));
       // First file goes where they asked; the rest fill the next empty squares.
@@ -327,7 +339,7 @@ export function BoothApp({ remote }: { remote?: RemoteBooth }) {
       if (added) toast(added > 1 ? `${added} photos added.` : "Photo added.", "success");
       if (files.length > targets.length) toast("There weren't enough empty squares for every photo.");
     },
-    [layout, role, placePhoto, toast],
+    [layout, role, placePhoto, toast, tellLocked],
   );
 
   const cropTimers = useRef(new Map<number, ReturnType<typeof setTimeout>>());
@@ -349,20 +361,37 @@ export function BoothApp({ remote }: { remote?: RemoteBooth }) {
 
   const clearPhoto = useCallback(
     (index: number) => {
+      if (photosLockedRef.current) return tellLocked();
       dispatch({ type: "photo", index, photo: null });
       if (remote) sessionApi.clear(remote.id, remote.token, index).catch((e) => toast(errorText(e, "Couldn't remove it."), "error"));
     },
-    [remote, toast],
+    [remote, toast, tellLocked],
   );
 
+  const startNewStrip = useCallback(() => {
+    photosLockedRef.current = false;
+    setCommitted(false);
+    setHosted(null);
+    stateRef.current.slots.forEach((s, i) => s && dispatch({ type: "photo", index: i, photo: null }));
+    dispatch({ type: "active", index: 0 });
+    setTab("photos");
+    toast("New strip. Your frame and text are kept; add new photos.");
+  }, [toast]);
+
+  const openCamera = useCallback(() => {
+    if (photosLockedRef.current) return tellLocked();
+    setCameraOpen(true);
+  }, [tellLocked]);
+
   const retakeAll = useCallback(() => {
+    if (photosLockedRef.current) return tellLocked();
     stateRef.current.slots.forEach((s, i) => {
       if (s && canEditSlot(layout, i, role)) clearPhoto(i);
     });
     dispatch({ type: "active", index: 0 });
     toast("Cleared. Shoot them again.");
     setCameraOpen(true);
-  }, [layout, role, clearPhoto, toast]);
+  }, [layout, role, clearPhoto, toast, tellLocked]);
 
   /**
    * Sends settings to a shared booth, debounced. The creator sends everything;
@@ -693,7 +722,12 @@ export function BoothApp({ remote }: { remote?: RemoteBooth }) {
                 />
               ) : (
                 <div className="layout-step">
-                  <LayoutPicker value={state.layoutId} isPro={pro} onChange={(id) => dispatch({ type: "layout", layoutId: id })} />
+                  {photosLocked && <StripLockedNote onNew={startNewStrip} />}
+                  <LayoutPicker
+                    value={state.layoutId}
+                    isPro={pro}
+                    onChange={(id) => (photosLocked ? tellLocked() : dispatch({ type: "layout", layoutId: id }))}
+                  />
                   <p className="status layout-blurb">{layout.blurb}</p>
                 </div>
               )}
@@ -702,6 +736,7 @@ export function BoothApp({ remote }: { remote?: RemoteBooth }) {
           {tab === "photos" && (
             <>
               {proFromFriend && <p className="note">Your booth partner has Pro, so Pro layouts, frames and fonts are unlocked for you in this booth.</p>}
+              {photosLocked && <StripLockedNote onNew={startNewStrip} />}
               <PhotoPanel
                 state={state}
                 role={role}
@@ -709,9 +744,10 @@ export function BoothApp({ remote }: { remote?: RemoteBooth }) {
                 onFiles={(i, f) => void handleFiles(i, f)}
                 onCrop={changeCrop}
                 onClear={clearPhoto}
-                onOpenCamera={() => setCameraOpen(true)}
+                onOpenCamera={openCamera}
                 onRetakeAll={retakeAll}
                 emptyEditable={emptyEditable}
+                locked={photosLocked}
               />
               {role && (
                 <p className="status">
@@ -762,6 +798,9 @@ export function BoothApp({ remote }: { remote?: RemoteBooth }) {
               onGetPro={() => setProReason("Pro removes the credit line and unlocks every layout, frame and font.")}
               proItems={locked ? proItemsList : null}
               actionSlot={actionSlot}
+              hosted={hosted}
+              onHosted={setHosted}
+              onCommit={() => setCommitted(true)}
               remote={
                 remote && view
                   ? {
@@ -863,6 +902,21 @@ function ApartLink({ starting, busy, locked, onStart }: { starting: boolean; bus
       ) : (
         <span>{busy ? "Adding your photos…" : starting || !asked ? "Making your private link…" : "Opening your shared strip…"}</span>
       )}
+    </div>
+  );
+}
+
+function StripLockedNote({ onNew }: { onNew: () => void }) {
+  return (
+    <div className="strip-locked" role="status">
+      <Icon name="check" size={18} />
+      <p>
+        <strong>Photos set.</strong> You&apos;ve saved or shared this strip, so its photos and layout stay as they are. Frame, filter and text changes update
+        the same strip.
+      </p>
+      <button type="button" className="btn btn-small" onClick={onNew}>
+        Start a new strip
+      </button>
     </div>
   );
 }

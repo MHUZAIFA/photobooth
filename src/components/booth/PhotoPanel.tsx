@@ -15,9 +15,10 @@ interface Props {
   onOpenCamera: () => void;
   onRetakeAll: () => void;
   emptyEditable: number[];
+  locked?: boolean;
 }
 
-export function PhotoPanel({ state, role, onSelect, onFiles, onCrop, onClear, onOpenCamera, onRetakeAll, emptyEditable }: Props) {
+export function PhotoPanel({ state, role, onSelect, onFiles, onCrop, onClear, onOpenCamera, onRetakeAll, emptyEditable, locked = false }: Props) {
   const layout = getLayout(state.layoutId);
   const fileRef = useRef<HTMLInputElement>(null);
   const [dropActive, setDropActive] = useState(false);
@@ -30,39 +31,41 @@ export function PhotoPanel({ state, role, onSelect, onFiles, onCrop, onClear, on
 
   return (
     <div className="photo-panel">
-      <div className="btn-row photo-actions">
-        <button type="button" className="btn btn-primary" onClick={onOpenCamera} disabled={emptyEditable.length === 0 && !editable}>
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-            <path d="M4 7h3l2-2h6l2 2h3v12H4z" />
-            <circle cx="12" cy="13" r="3.5" />
-          </svg>
-          Open camera
-        </button>
-        <button type="button" className="btn" onClick={() => fileRef.current?.click()} disabled={!editable}>
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-            <rect x="3" y="4" width="18" height="16" rx="2" />
-            <circle cx="9" cy="10" r="2" />
-            <path d="m21 16-5-5-9 9" />
-          </svg>
-          Choose <span className="label-long">from my </span>photos
-        </button>
-        <input
-          ref={fileRef}
-          type="file"
-          accept="image/*"
-          multiple
-          className="visually-hidden"
-          tabIndex={-1}
-          aria-hidden="true"
-          onChange={(e) => {
-            const files = Array.from(e.target.files ?? []);
-            if (files.length) onFiles(i, files);
-            e.target.value = "";
-          }}
-        />
-      </div>
+      {!locked && (
+        <div className="btn-row photo-actions">
+          <button type="button" className="btn btn-primary" onClick={onOpenCamera} disabled={emptyEditable.length === 0 && !editable}>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+              <path d="M4 7h3l2-2h6l2 2h3v12H4z" />
+              <circle cx="12" cy="13" r="3.5" />
+            </svg>
+            Open camera
+          </button>
+          <button type="button" className="btn" onClick={() => fileRef.current?.click()} disabled={!editable}>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+              <rect x="3" y="4" width="18" height="16" rx="2" />
+              <circle cx="9" cy="10" r="2" />
+              <path d="m21 16-5-5-9 9" />
+            </svg>
+            Choose <span className="label-long">from my </span>photos
+          </button>
+          <input
+            ref={fileRef}
+            type="file"
+            accept="image/*"
+            multiple
+            className="visually-hidden"
+            tabIndex={-1}
+            aria-hidden="true"
+            onChange={(e) => {
+              const files = Array.from(e.target.files ?? []);
+              if (files.length) onFiles(i, files);
+              e.target.value = "";
+            }}
+          />
+        </div>
+      )}
 
-      {allTaken && (
+      {allTaken && !locked && (
         <div className={`retake-bar${confirmRetake ? " confirm" : ""}`}>
           {confirmRetake ? (
             <>
@@ -121,7 +124,9 @@ export function PhotoPanel({ state, role, onSelect, onFiles, onCrop, onClear, on
           {role && !editable && <span className="muted"> · theirs</span>}
         </h3>
 
-        {!editable ? (
+        {locked && !photo ? (
+          <p className="status">This square stays empty in this strip.</p>
+        ) : !editable ? (
           <p className="muted">
             This square is for the other person ({layout.splitLabel[role === "a" ? "b" : "a"]}). It fills in here as soon as they add a photo.
           </p>
@@ -148,14 +153,16 @@ export function PhotoPanel({ state, role, onSelect, onFiles, onCrop, onClear, on
               <label htmlFor="pan-y">Up · down</label>
               <input id="pan-y" type="range" min={0} max={1} step={0.01} value={photo.crop.y} onChange={(e) => onCrop(i, { y: Number(e.target.value) })} />
             </div>
-            <div className="btn-row">
-              <button type="button" className="btn btn-small" onClick={() => fileRef.current?.click()}>
-                Replace
-              </button>
-              <button type="button" className="btn btn-small btn-quiet" onClick={() => onClear(i)}>
-                Remove photo
-              </button>
-            </div>
+            {!locked && (
+              <div className="btn-row">
+                <button type="button" className="btn btn-small" onClick={() => fileRef.current?.click()}>
+                  Replace
+                </button>
+                <button type="button" className="btn btn-small btn-quiet" onClick={() => onClear(i)}>
+                  Remove photo
+                </button>
+              </div>
+            )}
           </div>
         ) : (
           <div

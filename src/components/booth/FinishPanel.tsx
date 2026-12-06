@@ -33,6 +33,16 @@ interface Props {
   remote: { id: string; token: string; role: Role; gallery: SessionGalleryView | null; refresh: () => void } | null;
   /** Where the main Download button goes: the empty Next spot in the step bar. */
   actionSlot?: HTMLElement | null;
+  /** The uploaded copy of this strip. Kept by the booth, so leaving this step doesn't forget it. */
+  hosted: HostedCopy | null;
+  onHosted: (h: HostedCopy) => void;
+  /** Called once the strip is printed, downloaded, shared, saved or given a QR code. */
+  onCommit: () => void;
+}
+
+export interface HostedCopy {
+  sig: string;
+  strip: HostedStrip;
 }
 
 function ActionButton({
@@ -69,7 +79,7 @@ function expiryText(h: HostedStrip): string {
   return `This link works for ${hours} more hours, then the copy is deleted.`;
 }
 
-export function FinishPanel({ state, locked, pro, onNeedPro, onGetPro, proItems, remote, actionSlot }: Props) {
+export function FinishPanel({ state, locked, pro, onNeedPro, onGetPro, proItems, remote, actionSlot, hosted, onHosted, onCommit }: Props) {
   const toast = useToast();
   const account = useAccount();
   const layout = getLayout(state.layoutId);
@@ -87,7 +97,6 @@ export function FinishPanel({ state, locked, pro, onNeedPro, onGetPro, proItems,
   // Signed-in strips are saved anyway, so the QR is on by default for them; guests opt in.
   const [withQr, setWithQr] = useState(false);
   const [phone, setPhone] = useState<HostedStrip | null>(null);
-  const [hosted, setHosted] = useState<{ sig: string; strip: HostedStrip } | null>(null);
   const watermark = !pro;
   const [printJob, setPrintJob] = useState<{ url: string; layout: typeof layout; paper: Paper } | null>(null);
   const filled = filledCount(state);
@@ -104,9 +113,9 @@ export function FinishPanel({ state, locked, pro, onNeedPro, onGetPro, proItems,
     const sig = stripSignature(state, watermark);
     if (hosted?.sig === sig) return hosted.strip;
     const strip = await hostStrip(state, watermark, hosted?.strip);
-    setHosted({ sig, strip });
+    onHosted({ sig, strip });
     return strip;
-  }, [state, watermark, hosted]);
+  }, [state, watermark, hosted, onHosted]);
 
   const guard = (fn: () => Promise<void>, label: string) => async () => {
     if (locked) return onNeedPro();
@@ -129,6 +138,7 @@ export function FinishPanel({ state, locked, pro, onNeedPro, onGetPro, proItems,
   function saved(message: string, kept = true) {
     setDoneMessage(message);
     if (!kept) return;
+    onCommit();
     const sig = stripSignature(state, watermark);
     if (countedSig === sig) return;
     setCountedSig(sig);
@@ -232,6 +242,7 @@ export function FinishPanel({ state, locked, pro, onNeedPro, onGetPro, proItems,
           onClick={() => {
             const next = !withQr;
             setWithQr(next);
+            if (next) onCommit();
             saved(next ? "A QR code will be on your strip" : "The QR code is off your strip", false);
           }}
           pressed={withQr}
