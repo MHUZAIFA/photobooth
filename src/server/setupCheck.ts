@@ -53,7 +53,6 @@ export function configChecks(e: Env, requestHost: string): SetupCheck[] {
   else if (!from) add("Feedback emails (Resend)", "warn", "Key set, but sending from Resend's test address. Verify your domain and set FEEDBACK_FROM_EMAIL.");
   else add("Feedback emails (Resend)", "ok", `Sending from ${from}`);
 
-  if (val(e, "DEV_PRO")) add("DEV_PRO", "warn", "Set, but ignored in production. Remove it from Production.");
   return out;
 }
 

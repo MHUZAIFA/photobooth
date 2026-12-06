@@ -22,19 +22,8 @@ export async function currentLicense(): Promise<LicenseRecord | null> {
   return userId ? licenseForUser(kv, userId) : null;
 }
 
-export const DEV_PRO_COOKIE = "sbs_dev_pro";
-
-/** Outside production, the dev toggle cookie or DEV_PRO forces Pro on or off. */
-export async function devProOverride(): Promise<boolean | null> {
-  if (env.isProd) return null;
-  const toggle = (await cookies()).get(DEV_PRO_COOKIE)?.value;
-  if (toggle === "1" || toggle === "0") return toggle === "1";
-  if (!env.devPro) return null;
-  return env.devPro === "true";
-}
-
 export async function isProRequest(): Promise<boolean> {
-  return (await devProOverride()) ?? (await currentLicense()) !== null;
+  return (await currentLicense()) !== null;
 }
 
 export function checkAdminPassword(password: string): boolean {

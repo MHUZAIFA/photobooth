@@ -48,11 +48,7 @@ Parts 1 to 3 happen on your computer, parts 4 to 6 online, and part 7 before you
 
 ### Testing Pro on your computer
 
-You don't need to pay to try Pro features while developing.
-
-- [ ] **1.20** Use the **DEV · Pro** switch at the top right of the header to turn Pro on or off. It only appears in development.
-- [ ] **1.21** Or set `DEV_PRO=true` (Pro on) or `DEV_PRO=false` (Pro off) in a `.env.local` file. The header switch overrides it.
-  - Neither one works on the live site. There, Pro only comes from a real payment.
+Pro only comes from a real payment, on your computer too. To try Pro features, pay with a Stripe **test card** (`4242 4242 4242 4242`, any future date, any CVC) once Stripe test mode is set up (Part 5).
 
 > On your computer the app keeps everything in memory. Shared booths and gallery strips disappear when you stop
 > the app. That's normal.
@@ -274,7 +270,6 @@ for the error message.
   - The browser tab shows the two leaning photo strips.
   - On your phone, remove the old home-screen app and add it again to get the new icon.
 - [ ] **7.4c** **Check the Gallery photos:** each one under **Couples, friends and families** shows its photographer and licence. If you swap or add any, follow the steps at the bottom of `PHOTOS.md`.
-- [ ] **7.4d** In Vercel, make sure `DEV_PRO` is **not** set for Production. It's ignored there anyway, but leave it out to keep things clear.
 - [ ] **7.5** Your domain is `sidebyside.mhuzaifa.dev` (Part 4a). If you made the Stripe webhook before moving to it, change the webhook URL in Stripe to `https://sidebyside.mhuzaifa.dev/api/stripe/webhook`. The **Setup check** shows a red ✕ until it matches.
 - [ ] **7.6** **In Stripe settings:**
   - Add your logo under **Branding**.

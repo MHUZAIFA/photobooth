@@ -18,7 +18,6 @@ export const env = {
   stripeProPriceId: read("STRIPE_PRO_PRICE_ID"),
   adminPassword: read("ADMIN_PASSWORD"),
   cronSecret: read("CRON_SECRET"),
-  devPro: read("DEV_PRO")?.toLowerCase(),
 };
 
 export class ConfigError extends Error {}

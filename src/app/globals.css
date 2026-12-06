@@ -3152,48 +3152,6 @@ dialog.capture .shutter:active {
   }
 }
 
-.dev-pro-toggle {
-  height: 36px;
-  gap: 0.45rem;
-  margin-left: 0.35rem;
-  padding: 0 0.7rem 0 0.75rem;
-  border-left: 1px solid var(--line);
-  border-radius: 0;
-  font-size: 0.85rem;
-  font-weight: 500;
-  color: var(--ink-soft);
-  white-space: nowrap;
-}
-.dev-pro-toggle small {
-  font-size: 0.66rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  color: var(--muted);
-  margin-right: 0.2rem;
-}
-.dev-pro-toggle input {
-  width: 30px;
-  height: 18px;
-}
-.dev-pro-toggle input::after {
-  top: 2px;
-  left: 2px;
-  width: 14px;
-  height: 14px;
-}
-.dev-pro-toggle input:checked::after {
-  transform: translateX(12px);
-}
-@media (max-width: 760px) {
-  .dev-pro-toggle {
-    margin-left: 0.15rem;
-    padding: 0 0 0 0.6rem;
-  }
-  .dev-pro-toggle span {
-    font-size: 0.78rem;
-  }
-}
-
 .pro-items {
   padding: 1rem;
   border-radius: 14px;
