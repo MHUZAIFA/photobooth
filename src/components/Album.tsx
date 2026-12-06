@@ -30,7 +30,7 @@ export function Album() {
   if (!account.loaded) return <p className="status">Loading…</p>;
   if (!account.signedIn)
     return (
-      <div className="card" style={{ maxWidth: 560 }}>
+      <div className="card glass" style={{ maxWidth: 560 }}>
         <h2>Keep your strips forever</h2>
         <p>Sign in and every strip you save lands here. It stays until you delete it. Guests&apos; copies are deleted after 24 hours.</p>
         <SignInToKeep>Sign in</SignInToKeep>

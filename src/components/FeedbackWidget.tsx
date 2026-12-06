@@ -9,7 +9,7 @@ export const STRIP_SAVED_EVENT = "sbs:strip-saved";
 
 type Stage = "closed" | "open" | "sending" | "thanks";
 
-/** Star rating + short note, docked bottom-left. Sent to the team by email. */
+/** Star rating + short note, docked bottom-right. Sent to the team by email. */
 export function FeedbackWidget() {
   const pathname = usePathname();
   const [stage, setStage] = useState<Stage>("closed");
@@ -75,6 +75,8 @@ export function FeedbackWidget() {
   }
 
   if (pathname?.startsWith("/admin")) return null;
+  const onAppScreen = pathname?.startsWith("/booth") || pathname?.startsWith("/s/");
+  if (onAppScreen && stage === "closed") return null;
 
   return (
     <div className="feedback">
@@ -83,7 +85,7 @@ export function FeedbackWidget() {
           <span aria-hidden="true">★</span> Rate us
         </button>
       ) : (
-        <div className="feedback-panel" role="dialog" aria-labelledby={titleId} ref={panelRef}>
+        <div className="feedback-panel glass" role="dialog" aria-labelledby={titleId} ref={panelRef}>
           {stage === "thanks" ? (
             <p className="feedback-thanks" role="status">
               Thank you! A real person reads every one.

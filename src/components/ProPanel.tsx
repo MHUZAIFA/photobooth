@@ -118,7 +118,7 @@ export function MyCode() {
   const toast = useToast();
   if (!pro || !code) return null;
   return (
-    <div className="card" style={{ display: "grid", gap: "0.75rem" }}>
+    <div className="card glass" style={{ display: "grid", gap: "0.75rem" }}>
       <h2 style={{ margin: 0 }}>Your restore code</h2>
       <div style={{ display: "flex", gap: "1rem", alignItems: "center", flexWrap: "wrap" }}>
         <QrCode value={`${typeof window === "undefined" ? "" : window.location.origin}/pro#code=${encodeURIComponent(code)}`} size={120} label="QR code that unlocks Pro on your phone" />

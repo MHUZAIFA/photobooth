@@ -163,7 +163,7 @@ export default function Home() {
           <h2 id="price-title">{copy.pricing.title}</h2>
         </div>
         <div className="plans">
-          <div className="card">
+          <div className="card glass">
             <h3>{copy.pricing.free.name}</h3>
             <span className="price">{copy.pricing.free.price}</span>
             <p className="muted">{copy.pricing.free.blurb}</p>
@@ -171,7 +171,7 @@ export default function Home() {
               {copy.pricing.free.button}
             </Link>
           </div>
-          <div className="plan-pro">
+          <div className="plan-pro glass">
             <h3>{copy.pricing.pro.name}</h3>
             <PriceTag />
             <p className="muted">{copy.pricing.pro.blurb}</p>
@@ -186,7 +186,7 @@ export default function Home() {
           </div>
         </div>
         {drop.length > 0 && (
-          <div className="drop">
+          <div className="drop glass">
             <div>
               <h3>{copy.drop.title}</h3>
               <p className="muted">{CURRENT_DROP.blurb}</p>

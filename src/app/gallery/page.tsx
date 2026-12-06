@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { GalleryWall } from "@/components/GalleryWall";
+import { WebStrips } from "@/components/WebStrips";
 
 export const metadata: Metadata = {
   title: "Gallery",
@@ -20,6 +21,7 @@ export default function GalleryPage() {
         </p>
       </header>
       <GalleryWall />
+      <WebStrips />
     </div>
   );
 }

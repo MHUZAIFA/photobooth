@@ -65,7 +65,7 @@ export function ThemeSwitcher() {
           <circle cx="15" cy="7.5" r="1.2" fill="currentColor" />
         </svg>
       </summary>
-      <div className="theme-panel">
+      <div className="theme-panel glass">
         <fieldset>
           <legend>Colour theme</legend>
           {APP_THEMES.map((t) => (

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import type { GalleryManageView } from "@/lib/api-types";
 import { isId } from "@/lib/ids";
 import { loadReceipts, manageLink, removeReceipt, saveReceipt, type StoredReceipt } from "@/lib/receipts";
@@ -47,12 +47,6 @@ export function MyGalleryStrips() {
     };
   }, []);
 
-  const urls = useRef<string[]>([]);
-  useEffect(() => {
-    rows?.forEach((r) => r.image && !urls.current.includes(r.image) && urls.current.push(r.image));
-  }, [rows]);
-  useEffect(() => () => urls.current.forEach((u) => URL.revokeObjectURL(u)), []);
-
   async function withdraw(row: Row) {
     const res = await fetch(`/api/gallery/${row.receipt.entryId}`, {
       method: "DELETE",
@@ -79,7 +73,7 @@ export function MyGalleryStrips() {
   return (
     <div className="grid-3">
       {rows.map((row) => (
-        <article key={row.receipt.entryId} className="card" style={{ display: "grid", gap: "0.75rem" }}>
+        <article key={row.receipt.entryId} className="card glass" style={{ display: "grid", gap: "0.75rem" }}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           {row.image && <img src={row.image} alt="Your shared strip" style={{ maxHeight: 280, width: "auto", margin: "0 auto" }} />}
           <p style={{ margin: 0 }}>

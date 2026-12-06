@@ -14,12 +14,13 @@ interface Props {
   reason?: string;
   /** The person's own strip rendered without the watermark: "this is yours with Pro". */
   preview?: string | null;
+  children?: React.ReactNode;
 }
 
 const proLayouts = LAYOUTS.filter((l) => l.pro).length;
 const proFrames = FRAMES.filter((f) => f.pro).length;
 
-export function ProDialog({ open, onClose, reason, preview }: Props) {
+export function ProDialog({ open, onClose, reason, preview, children }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -60,6 +61,7 @@ export function ProDialog({ open, onClose, reason, preview }: Props) {
         )}
         <div>
           {reason && <p className="note">{reason}</p>}
+          {children}
           <PriceTag size="lg" />
           <ul className="ticks">
             <li>

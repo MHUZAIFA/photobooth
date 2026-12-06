@@ -13,13 +13,17 @@ interface Props {
   onCrop: (index: number, crop: { x?: number; y?: number; zoom?: number }) => void;
   onClear: (index: number) => void;
   onOpenCamera: () => void;
+  onRetakeAll: () => void;
   emptyEditable: number[];
 }
 
-export function PhotoPanel({ state, role, onSelect, onFiles, onCrop, onClear, onOpenCamera, emptyEditable }: Props) {
+export function PhotoPanel({ state, role, onSelect, onFiles, onCrop, onClear, onOpenCamera, onRetakeAll, emptyEditable }: Props) {
   const layout = getLayout(state.layoutId);
   const fileRef = useRef<HTMLInputElement>(null);
   const [dropActive, setDropActive] = useState(false);
+  const [confirmRetake, setConfirmRetake] = useState(false);
+  const mineCount = state.slots.filter((_, idx) => canEditSlot(layout, idx, role)).length;
+  const allTaken = mineCount > 0 && emptyEditable.length === 0;
   const i = state.active;
   const photo = state.slots[i];
   const editable = canEditSlot(layout, i, role);
@@ -57,6 +61,40 @@ export function PhotoPanel({ state, role, onSelect, onFiles, onCrop, onClear, on
           }}
         />
       </div>
+
+      {allTaken && (
+        <div className={`retake-bar${confirmRetake ? " confirm" : ""}`}>
+          {confirmRetake ? (
+            <>
+              <span>Clear your {mineCount} photos and shoot them again?</span>
+              <button
+                type="button"
+                className="btn btn-small btn-primary"
+                onClick={() => {
+                  setConfirmRetake(false);
+                  onRetakeAll();
+                }}
+              >
+                Yes, retake
+              </button>
+              <button type="button" className="btn btn-small btn-quiet" onClick={() => setConfirmRetake(false)}>
+                Keep them
+              </button>
+            </>
+          ) : (
+            <>
+              <span>All squares are filled.</span>
+              <button type="button" className="btn btn-small" onClick={() => setConfirmRetake(true)}>
+                Retake all
+              </button>
+            </>
+          )}
+        </div>
+      )}
+
+      <p className="status guide-hint">
+        Not sure how to pose? In the camera, tap the dotted outline for a pose guide.
+      </p>
 
       <h3 id="squares-label">Squares</h3>
       <div className="slot-list" role="group" aria-labelledby="squares-label">

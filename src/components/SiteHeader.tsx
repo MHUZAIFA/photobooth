@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { AccountButtons } from "./Account";
+import { DevProToggle } from "./DevProToggle";
 import { LogoMark } from "./Logo";
 import { MobileNav, NavLinks, StaticNavLinks } from "./NavLinks";
 import { ThemeSwitcher } from "./ThemeSwitcher";
@@ -20,6 +21,7 @@ export function SiteHeader() {
             </Suspense>
             <AccountButtons />
             <ThemeSwitcher />
+            <DevProToggle />
           </nav>
         </div>
       </header>

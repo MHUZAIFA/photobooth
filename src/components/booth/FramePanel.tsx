@@ -92,7 +92,10 @@ export function FramePanel({ settings, onChange, isPro, readOnly }: Props) {
         {FILTERS.map((f) => (
           <label key={f.id} className="chip">
             <input type="radio" name="filter" value={f.id} checked={settings.filter === f.id} onChange={() => onChange({ filter: f.id })} />
-            <span>{f.name}</span>
+            <span>
+              {f.name}
+              {f.pro && !isPro && <em className="chip-pro">Pro</em>}
+            </span>
           </label>
         ))}
       </div>

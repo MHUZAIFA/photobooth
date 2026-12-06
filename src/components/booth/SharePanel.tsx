@@ -77,7 +77,7 @@ export function SharePanel({ id, role, token, guestToken, layout, expiresAt, fil
   }
 
   return (
-    <section className="card" style={{ margin: "1.25rem 0 0" }} aria-labelledby="share-title">
+    <section className="card glass" style={{ margin: "1.25rem 0 0" }} aria-labelledby="share-title">
       <div style={{ display: "flex", flexWrap: "wrap", gap: "1rem", justifyContent: "space-between", alignItems: "baseline" }}>
         <h1 id="share-title" style={{ fontSize: "clamp(1.5rem, 3vw, 2rem)", margin: 0 }}>
           {role === "a" ? "Your shared booth" : "You've been invited to a photo strip"}

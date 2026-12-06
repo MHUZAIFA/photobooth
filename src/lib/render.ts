@@ -342,7 +342,7 @@ function drawPhoto(ctx: Ctx, photo: RenderPhoto, cell: Rect, filter: FilterId, r
   octx.drawImage(photo.source, src.x, src.y, src.w, src.h, 0, 0, w, h);
   if (filter !== "none") {
     const img = octx.getImageData(0, 0, w, h);
-    applyFilter(img.data, filter);
+    applyFilter(img.data, filter, w);
     octx.putImageData(img, 0, 0);
   }
   ctx.save();

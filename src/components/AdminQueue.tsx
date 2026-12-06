@@ -46,7 +46,7 @@ export function AdminQueue() {
   if (authed === null) return <p className="status">Loading…</p>;
   if (!authed)
     return (
-      <form onSubmit={login} className="card" style={{ maxWidth: 420 }}>
+      <form onSubmit={login} className="card glass" style={{ maxWidth: 420 }}>
         <div className="field">
           <label htmlFor="admin-pw">Moderator password</label>
           <input id="admin-pw" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
@@ -85,7 +85,7 @@ export function AdminQueue() {
       ) : (
         <div className="grid-3">
           {items.map((it) => (
-            <article key={it.id} className="card" style={{ display: "grid", gap: "0.75rem" }}>
+            <article key={it.id} className="card glass" style={{ display: "grid", gap: "0.75rem" }}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={`/api/gallery/${it.id}/image`} alt={`Submission ${it.caption}`} style={{ maxHeight: 360, width: "auto", margin: "0 auto" }} />
               <p style={{ margin: 0 }}>

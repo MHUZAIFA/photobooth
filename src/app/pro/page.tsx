@@ -85,7 +85,7 @@ export default function ProPage() {
       </section>
 
       <section id="restore" className="section" aria-labelledby="restore-title" style={{ scrollMarginTop: "6rem" }}>
-        <div className="card" style={{ maxWidth: 560 }}>
+        <div className="card glass" style={{ maxWidth: 560 }}>
           <h2 id="restore-title">Already paid? Unlock this device</h2>
           <RestoreForm />
         </div>

@@ -1,4 +1,5 @@
 import type { StripSettings } from "./api-types";
+import { isProFilter } from "./filters";
 import { getFrame } from "./frames";
 import { getLayout, type LayoutDef, type Role } from "./layouts";
 import { DEFAULT_TEXT, textUsesPro, type PhotoLabel } from "./text";
@@ -17,7 +18,7 @@ export function normalizeSettings(input: Partial<StripSettings> & Pick<StripSett
 }
 
 export function settingsUsePro(settings: StripSettings, layoutId: string): boolean {
-  return getLayout(layoutId).pro || getFrame(settings.frameId).pro || textUsesPro(settings.text, settings.labels);
+  return getLayout(layoutId).pro || getFrame(settings.frameId).pro || isProFilter(settings.filter) || textUsesPro(settings.text, settings.labels);
 }
 
 /**

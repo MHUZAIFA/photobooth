@@ -10,7 +10,7 @@ export function PoseRoulette() {
   const [round, setRound] = useState(0);
 
   return (
-    <div className="card">
+    <div className="card glass">
       <h2 style={{ marginBottom: "0.25rem" }}>Pick four for me</h2>
       <p className="muted">Can&apos;t decide? Get four random poses and take them in order.</p>
       <ol className="roulette" aria-live="polite" aria-label={`Round ${round + 1}`}>

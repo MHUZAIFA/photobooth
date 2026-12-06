@@ -16,6 +16,7 @@ export const LIMITS = {
   restore: { name: "restore", limit: 10, windowSeconds: 900 },
   adminLogin: { name: "admin-login", limit: 5, windowSeconds: 900 },
   feedback: { name: "feedback", limit: 8, windowSeconds: 3600 },
+  poseGuide: { name: "pose-guide", limit: 30, windowSeconds: 600 },
 } satisfies Record<string, LimitRule>;
 
 /** Fixed-window counter. Simple, cheap (one INCR per request) and good enough for abuse control. */

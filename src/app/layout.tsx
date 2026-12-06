@@ -4,6 +4,7 @@ import { Caveat, DM_Mono, Fraunces, Instrument_Sans, Nunito, Pacifico, Permanent
 import { ClerkProvider } from "@clerk/nextjs";
 import { ClerkAccountBridge } from "@/components/Account";
 import { FeedbackWidget } from "@/components/FeedbackWidget";
+import { FooterGate } from "@/components/FooterGate";
 import { Providers } from "@/components/Providers";
 import { ACCOUNTS_ENABLED } from "@/lib/accounts";
 import { ServiceWorker } from "@/components/ServiceWorker";
@@ -89,7 +90,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <main id="main" tabIndex={-1}>
               {children}
             </main>
-            <SiteFooter />
+            <Suspense fallback={null}>
+              <FooterGate>
+                <SiteFooter />
+              </FooterGate>
+            </Suspense>
             <Suspense fallback={null}>
               <FeedbackWidget />
             </Suspense>

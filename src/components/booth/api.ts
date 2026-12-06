@@ -1,6 +1,7 @@
 import type {
   CreateSessionResponse,
   GalleryReceipt,
+  PoseGuideStatus,
   SessionView,
   StripSettings,
 } from "@/lib/api-types";
@@ -133,3 +134,9 @@ export async function startCheckout(): Promise<void> {
   const { url } = await call<{ url: string }>("/api/checkout", { method: "POST" });
   window.location.assign(url);
 }
+
+export const poseGuideApi = {
+  status: () => call<PoseGuideStatus>("/api/pose-guide"),
+  unlock: (poseId: string) =>
+    call<PoseGuideStatus>("/api/pose-guide", { method: "POST", headers: jsonHeaders, body: JSON.stringify({ poseId }) }),
+};

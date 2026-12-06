@@ -48,3 +48,9 @@ Use free photos from **Unsplash** (<https://unsplash.com>) or **Pexels** (<https
 ## Using your own photos instead
 
 Your own photo-booth strips and photos of real people (with their OK) will always look the most genuine. Use the same file names and leave out the `credit`.
+
+## Booth strips on the Gallery page
+
+The "A hundred years of squeezing in" section on `/gallery` shows real booth strips from Wikimedia Commons. They live in `public/photos/strips/` and are listed, with the author, licence and source link for each, in `src/content/webStrips.ts`.
+
+They are grouped into Couples, Friends, Family and Just one. Each is CC BY, CC BY-SA, CC0 (Rijksmuseum) or public domain, all of which allow use on this site; the CC BY and CC BY-SA ones need their credit and licence link, which is shown under every photo. They have only been resized. To add one, pick a strip on Commons with one of those licences, save it to `public/photos/strips/`, and add an entry to `WEB_STRIPS` with its size, author, licence and page link.

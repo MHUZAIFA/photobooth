@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import type { SessionView, StripSettings } from "@/lib/api-types";
 import { getFrame } from "@/lib/frames";
+import { freeLayoutFor, freeSettingsPatch, proItemsUsed, type ProItemKind } from "@/lib/proItems";
 import { DEFAULT_CROP, type Crop } from "@/lib/geometry";
 import { PhotoError, prepareImageFile, type PreparedPhoto } from "@/lib/image";
 import { canEditSlot, getLayout, slotsForRole, type Role } from "@/lib/layouts";
@@ -20,6 +21,7 @@ import { FinishPanel } from "./FinishPanel";
 import { FramePanel } from "./FramePanel";
 import { LayoutPicker } from "./LayoutPicker";
 import { PhotoPanel } from "./PhotoPanel";
+import { ProItemsList } from "./ProItemsList";
 import { SharePanel } from "./SharePanel";
 import { boothReducer, initialBoothState, usesPro, type BoothState } from "./state";
 import { StripPreview } from "./StripPreview";
@@ -34,12 +36,12 @@ export interface RemoteBooth {
 }
 
 type Tab = "layout" | "frame" | "photos" | "text" | "finish";
-const TABS: { id: Tab; label: string }[] = [
-  { id: "layout", label: "Layout" },
-  { id: "frame", label: "Frame" },
-  { id: "photos", label: "Photos" },
-  { id: "text", label: "Text" },
-  { id: "finish", label: "Finish" },
+const STEPS: { id: Tab; label: string; title: string }[] = [
+  { id: "layout", label: "Layout", title: "Choose a layout" },
+  { id: "photos", label: "Photos", title: "Take your photos" },
+  { id: "frame", label: "Frame", title: "Pick a frame" },
+  { id: "text", label: "Text", title: "Add your words" },
+  { id: "finish", label: "Print", title: "Save or print" },
 ];
 
 const POLL_MS = 4000;
@@ -62,10 +64,11 @@ export function BoothApp({ remote }: { remote?: RemoteBooth }) {
   const toast = useToast();
   const { pro: ownPro } = usePro();
   const [state, dispatch] = useReducer(boothReducer, remote, initialFor);
-  const [tab, setTab] = useState<Tab>(remote ? "photos" : "layout");
+  const [tab, setTab] = useState<Tab>("layout");
   const [mode, setMode] = useState<"together" | "apart">("together");
   const [cameraOpen, setCameraOpen] = useState(false);
   const [proReason, setProReason] = useState<string | null>(null);
+  const [stripGate, setStripGate] = useState(false);
   const [view, setView] = useState<SessionView | null>(remote?.initial ?? null);
   const [starting, setStarting] = useState(false);
   /** Photos still being resized on this device; sharing waits for them so none are left behind. */
@@ -104,7 +107,6 @@ export function BoothApp({ remote }: { remote?: RemoteBooth }) {
     for (const url of liveUrls.current) if (!now.has(url)) URL.revokeObjectURL(url);
     liveUrls.current = now;
   }, [state.slots]);
-  useEffect(() => () => liveUrls.current.forEach((u) => URL.revokeObjectURL(u)), []);
 
   /* ---------- Warn before leaving with unsaved local photos ---------- */
   useEffect(() => {
@@ -260,6 +262,14 @@ export function BoothApp({ remote }: { remote?: RemoteBooth }) {
     [remote, toast],
   );
 
+  const retakeAll = useCallback(() => {
+    stateRef.current.slots.forEach((s, i) => {
+      if (s && canEditSlot(layout, i, role)) clearPhoto(i);
+    });
+    dispatch({ type: "active", index: 0 });
+    setCameraOpen(true);
+  }, [layout, role, clearPhoto]);
+
   /**
    * Sends settings to a shared booth, debounced. The creator sends everything;
    * the guest only sends labels (the server keeps only those for their own squares).
@@ -316,11 +326,60 @@ export function BoothApp({ remote }: { remote?: RemoteBooth }) {
     [blockedInSharedBooth, pushSettings],
   );
 
+  const proItems = useMemo(() => (pro ? [] : proItemsUsed(state.layoutId, state.settings)), [pro, state.layoutId, state.settings]);
+
+  const canFixPro = useCallback(
+    (kind: ProItemKind) => {
+      if (kind === "layout") return !remote;
+      if (remote?.role === "b") return kind === "labels";
+      return true;
+    },
+    [remote],
+  );
+
+  const fixPro = useCallback(
+    (kind: ProItemKind) => {
+      const s = stateRef.current;
+      if (kind === "layout") {
+        dispatch({ type: "layout", layoutId: freeLayoutFor(s.layoutId) });
+        return;
+      }
+      if (kind === "labels" && remote?.role === "b") {
+        s.settings.labels.forEach((l, i) => l && canEditSlot(layout, i, role) && changeLabel(i, null));
+        return;
+      }
+      dispatch({ type: "settings", patch: freeSettingsPatch(kind, s.settings) });
+      pushSettings();
+    },
+    [remote, layout, role, changeLabel, pushSettings],
+  );
+
+  const fixAllPro = useCallback(() => {
+    proItems.filter((i) => canFixPro(i.kind)).forEach((i) => fixPro(i.kind));
+  }, [proItems, canFixPro, fixPro]);
+
+  const proItemsList = (
+    <ProItemsList
+      items={proItems}
+      canFix={canFixPro}
+      onFix={fixPro}
+      onFixAll={() => {
+        fixAllPro();
+        setProReason(null);
+      }}
+      onChange={(stepId) => {
+        setProReason(null);
+        goTo(stepId);
+      }}
+    />
+  );
+
   /* ---------- Local → shared ---------- */
 
   async function startShared() {
     if (locked) {
-      setProReason("This setup uses Pro items. Unlock Pro, or pick a free layout and frame to share.");
+      setStripGate(true);
+      setProReason("This setup uses Pro things. Unlock Pro, or switch them to free options to share.");
       return;
     }
     setStarting(true);
@@ -353,173 +412,179 @@ export function BoothApp({ remote }: { remote?: RemoteBooth }) {
 
   function selectSlot(i: number) {
     dispatch({ type: "active", index: i });
-    setTab("photos");
+    if (tab !== "photos" && tab !== "text") goTo("photos");
   }
 
-  function onTabKey(e: React.KeyboardEvent, idx: number) {
-    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
-    e.preventDefault();
-    const next = TABS[(idx + (e.key === "ArrowRight" ? 1 : TABS.length - 1)) % TABS.length];
-    setTab(next.id);
-    document.getElementById(`tab-${next.id}`)?.focus();
+  const stepIndex = STEPS.findIndex((st) => st.id === tab);
+  const step = STEPS[stepIndex];
+  const [direction, setDirection] = useState<1 | -1>(1);
+  function goTo(id: Tab) {
+    const next = STEPS.findIndex((st) => st.id === id);
+    setDirection(next >= stepIndex ? 1 : -1);
+    setTab(id);
   }
 
   const otherRole: Role = role === "a" ? "b" : "a";
 
   return (
-    <div className="page">
-      {!remote && (
-        <div style={{ display: "grid", gap: "0.6rem", justifyItems: "start", paddingTop: "1.25rem" }}>
-          <h1 style={{ fontSize: "clamp(1.8rem, 4vw, 2.6rem)", margin: 0 }}>The booth</h1>
-          <div className="mode-switch" role="group" aria-label="Who's in the booth">
-            <button type="button" aria-pressed={mode === "together"} onClick={() => setMode("together")}>
-              Together here
-            </button>
-            <button type="button" aria-pressed={mode === "apart"} onClick={() => setMode("apart")}>
-              Apart, side by side
-            </button>
-          </div>
-        </div>
-      )}
-
-      {remote && view && (
-        <SharePanel
-          id={remote.id}
-          role={remote.role}
-          token={remote.token}
-          guestToken={remote.guestToken}
-          layout={layout}
-          expiresAt={view.expiresAt}
-          filled={state.slots.filter(Boolean).length}
-          total={state.slots.length}
-          onClosed={remote.onClosed}
-          onRemoveMine={() => slotsForRole(layout, remote.role).forEach((i) => state.slots[i] && clearPhoto(i))}
+    <div className="booth-shell">
+      <div className="booth-stage">
+        <StripPreview
+          state={state}
+          role={role}
+          onSelect={selectSlot}
+          onPan={(i, c) => changeCrop(i, c)}
+          onDropFile={(i, f) => void handleFiles(i, [f])}
+          watermark={!pro}
         />
-      )}
-
-      {proFromFriend && (
-        <p className="note" style={{ marginTop: "1rem" }}>
-          Your booth partner has Pro, so every Pro layout, frame and font is unlocked for you in this booth. Want it for all
-          your strips? <a href="/pro">Get Pro</a>.
+        <p className="stage-hint">
+          {tab === "photos" ? "Tap a square to fill it" : "Your strip"}
+          {role ? ` · you fill the ${layout.splitLabel[role]}` : ""}
         </p>
-      )}
-
-      <div className="booth">
-        <div className="booth-stage">
-          <StripPreview
-            state={state}
-            role={role}
-            onSelect={selectSlot}
-            onPan={(i, c) => changeCrop(i, c)}
-            onDropFile={(i, f) => void handleFiles(i, [f])}
-            watermark={!pro}
-          />
-          <p className="status" style={{ margin: 0, textAlign: "center" }}>
-            Tap a square to take a photo or add one you already have{role ? ` · you fill the ${layout.splitLabel[role]}` : ""}.
-          </p>
-        </div>
-
-        <div className="panel">
-          <div className="tabs" role="tablist" aria-label="Booth steps">
-            {TABS.map((t, idx) => (
-              <button
-                key={t.id}
-                id={`tab-${t.id}`}
-                type="button"
-                role="tab"
-                className="tab"
-                aria-selected={tab === t.id}
-                aria-controls={`panel-${t.id}`}
-                tabIndex={tab === t.id ? 0 : -1}
-                onClick={() => setTab(t.id)}
-                onKeyDown={(e) => onTabKey(e, idx)}
-              >
-                <span className="num">0{idx + 1}</span>
-                {t.label}
-              </button>
-            ))}
-          </div>
-
-          <div className="tab-panel" role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`}>
-            {tab === "layout" && (
-              <>
-                <h2>Choose a layout</h2>
-                {remote ? (
-                  <p className="note">The layout is fixed once a booth is shared, so both halves line up.</p>
-                ) : (
-                  <LayoutPicker value={state.layoutId} isPro={pro} onChange={(id) => dispatch({ type: "layout", layoutId: id })} />
-                )}
-                {!remote && <p className="status" style={{ marginTop: "1rem" }}>{layout.blurb}</p>}
-                {mode === "apart" && !remote && (
-                  <ApartIntro layoutSplit={layout.splitLabel} onStart={startShared} starting={starting} busy={processing > 0} locked={locked} />
-                )}
-              </>
-            )}
-            {tab === "frame" && (
-              <>
-                <h2>Pick a frame</h2>
-                <FramePanel settings={state.settings} onChange={changeSettings} isPro={pro} readOnly={remote?.role === "b"} />
-              </>
-            )}
-            {tab === "photos" && (
-              <>
-                <h2>Fill the squares</h2>
-                {mode === "apart" && !remote && (
-                  <ApartIntro layoutSplit={layout.splitLabel} onStart={startShared} starting={starting} busy={processing > 0} locked={locked} compact />
-                )}
-                <PhotoPanel
-                  state={state}
-                  role={role}
-                  onSelect={(i) => dispatch({ type: "active", index: i })}
-                  onFiles={(i, f) => void handleFiles(i, f)}
-                  onCrop={changeCrop}
-                  onClear={clearPhoto}
-                  onOpenCamera={() => setCameraOpen(true)}
-                  emptyEditable={emptyEditable}
-                />
-                {role && (
-                  <p className="status" style={{ marginTop: "1rem" }}>
-                    Need inspiration for your half? <Link href="/poses#apart">Poses for miles apart</Link>. The other person fills the {layout.splitLabel[otherRole]}.
-                  </p>
-                )}
-              </>
-            )}
-            {tab === "text" && (
-              <>
-                <h2>Add your words</h2>
-                <TextPanel
-                  state={state}
-                  role={role}
-                  isPro={pro}
-                  stripReadOnly={remote?.role === "b"}
-                  onSettings={changeSettings}
-                  onText={changeText}
-                  onLabel={changeLabel}
-                  onSelect={(i) => dispatch({ type: "active", index: i })}
-                />
-              </>
-            )}
-            {tab === "finish" && (
-              <>
-                <h2>Finish &amp; keep</h2>
-                <FinishPanel
-                  state={state}
-                  locked={locked}
-                  pro={pro}
-                  onNeedPro={() => setProReason("This strip uses a Pro layout or frame.")}
-                  remote={remote && view ? { id: remote.id, token: remote.token, role: remote.role, gallery: view.gallery, refresh: refreshView } : null}
-                />
-              </>
-            )}
-          </div>
-        </div>
       </div>
+
+      <section className="wizard" aria-labelledby={remote && step.id === "layout" ? "share-title" : "step-title"}>
+        <nav className="stepper" aria-label="Booth steps">
+          <ol>
+            {STEPS.map((st, i) => (
+              <li key={st.id} className={i <= stepIndex ? "reached" : undefined}>
+                <button
+                  type="button"
+                  className={i < stepIndex ? "done" : undefined}
+                  aria-current={tab === st.id ? "step" : undefined}
+                  onClick={() => goTo(st.id)}
+                >
+                  <span className="step-dot">{i < stepIndex ? "✓" : i + 1}</span>
+                  <span className="step-label">{remote && st.id === "layout" ? "Invite" : st.label}</span>
+                </button>
+              </li>
+            ))}
+          </ol>
+        </nav>
+
+        <div key={tab} className={`wizard-body ${direction > 0 ? "fwd" : "back"}`}>
+          {!(remote && step.id === "layout") && (
+            <h1 id="step-title" className="step-title">
+              {step.title}
+            </h1>
+          )}
+
+          {tab === "layout" && (
+            <>
+              {remote && view ? (
+                <SharePanel
+                  id={remote.id}
+                  role={remote.role}
+                  token={remote.token}
+                  guestToken={remote.guestToken}
+                  layout={layout}
+                  expiresAt={view.expiresAt}
+                  filled={state.slots.filter(Boolean).length}
+                  total={state.slots.length}
+                  onClosed={remote.onClosed}
+                  onRemoveMine={() => slotsForRole(layout, remote.role).forEach((i) => state.slots[i] && clearPhoto(i))}
+                />
+              ) : (
+                <>
+                  <div className="mode-switch" role="group" aria-label="Who's in the booth">
+                    <button type="button" aria-pressed={mode === "together"} onClick={() => setMode("together")}>
+                      Together here
+                    </button>
+                    <button type="button" aria-pressed={mode === "apart"} onClick={() => setMode("apart")}>
+                      In different places
+                    </button>
+                  </div>
+                  <LayoutPicker value={state.layoutId} isPro={pro} onChange={(id) => dispatch({ type: "layout", layoutId: id })} />
+                  <p className="status">{layout.blurb}</p>
+                  {mode === "apart" && (
+                    <ApartIntro layoutSplit={layout.splitLabel} onStart={startShared} starting={starting} busy={processing > 0} locked={locked} />
+                  )}
+                </>
+              )}
+            </>
+          )}
+          {tab === "photos" && (
+            <>
+              {proFromFriend && (
+                <p className="note">
+                  Your booth partner has Pro, so Pro layouts, frames and fonts are unlocked for you in this booth.
+                </p>
+              )}
+              {mode === "apart" && !remote && (
+                <ApartIntro layoutSplit={layout.splitLabel} onStart={startShared} starting={starting} busy={processing > 0} locked={locked} compact />
+              )}
+              <PhotoPanel
+                state={state}
+                role={role}
+                onSelect={(i) => dispatch({ type: "active", index: i })}
+                onFiles={(i, f) => void handleFiles(i, f)}
+                onCrop={changeCrop}
+                onClear={clearPhoto}
+                onOpenCamera={() => setCameraOpen(true)}
+                onRetakeAll={retakeAll}
+                emptyEditable={emptyEditable}
+              />
+              {role && (
+                <p className="status">
+                  Need ideas? <Link href="/poses#apart">Poses for different places</Link>. The other person fills the {layout.splitLabel[otherRole]}.
+                </p>
+              )}
+            </>
+          )}
+          {tab === "frame" && <FramePanel settings={state.settings} onChange={changeSettings} isPro={pro} readOnly={remote?.role === "b"} />}
+          {tab === "text" && (
+            <TextPanel
+              state={state}
+              role={role}
+              isPro={pro}
+              stripReadOnly={remote?.role === "b"}
+              onSettings={changeSettings}
+              onText={changeText}
+              onLabel={changeLabel}
+              onSelect={(i) => dispatch({ type: "active", index: i })}
+            />
+          )}
+          {tab === "finish" && (
+            <FinishPanel
+              state={state}
+              locked={locked}
+              pro={pro}
+              onNeedPro={() => {
+                setStripGate(true);
+                setProReason("This strip uses some Pro things.");
+              }}
+              proItems={locked ? proItemsList : null}
+              remote={remote && view ? { id: remote.id, token: remote.token, role: remote.role, gallery: view.gallery, refresh: refreshView } : null}
+            />
+          )}
+        </div>
+
+        <div className="wizard-nav">
+          <button type="button" className="btn" onClick={() => goTo(STEPS[stepIndex - 1].id)} disabled={stepIndex === 0}>
+            Back
+          </button>
+          <span className="wizard-count">
+            Step {stepIndex + 1} of {STEPS.length}
+          </span>
+          {stepIndex < STEPS.length - 1 ? (
+            <button type="button" className="btn btn-primary" onClick={() => goTo(STEPS[stepIndex + 1].id)}>
+              Next: {STEPS[stepIndex + 1].label}
+            </button>
+          ) : (
+            <span className="wizard-spacer" />
+          )}
+        </div>
+      </section>
 
       <CameraDialog
         open={cameraOpen}
         targets={cameraTargets}
         onCapture={(i, p) => placePhoto(i, p)}
         onClose={() => setCameraOpen(false)}
+        filter={state.settings.filter}
+        onFilter={remote?.role === "b" ? undefined : (filter) => changeSettings({ filter })}
+        isPro={pro}
+        onNeedPro={(reason) => setProReason(reason)}
       />
       <ProDialog
         open={proReason !== null}
@@ -528,8 +593,11 @@ export function BoothApp({ remote }: { remote?: RemoteBooth }) {
         onClose={() => {
           setProReason(null);
           setProPreview(null);
+          setStripGate(false);
         }}
-      />
+      >
+        {stripGate ? proItemsList : null}
+      </ProDialog>
     </div>
   );
 }

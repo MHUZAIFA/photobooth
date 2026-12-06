@@ -20,6 +20,7 @@ interface Props {
   /** Pro for this person, or for everyone in this shared booth. */
   pro: boolean;
   onNeedPro: () => void;
+  proItems?: React.ReactNode;
   remote: { id: string; token: string; role: Role; gallery: SessionGalleryView | null; refresh: () => void } | null;
 }
 
@@ -29,7 +30,7 @@ function expiryText(h: HostedStrip): string {
   return `This link works for ${hours} more hours, then the copy is deleted.`;
 }
 
-export function FinishPanel({ state, locked, pro, onNeedPro, remote }: Props) {
+export function FinishPanel({ state, locked, pro, onNeedPro, proItems, remote }: Props) {
   const toast = useToast();
   const account = useAccount();
   const layout = getLayout(state.layoutId);
@@ -137,11 +138,7 @@ export function FinishPanel({ state, locked, pro, onNeedPro, remote }: Props) {
           want a full strip.
         </p>
       )}
-      {locked && (
-        <p className="note" style={{ marginBottom: "1rem" }}>
-          This strip uses a Pro layout, frame or font. Keep playing with it; downloading or printing unlocks with Pro.
-        </p>
-      )}
+      {locked && proItems && <div style={{ marginBottom: "1.25rem" }}>{proItems}</div>}
 
       <h3>Keep it</h3>
       <div className="btn-row">
@@ -200,7 +197,7 @@ export function FinishPanel({ state, locked, pro, onNeedPro, remote }: Props) {
       </p>
 
       {phone && (
-        <div className="phone-handoff" role="dialog" aria-labelledby="phone-title">
+        <div className="phone-handoff glass" role="dialog" aria-labelledby="phone-title">
           <QrCode value={phone.url} size={176} label="QR code that opens your strip on your phone" />
           <div>
             <h4 id="phone-title">Scan with your phone&apos;s camera</h4>
@@ -220,7 +217,7 @@ export function FinishPanel({ state, locked, pro, onNeedPro, remote }: Props) {
       )}
 
       {nudge && !pro && (
-        <div className="upsell" role="status">
+        <div className="upsell glass" role="status">
           <p>
             <strong>Saved! Love how it came out?</strong> Pro removes the credit line and unlocks every layout, frame and
             font, for one small payment, on all your devices.

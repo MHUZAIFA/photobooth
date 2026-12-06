@@ -75,3 +75,8 @@ export interface ProStatus {
   pro: boolean;
   code: string | null;
 }
+
+export interface PoseGuideStatus {
+  pro: boolean;
+  remaining: number | null;
+}
