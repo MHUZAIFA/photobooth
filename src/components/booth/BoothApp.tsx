@@ -21,6 +21,7 @@ import { FinishPanel } from "./FinishPanel";
 import { FramePanel } from "./FramePanel";
 import { LayoutPicker } from "./LayoutPicker";
 import { PhotoPanel } from "./PhotoPanel";
+import { rememberSelection, takeSelectionToRestore } from "./selection";
 import { ProItemsList } from "./ProItemsList";
 import { SharePanel } from "./SharePanel";
 import { boothReducer, initialBoothState, usesPro, type BoothState } from "./state";
@@ -115,6 +116,23 @@ export function BoothApp({ remote }: { remote?: RemoteBooth }) {
     setTab("photos");
     setCameraOpen(true);
   }, [remote]);
+
+  /* ---------- Remember the strip choices; bring them back after signing out ---------- */
+  useEffect(() => {
+    if (remote) return;
+    const saved = takeSelectionToRestore();
+    if (!saved) return;
+    dispatch({ type: "layout", layoutId: saved.layoutId });
+    dispatch({ type: "settings", patch: saved.settings });
+    // The saved choices live in this browser's storage, which only exists on the client.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setMode(saved.mode);
+  }, [remote]);
+
+  useEffect(() => {
+    if (remote) return;
+    rememberSelection({ layoutId: state.layoutId, settings: state.settings, mode });
+  }, [remote, state.layoutId, state.settings, mode]);
 
   /* ---------- Free object URLs that are no longer shown ---------- */
   const liveUrls = useRef(new Set<string>());

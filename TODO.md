@@ -158,6 +158,7 @@ Your domain's DNS is at **Cloudflare** (the main `mhuzaifa.dev` already points t
   - Sign in, make a strip, and choose **Save to my album**.
   - Open **My album** and check it's there.
   - Delete it.
+  - Pick a layout, frame and caption in the booth, then **sign out** from your profile picture. You should land on the home page; open the booth again and your choices are back (photos are cleared on purpose).
 - [ ] **4b.5** Before launch, switch Clerk to a **production instance** with the domain `sidebyside.mhuzaifa.dev`.
   - Clerk lists a few CNAME records (for example `clerk.sidebyside`). Add each one in **Cloudflare** with the orange cloud **off**.
   - Put the production keys (`pk_live_…`, `sk_live_…`) in Vercel for Production and redeploy. The site already allows `clerk.sidebyside.mhuzaifa.dev`.

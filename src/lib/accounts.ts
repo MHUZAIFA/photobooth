@@ -4,3 +4,5 @@
  * and keep their strips in an album for as long as they like.
  */
 export const ACCOUNTS_ENABLED = Boolean(process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY);
+
+export const SIGNED_OUT_URL = "/?signedout=1";

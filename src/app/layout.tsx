@@ -2,13 +2,13 @@ import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
 import { Caveat, DM_Mono, Fraunces, Instrument_Sans, Nunito, Pacifico, Permanent_Marker } from "next/font/google";
 import { ClerkProvider } from "@clerk/nextjs";
-import { ClerkAccountBridge } from "@/components/Account";
+import { ClerkAccountBridge, SignedOutReset } from "@/components/Account";
 import { FeedbackWidget } from "@/components/FeedbackWidget";
 import { FooterGate } from "@/components/FooterGate";
 import { HeaderScroll } from "@/components/HeaderScroll";
 import { Providers } from "@/components/Providers";
 import { RouteWidth } from "@/components/RouteWidth";
-import { ACCOUNTS_ENABLED } from "@/lib/accounts";
+import { ACCOUNTS_ENABLED, SIGNED_OUT_URL } from "@/lib/accounts";
 import { ServiceWorker } from "@/components/ServiceWorker";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
@@ -64,8 +64,11 @@ export const viewport: Viewport = {
 function AccountShell({ children }: { children: React.ReactNode }) {
   if (!ACCOUNTS_ENABLED) return <>{children}</>;
   return (
-    <ClerkProvider>
+    <ClerkProvider afterSignOutUrl={SIGNED_OUT_URL}>
       <ClerkAccountBridge>{children}</ClerkAccountBridge>
+      <Suspense fallback={null}>
+        <SignedOutReset />
+      </Suspense>
     </ClerkProvider>
   );
 }

@@ -2,7 +2,10 @@
 
 import { SignInButton, useAuth, UserButton } from "@clerk/nextjs";
 import Link from "next/link";
-import { createContext, useContext } from "react";
+import { useSearchParams } from "next/navigation";
+import { createContext, useContext, useEffect } from "react";
+import { markSelectionForRestore } from "./booth/selection";
+
 
 interface AccountState {
   /** Accounts are configured on this site. */
@@ -58,4 +61,18 @@ export function SignInToKeep({ children }: { children?: React.ReactNode }) {
       </button>
     </SignInButton>
   );
+}
+
+/**
+ * After signing out, keep the strip choices for next time, then reload the home page
+ * so no photos from the signed-in session stay in memory on a shared device.
+ */
+export function SignedOutReset() {
+  const signedOut = useSearchParams().has("signedout");
+  useEffect(() => {
+    if (!signedOut) return;
+    markSelectionForRestore();
+    window.location.replace("/");
+  }, [signedOut]);
+  return null;
 }
