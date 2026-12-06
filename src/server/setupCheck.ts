@@ -43,7 +43,7 @@ export function configChecks(e: Env, requestHost: string): SetupCheck[] {
   const ck = val(e, "CLERK_SECRET_KEY");
   const prefixed = Object.keys(e).find((k) => /^(NEXT_PUBLIC_)?[A-Z0-9]+_CLERK_(PUBLISHABLE|SECRET)_KEY$/.test(k) && val(e, k));
   if ((!pk || !ck) && prefixed)
-    add("Accounts (Clerk)", "missing", `Clerk keys are named with a prefix (${prefixed}). Reconnect Clerk to this project with an empty prefix so they're named NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY and CLERK_SECRET_KEY.`);
+    add("Accounts (Clerk)", "missing", `Clerk keys are only under a prefixed name (${prefixed}). Copy the keys from Clerk → API keys into NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY and CLERK_SECRET_KEY.`);
   else if (!pk && !ck) add("Accounts (Clerk)", "warn", "Off. The site works without sign-in.");
   else if (!pk || !ck) add("Accounts (Clerk)", "missing", "Only one of the two Clerk keys is set");
   else add("Accounts (Clerk)", "ok", pk.startsWith("pk_live_") ? "Production keys" : "Development keys. Switch to production before launch.");

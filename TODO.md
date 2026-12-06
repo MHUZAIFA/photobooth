@@ -89,20 +89,20 @@ openssl rand -base64 48
 > | --- | --- |
 > | Latest deploy (commit 4df02a8) | ✓ Ready, no runtime errors in the last 24 h |
 > | Database (Upstash) | ✓ Connected (`KV_REST_API_URL` / `KV_REST_API_TOKEN`) |
-> | Stripe | ½: `STRIPE_SECRET_KEY` connected. `STRIPE_PRO_PRICE_ID` and `STRIPE_WEBHOOK_SECRET` are still missing (Part 5) |
-> | Photo storage (Blob) | ✕ **Not connected.** No `BLOB_READ_WRITE_TOKEN`. Uploads fail until you do 4.4 |
-> | Clerk | ✕ Installed, but its keys are named `NEXT_PUBLIC_AUTHENTICATION_CLERK_…` / `AUTHENTICATION_CLERK_…`, so the app doesn't see them (see 4b.2) |
-> | Resend | ✕ Installed on the team, but not connected to this project (see 4b.7) |
-> | `LICENSE_SECRET`, `ADMIN_PASSWORD`, `CRON_SECRET` | ✕ Missing. **Without `LICENSE_SECRET`, Pro, pose tries and admin sign-in fail on the live site** (4.6) |
+> | Stripe | ✓ Key, price ID and webhook secret set. Confirm the webhook URL with the Setup check |
+> | Photo storage (Blob) | ✓ Private store connected |
+> | Clerk | ✓ Keys connected with the right names (development instance) |
+> | Resend | ½: `RESEND_API_KEY` set; domain `sidebyside.mhuzaifa.dev` not verified yet (4b.9) |
+> | `LICENSE_SECRET`, `ADMIN_PASSWORD`, `CRON_SECRET` | ✓ Set |
 > | `NEXT_PUBLIC_APP_URL` | ✓ Set to `https://sidebyside.mhuzaifa.dev` for Production. Takes effect on the next deploy |
-> | `sidebyside.mhuzaifa.dev` | ½: Added to the project, waiting for the Cloudflare record (4a.2) |
+> | `sidebyside.mhuzaifa.dev` | ✓ DNS and HTTPS working |
 
 - [x] **4.1** Create a repository on GitHub and push this project to it.
   - The `.env.local` file is ignored by git, so your secrets stay out.
 - [x] **4.2** Go to <https://vercel.com>, click **Add New → Project**, and import the repository.
 - [x] **4.3** Click **Deploy**.
   - The first deploy may show errors, because storage isn't connected yet. That's expected.
-- [ ] **4.4** Connect photo storage: in the project, open **Storage → Create → Blob**, then **Connect** it to this project.
+- [x] **4.4** Connect photo storage: in the project, open **Storage → Create → Blob**, then **Connect** it to this project.
 - [x] **4.5** Connect the database: open **Storage** (or **Marketplace**) → **Upstash → Redis**. Create a free database and **Connect** it to this project.
 - [ ] **4.6** Go to **Settings → Environment Variables** and add these for **Production** and **Preview**:
 
@@ -131,12 +131,12 @@ openssl rand -base64 48
 Your domain's DNS is at **Cloudflare** (the main `mhuzaifa.dev` already points to Vercel), so the record is added there.
 
 - [x] **4a.1** `sidebyside.mhuzaifa.dev` is added to the Vercel project (done for you).
-- [ ] **4a.2** In Cloudflare, open `mhuzaifa.dev`, then **DNS → Records → Add record**:
+- [x] **4a.2** In Cloudflare, open `mhuzaifa.dev`, then **DNS → Records → Add record**:
   - **Type:** CNAME
   - **Name:** `sidebyside`
   - **Target:** `711ba1e167391f73.vercel-dns-017.com` (the value Vercel recommends; `cname.vercel-dns.com` also works)
   - **Proxy status:** turn the orange cloud **off** (grey, "DNS only"). Vercel needs to see the traffic directly to issue the HTTPS certificate.
-- [ ] **4a.3** Back in Vercel's **Domains** page, wait until the domain shows **Valid Configuration**. This usually takes a few minutes.
+- [x] **4a.3** Back in Vercel's **Domains** page, wait until the domain shows **Valid Configuration**. This usually takes a few minutes.
 - [ ] **4a.4** `NEXT_PUBLIC_APP_URL` is already set to `https://sidebyside.mhuzaifa.dev` for Production (done for you). Once the domain works, **Redeploy**.
   - It must be redeployed: this address is built into the pages, share links, Stripe return links and the credit line on free strips.
   - For **Preview**, either leave it out or use the preview address. Otherwise preview share links point at the live site.
@@ -150,9 +150,7 @@ Your domain's DNS is at **Cloudflare** (the main `mhuzaifa.dev` already points t
 - [x] **4b.1** Sign up at <https://dashboard.clerk.com> and create an application. (Done through Vercel's Clerk integration.)
   - Name it "Side by Side".
   - Turn on the sign-in methods you want: **Email** and **Google** are a good start.
-- [ ] **4b.2** Clerk is installed through Vercel, but its keys got the prefix `AUTHENTICATION_`. Fix the names: in Vercel, open **Storage** (or **Integrations → Clerk**), open the Clerk resource, then **Projects → photobooth → ⋯ → Edit / Reconnect**. Clear the **environment variable prefix**, then save. The keys must be named exactly:
-  - `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` (starts with `pk_`)
-  - `CLERK_SECRET_KEY` (starts with `sk_`)
+- [x] **4b.2** Clerk is connected to photobooth with no prefix, so the keys are named `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` and `CLERK_SECRET_KEY`.
 - [ ] **4b.3** Redeploy.
   - A **Sign in** button now appears at the top of the site.
   - Signed-in people get **Save to my album** on the Print step.

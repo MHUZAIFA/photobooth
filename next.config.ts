@@ -11,7 +11,7 @@ const appHost = (() => {
     return "";
   }
 })();
-const clerkHosts = clerkOn ? ` https://*.clerk.accounts.dev${appHost ? ` https://clerk.${appHost}` : ""}` : "";
+const clerkHosts = clerkOn ? ` https://*.clerk.accounts.dev https://*.protect.clerk.com${appHost ? ` https://clerk.${appHost}` : ""}` : "";
 
 /**
  * Content Security Policy.
