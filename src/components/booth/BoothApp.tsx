@@ -591,7 +591,14 @@ export function BoothApp({ remote }: { remote?: RemoteBooth }) {
           </div>
         </div>
         <p className="stage-hint">
-          {zoomed ? "Drag to look around" : tab === "photos" ? "Tap a square to fill it · pinch to zoom" : "Your strip · pinch to zoom"}
+          {zoomed ? (
+            "Drag to look around"
+          ) : (
+            <>
+              <span className="hint-touch">{tab === "photos" ? "Tap a square to fill it · pinch to zoom" : "Your strip · pinch to zoom"}</span>
+              <span className="hint-mouse">{tab === "photos" ? "Click a square to fill it · scroll to zoom" : "Your strip · scroll to zoom"}</span>
+            </>
+          )}
           {role && !zoomed ? ` · you fill the ${layout.splitLabel[role]}` : ""}
         </p>
         <div className="stage-tools" role="toolbar" aria-label="Preview zoom">

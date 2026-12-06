@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { stripApi, type StripMeta } from "@/lib/client/api";
 import { SignInToKeep, useAccount } from "./Account";
 import { useToast } from "./Providers";
+import { Icon } from "./Icon";
 import { QrCode } from "./QrCode";
 
 export function Album() {
@@ -12,6 +13,7 @@ export function Album() {
   const toast = useToast();
   const [items, setItems] = useState<StripMeta[] | null>(null);
   const [qrFor, setQrFor] = useState<string | null>(null);
+  const [confirming, setConfirming] = useState<string | null>(null);
 
   useEffect(() => {
     if (!account.signedIn) return;
@@ -24,8 +26,7 @@ export function Album() {
       });
   }, [account.signedIn, toast]);
 
-  if (!account.enabled)
-    return <p className="note">Accounts aren&apos;t switched on for this site yet.</p>;
+  if (!account.enabled) return <p className="note">Accounts aren&apos;t switched on for this site yet.</p>;
   if (!account.loaded) return <p className="status">Loading…</p>;
   if (!account.signedIn)
     return (
@@ -38,11 +39,9 @@ export function Album() {
   if (items === null) return <p className="status">Opening your album…</p>;
   if (items.length === 0)
     return (
-      <div className="empty card">
+      <div className="album-empty">
+        <Icon name="image" size={28} />
         <p>Nothing here yet. On the Print step, choose “Save to my album”.</p>
-        <Link className="btn btn-primary" href="/booth">
-          Make a strip
-        </Link>
       </div>
     );
 
@@ -57,27 +56,55 @@ export function Album() {
   }
 
   return (
-    <div className="album-grid">
-      {items.map((it) => (
-        <figure key={it.id} className="album-item">
-          <Link href={`/c/${it.id}`}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={`/api/strips/${it.id}/image`} alt={it.caption ? `Strip: ${it.caption}` : "Your strip"} loading="lazy" />
-          </Link>
-          <figcaption>
-            <span>{it.caption || new Date(it.createdAt).toLocaleDateString()}</span>
-            <span className="btn-row" style={{ gap: "0.4rem" }}>
-              <button type="button" className="btn-link" onClick={() => setQrFor(qrFor === it.id ? null : it.id)}>
-                QR
-              </button>
-              <button type="button" className="btn-link" onClick={() => remove(it.id)}>
-                Delete
-              </button>
-            </span>
-          </figcaption>
-          {qrFor === it.id && <QrCode value={`${window.location.origin}/c/${it.id}`} size={140} label="QR code for this strip" />}
-        </figure>
-      ))}
-    </div>
+    <>
+      <p className="album-count status">
+        {items.length} {items.length === 1 ? "strip" : "strips"}
+      </p>
+      <ul className="album-grid">
+        {items.map((it) => {
+          const when = new Date(it.createdAt).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+          return (
+            <li key={it.id} className="album-card">
+              <Link className="album-thumb" href={`/c/${it.id}`} aria-label={`Open ${it.caption || "strip"} from ${when}`}>
+                {qrFor === it.id ? (
+                  <QrCode value={`${window.location.origin}/c/${it.id}`} size={160} label="QR code for this strip" />
+                ) : (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={`/api/strips/${it.id}/image`} alt={it.caption ? `Strip: ${it.caption}` : "Your strip"} loading="lazy" />
+                )}
+              </Link>
+              <div className="album-meta">
+                <strong>{it.caption || "Untitled strip"}</strong>
+                <span>{when}</span>
+              </div>
+              {confirming === it.id ? (
+                <div className="album-actions">
+                  <span className="album-confirm">Delete for good?</span>
+                  <button type="button" className="btn btn-small btn-danger" onClick={() => remove(it.id)}>
+                    Delete
+                  </button>
+                  <button type="button" className="btn btn-small" onClick={() => setConfirming(null)}>
+                    Keep
+                  </button>
+                </div>
+              ) : (
+                <div className="album-actions">
+                  <Link className="btn btn-small" href={`/c/${it.id}`}>
+                    Open
+                  </Link>
+                  <button type="button" className="btn btn-small" aria-pressed={qrFor === it.id} onClick={() => setQrFor(qrFor === it.id ? null : it.id)}>
+                    <Icon name="qr" size={16} />
+                    QR
+                  </button>
+                  <button type="button" className="btn btn-small btn-quiet-danger" onClick={() => setConfirming(it.id)}>
+                    Delete
+                  </button>
+                </div>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </>
   );
 }

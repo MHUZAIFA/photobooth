@@ -66,18 +66,37 @@ function useSampleImage(sample: SampleStrip) {
   return { ref, src };
 }
 
-function Tile({ src, alt, caption, aspect, onOpen, buttonRef, note }: { src: string | null; alt: string; caption: string; aspect?: string; onOpen: () => void; buttonRef?: React.Ref<HTMLButtonElement>; note?: string }) {
+function Tile({
+  src,
+  alt,
+  caption,
+  aspect,
+  onOpen,
+  buttonRef,
+}: {
+  src: string | null;
+  alt: string;
+  caption: string;
+  aspect?: string;
+  onOpen: () => void;
+  buttonRef?: React.Ref<HTMLButtonElement>;
+}) {
   return (
     <li className="gallery-item">
       <figure>
-        <button ref={buttonRef} type="button" className="gallery-open" onClick={onOpen} disabled={!src} aria-label={`View full screen: ${alt}`} style={{ aspectRatio: src ? undefined : aspect }}>
+        <button
+          ref={buttonRef}
+          type="button"
+          className="gallery-open"
+          onClick={onOpen}
+          disabled={!src}
+          aria-label={`View full screen: ${alt}`}
+          style={{ aspectRatio: src ? undefined : aspect }}
+        >
           {/* eslint-disable-next-line @next/next/no-img-element -- rendered locally or served by our API */}
           {src && <img src={src} alt={alt} loading="lazy" decoding="async" />}
         </button>
-        <figcaption>
-          {caption || " "}
-          {note && <small>{note}</small>}
-        </figcaption>
+        <figcaption>{caption || " "}</figcaption>
       </figure>
     </li>
   );
@@ -92,7 +111,6 @@ function SampleTile({ sample, onOpen }: { sample: SampleStrip; onOpen: (shown: S
       src={src}
       alt={`Sample strip: ${sample.alt}`}
       caption={sample.caption}
-      note="Sample · photos from Pexels"
       aspect={`${layout.widthIn} / ${layout.heightIn}`}
       onOpen={() => src && onOpen({ src, alt: sample.alt, caption: sample.caption })}
     />

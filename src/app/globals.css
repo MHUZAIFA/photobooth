@@ -310,8 +310,7 @@ code {
 .btn-ghost {
   --btn-border: transparent;
 }
-.btn-quiet,
-.btn-link {
+.btn-quiet {
   border: 0;
   background: transparent;
   padding: 0.25rem 0.3rem;
@@ -321,6 +320,38 @@ code {
   text-decoration: underline;
   text-underline-offset: 3px;
   cursor: pointer;
+}
+/* Small secondary actions: a soft pill that takes the colour of where it sits, so it works on the camera's dark screen too. */
+.btn-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 34px;
+  padding: 0.35rem 0.9rem;
+  border: 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, currentColor 9%, transparent);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 500;
+  line-height: 1.1;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 0.15s;
+  -webkit-tap-highlight-color: transparent;
+}
+.btn-link:hover {
+  background: color-mix(in srgb, currentColor 15%, transparent);
+}
+.btn-danger {
+  --btn-bg: #b3261e;
+  --btn-ink: #fff;
+  --btn-border: #b3261e;
+}
+.btn-quiet-danger {
+  --btn-ink: var(--danger);
 }
 .btn-small {
   min-height: 36px;
@@ -1393,29 +1424,117 @@ table.compare,
     max-height: 60dvh;
   }
 }
+.album-count {
+  margin: -1rem 0 1rem;
+}
 .album-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-  gap: 1.5rem;
-}
-.album-item {
+  list-style: none;
   margin: 0;
+  padding: 0;
   display: grid;
-  gap: 0.5rem;
-  justify-items: center;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 1.25rem;
 }
-.album-item img {
-  max-height: 320px;
+.album-card {
+  display: grid;
+  gap: 0.75rem;
+  padding: 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--bg);
+}
+.album-thumb {
+  display: grid;
+  place-items: center;
+  height: 300px;
+  padding: 1rem;
+  border-radius: 12px;
+  background: var(--surface);
+}
+.album-thumb img {
+  max-width: 100%;
+  max-height: 100%;
   width: auto;
+  height: auto;
   border-radius: 3px;
-  box-shadow: 0 8px 20px -12px rgb(0 0 0 / 0.35);
+  box-shadow: 0 10px 24px -14px rgb(0 0 0 / 0.45);
+  transition: transform 0.2s ease;
 }
-.album-item figcaption {
-  width: 100%;
+.album-thumb:hover img {
+  transform: translateY(-2px);
+}
+.album-meta {
+  display: grid;
+  gap: 0.1rem;
+  padding: 0 0.25rem;
+  min-width: 0;
+}
+.album-meta strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.album-meta span {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+.album-actions {
   display: flex;
-  justify-content: space-between;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+.album-actions .btn-quiet-danger {
+  margin-left: auto;
+}
+.album-confirm {
+  flex: 1 1 100%;
+  font-size: 0.9rem;
+  padding: 0 0.25rem;
+}
+.album-empty {
+  display: grid;
+  justify-items: center;
   gap: 0.5rem;
-  font-size: 0.88rem;
+  padding: 3rem 1rem;
+  border: 1px dashed var(--line);
+  border-radius: 18px;
+  color: var(--muted);
+  text-align: center;
+}
+
+/* Page title on the left, its main action on the right, on every screen size. */
+.page-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.35rem 1rem;
+  margin-bottom: 2rem;
+}
+.page-head > div {
+  display: contents;
+}
+.page-head h1 {
+  grid-column: 1;
+  grid-row: 1;
+  margin: 0;
+}
+.page-head p {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  max-width: 40rem;
+  margin: 0;
+  color: var(--ink-soft);
+}
+.page-head > .btn {
+  grid-column: 2;
+  grid-row: 1;
+  white-space: nowrap;
+}
+@media (max-width: 760px) {
+  .page-head h1 {
+    font-size: clamp(1.9rem, 8vw, 2.4rem);
+  }
 }
 
 /* Feedback */
@@ -2291,6 +2410,17 @@ input[type="range"]:active::-webkit-slider-thumb {
   font-size: 0.88rem;
   color: var(--muted);
   text-align: center;
+}
+.hint-mouse {
+  display: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .hint-touch {
+    display: none;
+  }
+  .hint-mouse {
+    display: inline;
+  }
 }
 .wizard {
   min-height: 0;
@@ -3656,11 +3786,6 @@ dialog.viewer::backdrop {
 .gallery-open:hover img {
   transform: translateY(-2px);
 }
-.gallery-item figcaption small {
-  display: block;
-  font-size: 0.78rem;
-  opacity: 0.85;
-}
 @keyframes pulse {
   50% {
     opacity: 0.55;
@@ -4184,7 +4309,8 @@ dialog.viewer::backdrop {
 .retake-bar .btn-link {
   font-size: 0.85rem;
   font-weight: 600;
-  padding: 0.3rem 0.5rem;
+  min-height: 32px;
+  padding: 0.3rem 0.8rem;
 }
 .retake-bar .btn-small {
   min-height: 32px;
