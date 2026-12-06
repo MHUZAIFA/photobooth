@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { applyFilter, FILTERS, isProFilter } from "./filters";
-import { POSES } from "./poses";
+import { isFreeGuide, POSES } from "./poses";
 import { getPoseGuide } from "./poseGuides";
 import { settingsUsePro } from "./settings";
 import { DEFAULT_TEXT } from "./text";
@@ -35,6 +35,16 @@ describe("filters", () => {
 describe("pose guides", () => {
   it("has an outline for every pose", () => {
     for (const p of POSES) expect(getPoseGuide(p.id), p.id).not.toBeNull();
+  });
+
+  it("makes the booth classics free and keeps the rest Pro", () => {
+    expect(isFreeGuide("finger-heart")).toBe(true);
+    expect(isFreeGuide("cheek-squish")).toBe(true);
+    expect(isFreeGuide("forehead")).toBe(false);
+    expect(isFreeGuide("not-a-pose")).toBe(false);
+    const free = POSES.filter((p) => isFreeGuide(p.id));
+    expect(free.length).toBeGreaterThan(0);
+    expect(free.length).toBeLessThan(POSES.length);
   });
 });
 

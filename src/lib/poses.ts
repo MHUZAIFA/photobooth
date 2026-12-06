@@ -94,6 +94,13 @@ export const POSE_SEQUENCES: readonly PoseSequence[] = [
   { id: "long-distance", title: "Long distance", story: "For Apart mode: agree on it first, then shoot at the same time.", frames: ["Wave hello", "Complete the heart", "Calling you", "Lean on me"] },
 ];
 
+export const FREE_GUIDE_GROUP: PoseGroup = "classics";
+
+/** Pose guides for the basic booth classics are free; the rest need Pro (or a free try). */
+export function isFreeGuide(poseId: string): boolean {
+  return POSES.some((p) => p.id === poseId && p.group === FREE_GUIDE_GROUP);
+}
+
 export function posesInGroup(group: PoseGroup): Pose[] {
   return POSES.filter((p) => p.group === group);
 }

@@ -5,7 +5,9 @@ import { ClerkProvider } from "@clerk/nextjs";
 import { ClerkAccountBridge } from "@/components/Account";
 import { FeedbackWidget } from "@/components/FeedbackWidget";
 import { FooterGate } from "@/components/FooterGate";
+import { HeaderScroll } from "@/components/HeaderScroll";
 import { Providers } from "@/components/Providers";
+import { RouteWidth } from "@/components/RouteWidth";
 import { ACCOUNTS_ENABLED } from "@/lib/accounts";
 import { ServiceWorker } from "@/components/ServiceWorker";
 import { SiteFooter } from "@/components/SiteFooter";
@@ -98,6 +100,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <Suspense fallback={null}>
               <FeedbackWidget />
             </Suspense>
+            <Suspense fallback={null}>
+              <RouteWidth />
+            </Suspense>
+            <HeaderScroll />
           </Providers>
         </AccountShell>
         <ServiceWorker />

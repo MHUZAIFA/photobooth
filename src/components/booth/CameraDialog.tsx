@@ -4,7 +4,7 @@ import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react"
 import { FILTERS, filterCss, type FilterId } from "@/lib/filters";
 import { captureVideoFrame, type PreparedPhoto } from "@/lib/image";
 import { getPoseGuide } from "@/lib/poseGuides";
-import { POSE_GROUPS, POSE_SEQUENCES, POSES, randomPoses, type Pose } from "@/lib/poses";
+import { isFreeGuide, POSE_GROUPS, POSE_SEQUENCES, POSES, randomPoses, type Pose } from "@/lib/poses";
 import { ApiError, poseGuideApi } from "./api";
 import { PoseGuideOverlay } from "./PoseGuideOverlay";
 
@@ -151,7 +151,7 @@ export function CameraDialog({ open, targets, onCapture, onClose, filter, onFilt
 
   async function chooseGuide(pose: Pose): Promise<boolean> {
     setGuideError(null);
-    if (isPro || unlockedRef.current.has(pose.id)) {
+    if (isPro || isFreeGuide(pose.id) || unlockedRef.current.has(pose.id)) {
       setGuidePose(pose);
       setPicker(false);
       return true;
@@ -303,7 +303,6 @@ export function CameraDialog({ open, targets, onCapture, onClose, filter, onFilt
                 <path d="M5 21c0-4.4 3.1-7.5 7-7.5s7 3.1 7 7.5" strokeDasharray="2.5 2" />
               </svg>
               <span className="visually-hidden">Pose guide</span>
-              {!isPro && <span className="tool-pro" aria-hidden="true">Pro</span>}
             </button>
             <button
               type="button"
@@ -396,12 +395,18 @@ export function CameraDialog({ open, targets, onCapture, onClose, filter, onFilt
                       <h3>Pose guide</h3>
                       <p>
                         Pick a pose and line yourself up with the outline.
-                        {!isPro && triesLeft !== null && (
+                        {!isPro && (
                           <>
                             {" "}
-                            <strong>
-                              {triesLeft > 0 ? `${triesLeft} free tr${triesLeft === 1 ? "y" : "ies"} left.` : "Free tries used."}
-                            </strong>
+                            Booth classics are free; the rest are Pro.
+                            {triesLeft !== null && (
+                              <>
+                                {" "}
+                                <strong>
+                                  {triesLeft > 0 ? `${triesLeft} free Pro tr${triesLeft === 1 ? "y" : "ies"} left.` : "Free Pro tries used."}
+                                </strong>
+                              </>
+                            )}
                           </>
                         )}
                       </p>
@@ -444,6 +449,7 @@ export function CameraDialog({ open, targets, onCapture, onClose, filter, onFilt
                             >
                               <PoseThumb poseId={p.id} />
                               <span>{p.title}</span>
+                              {!isPro && !isFreeGuide(p.id) && <span className="guide-pro">Pro</span>}
                             </button>
                           ))}
                         </div>

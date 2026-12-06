@@ -19,8 +19,9 @@ Parts 1 to 3 happen on your computer, parts 4 to 6 online, and part 7 before you
   - The **flash** button (top right), with the room dark. Phones with a camera light use it; laptops light up the screen.
   - The **ring light** button. Under **More options**, try Cool / Daylight / Warm and the brightness slider.
   - The **grid** and **switch camera** buttons, and the filters along the bottom.
-  - The **pose guide** (dotted person, marked Pro): pick a pose and an outline appears to line up with.
-    Without Pro you get **2 free tries**, counted per internet connection. The third one asks for Pro.
+  - The **pose guide** (dotted person): pick a pose and an outline appears to line up with.
+    The 6 **Booth classics** are always free. The other poses are Pro (marked with a yellow tag): without Pro you get
+    **2 free tries** of those, counted per internet connection, and the third one asks for Pro.
 - [ ] **1.8** Once every square is full, click **Retake all**, confirm, and check the camera opens again with empty squares.
 - [ ] **1.9** Also try **Choose from my photos** with photos you already have.
 - [ ] **1.10** Leave the booth (e.g. open **Poses**), come back, and check your photos are still there.

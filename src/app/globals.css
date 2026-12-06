@@ -3241,17 +3241,20 @@ dialog.capture .shutter:active {
   gap: 0.4rem;
 }
 
-body:has(.booth-shell) .site-header .page {
+html:not([data-route]) body:has(.booth-shell) .site-header .page,
+html[data-route="full"] .site-header .page {
   width: auto;
   flex: 1;
   padding-inline: 1.25rem;
 }
 @media (max-width: 760px) {
-  body:has(.booth-shell) .site-header .page {
+  html:not([data-route]) body:has(.booth-shell) .site-header .page,
+  html[data-route="full"] .site-header .page {
     padding-inline: 0.8rem;
   }
 }
-body:has(main .page.prose) .site-header .page {
+html:not([data-route]) body:has(main .page.prose) .site-header .page,
+html[data-route="prose"] .site-header .page {
   width: min(44rem, 100% - 2.5rem);
 }
 
@@ -3478,6 +3481,12 @@ dialog.sheet::backdrop {
   background: color-mix(in srgb, var(--bg) 62%, transparent);
   -webkit-backdrop-filter: blur(24px) saturate(1.7);
   backdrop-filter: blur(24px) saturate(1.7);
+  box-shadow: 0 1px 0 var(--glass-edge);
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+html[data-scrolled] .site-header::before {
+  opacity: 1;
 }
 @media (max-width: 760px) {
   .mobile-nav {
@@ -3680,4 +3689,40 @@ dialog.sheet::backdrop {
 }
 .grid-2 > .card > .try-link {
   margin-top: 0.9rem;
+}
+
+.guide-option {
+  position: relative;
+}
+.guide-pro {
+  position: absolute;
+  top: 0.55rem;
+  right: 0.55rem;
+  font-size: 0.55rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  padding: 0.05rem 0.35rem;
+  border-radius: 999px;
+  background: #ffd84d;
+  color: #1c1c1c;
+}
+.pose-tag {
+  font-style: normal;
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  padding: 0.08rem 0.4rem;
+  border-radius: 999px;
+  margin-left: 0.35rem;
+  vertical-align: 0.15em;
+}
+.pose-tag.free {
+  background: color-mix(in srgb, var(--switch-on) 18%, transparent);
+  color: color-mix(in srgb, var(--switch-on) 70%, var(--ink));
+}
+.pose-tag.pro {
+  background: var(--ink);
+  color: var(--bg);
 }

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PoseRoulette } from "@/components/PoseRoulette";
-import { POSE_GROUPS, POSE_SEQUENCES, posesInGroup } from "@/lib/poses";
+import { isFreeGuide, POSE_GROUPS, POSE_SEQUENCES, posesInGroup } from "@/lib/poses";
 
 export const metadata: Metadata = {
   title: "How to pose",
@@ -17,7 +17,8 @@ export default function PosesPage() {
         <p className="muted">
           A few ideas for when you&apos;re not sure what to do in front of the camera. Pick one for each photo, or try
           one of the four-photo sequences at the bottom. Press <strong>Try it</strong> and the booth&apos;s camera opens
-          with an outline of that pose to line up with (a Pro feature, with two free tries).
+          with an outline of that pose to line up with. The booth classics are free; the others are Pro, and everyone
+          gets two free tries.
         </p>
       </header>
 
@@ -46,8 +47,11 @@ export default function PosesPage() {
                 <h3>{p.title}</h3>
                 <p>{p.how}</p>
                 {p.tip && <p className="tip">{p.tip}</p>}
-                <Link href={`/booth#try=${p.id}`} className="try-link" aria-label={`Try ${p.title} in the booth`}>
+                <Link href={`/booth#try=${p.id}`} className="try-link" aria-label={`Try ${p.title} in the booth${isFreeGuide(p.id) ? ", free" : ", Pro"}`}>
                   Try it <span aria-hidden="true">→</span>
+                  <em className={`pose-tag ${isFreeGuide(p.id) ? "free" : "pro"}`} aria-hidden="true">
+                    {isFreeGuide(p.id) ? "Free" : "Pro"}
+                  </em>
                 </Link>
               </article>
             ))}
