@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
 import { FILTERS, filterCss, type FilterId } from "@/lib/filters";
 import { captureVideoFrame, type PreparedPhoto } from "@/lib/image";
 import { getPoseGuide } from "@/lib/poseGuides";
@@ -17,6 +17,12 @@ interface Props {
   onFilter?: (id: FilterId) => void;
   isPro: boolean;
   onNeedPro: (reason: string) => void;
+  start?: CameraStart | null;
+}
+
+export interface CameraStart {
+  poseId: string | null;
+  storyId: string | null;
 }
 
 type Facing = "user" | "environment";
@@ -40,7 +46,7 @@ function cameraErrorMessage(err: unknown): string {
   return "The camera couldn't start. You can upload photos instead.";
 }
 
-export function CameraDialog({ open, targets, onCapture, onClose, filter, onFilter, isPro, onNeedPro }: Props) {
+export function CameraDialog({ open, targets, onCapture, onClose, filter, onFilter, isPro, onNeedPro, start }: Props) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -143,12 +149,12 @@ export function CameraDialog({ open, targets, onCapture, onClose, filter, onFilt
     }
   }
 
-  async function chooseGuide(pose: Pose) {
+  async function chooseGuide(pose: Pose): Promise<boolean> {
     setGuideError(null);
     if (isPro || unlockedRef.current.has(pose.id)) {
       setGuidePose(pose);
       setPicker(false);
-      return;
+      return true;
     }
     setUnlocking(true);
     try {
@@ -157,13 +163,26 @@ export function CameraDialog({ open, targets, onCapture, onClose, filter, onFilt
       setTriesLeft(status.remaining);
       setGuidePose(pose);
       setPicker(false);
+      return true;
     } catch (err) {
       if (err instanceof ApiError && err.status === 402) setTriesLeft(0);
       setGuideError(err instanceof Error ? err.message : "That didn't work. Try again.");
+      return false;
     } finally {
       setUnlocking(false);
     }
   }
+
+  const applyStart = useEffectEvent((s: CameraStart) => {
+    if (s.storyId && POSE_SEQUENCES.some((seq) => seq.id === s.storyId)) setPrompts(s.storyId);
+    const pose = POSES.find((p) => p.id === s.poseId);
+    if (pose) void chooseGuide(pose).then((ok) => !ok && setPicker(true));
+  });
+  useEffect(() => {
+    // Runs once per "Try it" link, which arrives from the URL after mount.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (open && start) applyStart(start);
+  }, [open, start]);
 
   function poseList(n: number): string[] {
     if (guidePose) return Array.from({ length: n }, () => guidePose.title);

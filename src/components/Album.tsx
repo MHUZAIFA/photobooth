@@ -40,7 +40,7 @@ export function Album() {
   if (items.length === 0)
     return (
       <div className="empty card">
-        <p>Nothing here yet. On the Finish step, choose “Save to my album”.</p>
+        <p>Nothing here yet. On the Print step, choose “Save to my album”.</p>
         <Link className="btn btn-primary" href="/booth">
           Make a strip
         </Link>

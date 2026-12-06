@@ -15,7 +15,7 @@ import { TextPanel } from "./TextPanel";
 import { ProDialog } from "../ProDialog";
 import { usePro, useToast } from "../Providers";
 import { ApiError, saveBooth, sessionApi } from "./api";
-import { CameraDialog } from "./CameraDialog";
+import { CameraDialog, type CameraStart } from "./CameraDialog";
 import { renderStripCanvas } from "./exportStrip";
 import { FinishPanel } from "./FinishPanel";
 import { FramePanel } from "./FramePanel";
@@ -99,6 +99,22 @@ export function BoothApp({ remote }: { remote?: RemoteBooth }) {
       cancelled = true;
     };
   }, [proReason]);
+
+  /* ---------- "Try it" links from the Poses page: /booth#try=<pose> or /booth#story=<sequence> ---------- */
+  const [cameraStart, setCameraStart] = useState<CameraStart | null>(null);
+  useEffect(() => {
+    if (remote) return;
+    const params = new URLSearchParams(window.location.hash.slice(1));
+    const poseId = params.get("try");
+    const storyId = params.get("story");
+    if (!poseId && !storyId) return;
+    window.history.replaceState(null, "", window.location.pathname + window.location.search);
+    // The link lives in the URL, which only the browser can read.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setCameraStart({ poseId, storyId });
+    setTab("photos");
+    setCameraOpen(true);
+  }, [remote]);
 
   /* ---------- Free object URLs that are no longer shown ---------- */
   const liveUrls = useRef(new Set<string>());
@@ -580,7 +596,11 @@ export function BoothApp({ remote }: { remote?: RemoteBooth }) {
         open={cameraOpen}
         targets={cameraTargets}
         onCapture={(i, p) => placePhoto(i, p)}
-        onClose={() => setCameraOpen(false)}
+        onClose={() => {
+          setCameraOpen(false);
+          setCameraStart(null);
+        }}
+        start={cameraStart}
         filter={state.settings.filter}
         onFilter={remote?.role === "b" ? undefined : (filter) => changeSettings({ filter })}
         isPro={pro}

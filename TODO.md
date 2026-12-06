@@ -11,34 +11,61 @@ Parts 1 to 3 happen on your computer, parts 4 to 6 online, and part 7 before you
 - [ ] **1.2** Run `npm install` to install everything.
 - [ ] **1.3** Run `npm run dev` to start the app.
 - [ ] **1.4** Open <http://localhost:3000> in your browser.
-- [ ] **1.5** Click **Step into the booth**.
-- [ ] **1.6** Pick a layout, take photos or choose existing ones, and pick a frame.
-- [ ] **1.6b** Open the **Text** step and try it out:
+- [ ] **1.5** Click **Start a strip**. The booth walks you through 5 steps: **Layout → Photos → Frame → Text → Print**.
+  - The page shouldn't scroll, and there's no footer on the booth.
+- [ ] **1.6** **Layout:** pick a layout and keep **Together here** selected.
+- [ ] **1.7** **Photos:** click **Open camera** and try the camera screen:
+  - **Timer** (Off / 3s / 5s / 10s) and **One** or **All 4** for hands-free shooting.
+  - The **flash** button (top right), with the room dark. Phones with a camera light use it; laptops light up the screen.
+  - The **ring light** button. Under **More options**, try Cool / Daylight / Warm and the brightness slider.
+  - The **grid** and **switch camera** buttons, and the filters along the bottom.
+  - The **pose guide** (dotted person, marked Pro): pick a pose and an outline appears to line up with.
+    Without Pro you get **2 free tries**, counted per internet connection. The third one asks for Pro.
+- [ ] **1.8** Once every square is full, click **Retake all**, confirm, and check the camera opens again with empty squares.
+- [ ] **1.9** Also try **Choose from my photos** with photos you already have.
+- [ ] **1.10** Leave the booth (e.g. open **Poses**), come back, and check your photos are still there.
+- [ ] **1.11** **Frame:** pick a frame and a photo look. Looks marked **Pro** (Digicam, Night flash, Disposable, Film 35, Soft glow, Chrome) need Pro to download.
+- [ ] **1.12** **Text:** try it out:
   - Write a caption and a second line.
   - Change the font, colour and size.
   - Pick a date style.
   - Add words to a photo, and try the bubble, tag and marker styles.
-- [ ] **1.7** Go to **Finish** and click **Download PNG**. Check the file opens.
-- [ ] **1.8** Click **Print** and look at the print preview. Don't print yet.
-- [ ] **1.9** Click the paint-palette icon at the top right and try all 4 colour themes.
-- [ ] **1.10** Open **Poses** and click **Deal again** a few times.
-- [ ] **1.11** Try the QR codes:
-  - On the Finish step, tick **scan-for-digital-copy QR** and download. The QR appears on the strip.
+- [ ] **1.13** **Print:** click **Download PNG** and check the file opens. Then click **Print** and look at the preview. Don't print yet.
+- [ ] **1.14** Pick something Pro (e.g. the **Midnight** frame) and go back to **Print**. You should see **Pro things in this strip**:
+  - **Change in …** takes you back to that step.
+  - **Use [free option]** swaps it straight away.
+  - **Switch everything to free** appears when 2 or more things can be swapped.
+- [ ] **1.15** Try the QR codes:
+  - On the Print step, tick **scan-for-digital-copy QR** and download. The QR appears on the strip.
   - Click **Send to my phone** and scan the QR it shows.
+- [ ] **1.16** Click the paint-palette icon at the top right and try all 4 colour themes. Panels should look frosted (glass) in every theme except **High contrast**.
+- [ ] **1.17** Open **Poses** and click **Pick four more** a few times.
+  - Click **Try it** under a pose. The booth's camera should open with that pose's outline (uses a free try without Pro).
+  - Click **Try this story** under a four-frame story. In the camera's **More options**, **Pose ideas** should show that story.
+- [ ] **1.18** Open **Gallery** and scroll to **Couples, friends and families**. Click a photo; it should open its page on Wikimedia Commons.
+- [ ] **1.19** Click **Rate us** (bottom right) and check the panel opens.
+
+### Testing Pro on your computer
+
+You don't need to pay to try Pro features while developing.
+
+- [ ] **1.20** Use the **DEV · Pro** switch at the top right of the header to turn Pro on or off. It only appears in development.
+- [ ] **1.21** Or set `DEV_PRO=true` (Pro on) or `DEV_PRO=false` (Pro off) in a `.env.local` file. The header switch overrides it.
+  - Neither one works on the live site. There, Pro only comes from a real payment.
 
 > On your computer the app keeps everything in memory. Shared booths and gallery strips disappear when you stop
 > the app. That's normal.
 
 ## Part 2: Test "Apart" mode on your computer (5 minutes)
 
-- [ ] **2.1** In the booth, click **Apart, side by side**.
-- [ ] **2.2** Choose the **Side by side** layout and add one photo to a left square.
+- [ ] **2.1** In the booth's **Layout** step, click **In different places**.
+- [ ] **2.2** Choose the **Side by side** layout, go to **Photos**, and add one photo to a left square.
 - [ ] **2.3** Click **Create the shared booth**.
-- [ ] **2.4** Click **Copy** to copy the invite link.
-- [ ] **2.5** Open a **private / incognito window** and paste the link there. This window plays your friend.
-- [ ] **2.6** In the private window, add a photo to a right square.
+- [ ] **2.4** You land on the **Invite** step. Click **Copy** to copy the invite link.
+- [ ] **2.5** Open a **private / incognito window** and paste the link there. This window plays your friend. It should open on the invitation.
+- [ ] **2.6** In the private window, go to **Photos** and add a photo to a right square.
 - [ ] **2.7** Wait about 5 seconds. The photo should appear in your normal window too.
-- [ ] **2.8** In your normal window, open **Privacy & deleting**, then **Delete this booth now**. Both windows should say the booth has closed.
+- [ ] **2.8** In your normal window, go to the **Invite** step, open **Privacy & deleting**, then **Delete this booth now**. Both windows should say the booth has closed.
 
 ## Part 3: Make your secret passwords (5 minutes)
 
@@ -93,7 +120,7 @@ openssl rand -base64 48
   - `CLERK_SECRET_KEY` (starts with `sk_`)
 - [ ] **4b.3** Redeploy.
   - A **Sign in** button now appears at the top of the site.
-  - Signed-in people get **Save to my album** on the Finish step.
+  - Signed-in people get **Save to my album** on the Print step.
 - [ ] **4b.4** Test it:
   - Sign in, make a strip, and choose **Save to my album**.
   - Open **My album** and check it's there.
@@ -195,7 +222,7 @@ for the error message.
 ## Part 7: Before you launch
 
 - [ ] **7.1** **Test the gallery and moderation:**
-  - Make a strip, go to **Finish**, tick both boxes and click **Offer to the gallery**.
+  - Make a strip, go to **Print**, tick both boxes and click **Offer to the gallery**.
   - Go to `/admin`, log in with your `ADMIN_PASSWORD`, and **Approve** it. It should appear on **/gallery**.
   - Go to **My gallery strips** and click **Take it down**. It should disappear.
 - [ ] **7.2** **Print a real strip** on 4×6 photo paper.
@@ -203,6 +230,12 @@ for the error message.
   - Check that the size is right.
 - [ ] **7.3** **Decide your refund policy** and write it on the Terms page (`src/app/terms/page.tsx`).
 - [ ] **7.4** **Have the Privacy and Terms pages checked** by someone who knows the law where you live, especially if you have users in the EU or UK.
+  - Point out the pose-guide free tries: they're counted using a scrambled (hashed) version of the visitor's internet address, kept for up to a year. The privacy page already says this; ask whether that's enough where you are.
+- [ ] **7.4b** **Check the new app icon** after deploying:
+  - The browser tab shows the two leaning photo strips.
+  - On your phone, remove the old home-screen app and add it again to get the new icon.
+- [ ] **7.4c** **Check the Gallery photos:** each one under **Couples, friends and families** shows its photographer and licence. If you swap or add any, follow the steps at the bottom of `PHOTOS.md`.
+- [ ] **7.4d** In Vercel, make sure `DEV_PRO` is **not** set for Production. It's ignored there anyway, but leave it out to keep things clear.
 - [ ] **7.5** **(Optional) Add your own domain:** in Vercel, open **Settings → Domains**. Then update `NEXT_PUBLIC_APP_URL` and the Stripe webhook URL to the new address.
 - [ ] **7.6** **In Stripe settings:**
   - Add your logo under **Branding**.
@@ -251,6 +284,13 @@ Other wording:
   - **Only do this if you'll really raise the price to that amount later.** Otherwise it's misleading.
 - [ ] **Credit line:** free strips print a small "made with Side by Side · your-site" line, which also advertises you. It takes its address from `NEXT_PUBLIC_APP_URL`, so set that to your real domain.
 - [ ] **Shared booths:** if either person has Pro, both get Pro features in that booth. Mention this when you post about the app.
+- [ ] **Pose guide:** everyone gets 2 free tries, then it's Pro. Show it off in a short screen recording; it sells Pro better than a description.
+- [ ] **Pro looks:** Digicam, Night flash, Disposable and Film 35 are popular right now. Use them in your example strips.
+
+## Ideas for later
+
+- [ ] **Live pose matching:** today the pose guide shows an outline but doesn't check whether you match it. A pose-detection model running in the browser could show a "matched" tick. Ask if you want this built.
+- [ ] **More friend photos in the Gallery:** few freely licensed booth strips of friend groups exist online. Your own strips (with your friends' OK) would be the best fit.
 
 ## Things to check now and then
 

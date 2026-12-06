@@ -16,7 +16,8 @@ export default function PosesPage() {
         <h1>Pose ideas</h1>
         <p className="muted">
           A few ideas for when you&apos;re not sure what to do in front of the camera. Pick one for each photo, or try
-          one of the four-photo sequences at the bottom.
+          one of the four-photo sequences at the bottom. Press <strong>Try it</strong> and the booth&apos;s camera opens
+          with an outline of that pose to line up with (a Pro feature, with two free tries).
         </p>
       </header>
 
@@ -45,6 +46,9 @@ export default function PosesPage() {
                 <h3>{p.title}</h3>
                 <p>{p.how}</p>
                 {p.tip && <p className="tip">{p.tip}</p>}
+                <Link href={`/booth#try=${p.id}`} className="try-link" aria-label={`Try ${p.title} in the booth`}>
+                  Try it <span aria-hidden="true">→</span>
+                </Link>
               </article>
             ))}
           </div>
@@ -76,6 +80,9 @@ export default function PosesPage() {
                   </li>
                 ))}
               </ol>
+              <Link href={`/booth#story=${s.id}`} className="try-link" aria-label={`Try the ${s.title} story in the booth`}>
+                Try this story <span aria-hidden="true">→</span>
+              </Link>
             </article>
           ))}
         </div>

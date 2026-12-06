@@ -146,7 +146,7 @@ export const site = {
         { q: "Can I use photos I already have?", a: "Yes. Tap a square and choose “Choose from my photos”. If you pick several, they fill the squares in order." },
         { q: "Is Pro a subscription?", a: "No. You pay once and keep it. A restore code unlocks it on your other devices." },
         { q: "Can I install it like an app?", a: "Yes. On iPhone, tap Share, then “Add to Home Screen”. On Android or desktop Chrome, use the install option in the browser menu." },
-        { q: "How do I print it?", a: "On the Finish step, press Print. You can print two strips on 4×6 photo paper and cut them apart, or print on Letter or A4. Set the printer scale to 100%." },
+        { q: "How do I print it?", a: "On the Print step, press Print. You can print two strips on 4×6 photo paper and cut them apart, or print on Letter or A4. Set the printer scale to 100%." },
         { q: "What happens to photos when we're in different places?", a: "They're stored privately, only reachable with your link, and deleted after 24 hours. Whoever started the booth can delete them sooner." },
       ],
     },

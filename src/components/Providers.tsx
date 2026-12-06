@@ -64,13 +64,22 @@ export function Providers({ children }: { children: React.ReactNode }) {
     setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), tone === "error" ? 6000 : 3500);
   }, []);
 
+  const toastRegion = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const region = toastRegion.current;
+    if (!region || typeof region.showPopover !== "function") return;
+    // Re-opening puts the toasts back on top of any dialog opened since; dialogs sit in the browser's top layer.
+    if (region.matches(":popover-open")) region.hidePopover();
+    region.showPopover();
+  }, [toasts]);
+
   const proValue = useMemo(() => ({ ...status, loaded, refresh }), [status, loaded, refresh]);
 
   return (
     <ProContext.Provider value={proValue}>
       <ToastContext.Provider value={toast}>
         {children}
-        <div className="toast-region" role="status" aria-live="polite">
+        <div ref={toastRegion} className="toast-region" role="status" aria-live="polite" popover="manual">
           {toasts.map((t) => (
             <div key={t.id} className={`toast ${t.tone === "error" ? "error" : ""}`}>
               {t.text}

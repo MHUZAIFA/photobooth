@@ -41,7 +41,7 @@ export function GalleryWall() {
     return (
       <div className="empty card">
         <h2>The wall is still empty</h2>
-        <p>Be the first: make a strip, and on the Finish step choose &ldquo;Offer to the gallery&rdquo;.</p>
+        <p>Be the first: make a strip, and on the Print step choose &ldquo;Offer to the gallery&rdquo;.</p>
         <Link className="btn btn-primary" href="/booth">
           Make a strip
         </Link>

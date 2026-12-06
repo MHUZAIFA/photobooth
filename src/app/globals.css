@@ -20,6 +20,8 @@
   --danger: #b3261e;
   --focus: #2a5bd7;
   --shadow: 0 1px 2px rgb(0 0 0 / 0.04), 0 8px 24px -12px rgb(0 0 0 / 0.12);
+  --switch-on: #34c759;
+  --switch-off: rgb(120 120 128 / 0.2);
   color-scheme: light;
 }
 [data-theme="dark"] {
@@ -37,6 +39,8 @@
   --danger: #ff8a80;
   --focus: #8ab0ff;
   --shadow: 0 8px 24px -12px rgb(0 0 0 / 0.6);
+  --switch-on: #30d158;
+  --switch-off: rgb(120 120 128 / 0.36);
   color-scheme: dark;
 }
 [data-theme="mist"] {
@@ -54,6 +58,8 @@
   --danger: #b3261e;
   --focus: #2a5bd7;
   --shadow: 0 1px 2px rgb(23 34 45 / 0.05), 0 8px 24px -12px rgb(23 34 45 / 0.15);
+  --switch-on: #34c759;
+  --switch-off: rgb(23 34 45 / 0.18);
   color-scheme: light;
 }
 [data-theme="contrast"] {
@@ -71,10 +77,22 @@
   --danger: #a00000;
   --focus: #0033cc;
   --shadow: none;
+  --switch-on: #000000;
+  --switch-off: #8a8a8a;
   color-scheme: light;
 }
 
 :root {
+  --z-backdrop: -1;
+  --z-raised: 1;
+  --z-badge: 2;
+  --z-overlay: 5;
+  --z-header: 20;
+  --z-tabbar: 30;
+  --z-dropdown: 40;
+  --z-floating: 50;
+  --z-toast: 60;
+  --z-skip: 100;
   --header-h: 60px;
   --radius: 12px;
   --radius-sm: 8px;
@@ -183,7 +201,7 @@ svg {
   color: var(--bg);
   padding: 0.6rem 1rem;
   border-radius: var(--radius-sm);
-  z-index: 100;
+  z-index: var(--z-skip);
 }
 .skip-link:focus {
   top: 1rem;
@@ -455,7 +473,7 @@ input[type="radio"] {
 .site-header {
   position: sticky;
   top: 0;
-  z-index: 20;
+  z-index: var(--z-header);
   height: var(--header-h);
   display: flex;
   align-items: center;
@@ -525,7 +543,7 @@ input[type="radio"] {
     bottom: 0;
     left: 0;
     right: 0;
-    z-index: 30;
+    z-index: var(--z-tabbar);
     justify-content: space-around;
     padding: 0.35rem 0.5rem calc(0.35rem + env(safe-area-inset-bottom));
     background: var(--bg);
@@ -579,7 +597,7 @@ input[type="radio"] {
   border: 1px solid var(--line);
   border-radius: var(--radius);
   box-shadow: var(--shadow);
-  z-index: 40;
+  z-index: var(--z-dropdown);
 }
 .theme-panel fieldset {
   border: 0;
@@ -1210,7 +1228,7 @@ table.compare,
   position: absolute;
   top: 6px;
   /* Sit above the layout/frame preview, which is drawn later in the card. */
-  z-index: 2;
+  z-index: var(--z-badge);
   box-shadow: 0 1px 3px rgb(0 0 0 / 0.18);
 }
 .option .badge-pro {
@@ -1493,7 +1511,7 @@ table.compare,
   position: fixed;
   right: 1rem;
   bottom: calc(1rem + env(safe-area-inset-bottom));
-  z-index: 55;
+  z-index: var(--z-floating);
   display: flex;
   justify-content: flex-end;
 }
@@ -1881,7 +1899,7 @@ dialog.camera select {
   left: 50%;
   bottom: calc(1.25rem + env(safe-area-inset-bottom));
   transform: translateX(-50%);
-  z-index: 60;
+  z-index: var(--z-toast);
   display: grid;
   gap: 0.5rem;
   width: min(420px, 100% - 2rem);
@@ -1968,7 +1986,7 @@ dialog.camera select {
   background: #1c1c1c;
   box-shadow: 0 3px 8px rgb(0 0 0 / 0.22);
   position: relative;
-  z-index: 2;
+  z-index: var(--z-badge);
 }
 .printer-window {
   overflow: hidden;
@@ -2344,10 +2362,12 @@ input[type="range"]:active::-webkit-slider-thumb {
   width: 42px;
   height: 24px;
   border-radius: 999px;
-  background: var(--surface-2);
+  background: var(--switch-off);
   position: relative;
   cursor: pointer;
-  transition: background-color 0.2s ease;
+  transition:
+    background-color 0.25s ease,
+    box-shadow 0.25s ease;
   margin: 0;
   flex: none;
 }
@@ -2360,14 +2380,24 @@ input[type="range"]:active::-webkit-slider-thumb {
   height: 18px;
   border-radius: 50%;
   background: #fff;
-  box-shadow: 0 1px 3px rgb(0 0 0 / 0.25);
-  transition: transform 0.2s ease;
+  box-shadow:
+    0 2px 5px rgb(0 0 0 / 0.18),
+    0 0 0 0.5px rgb(0 0 0 / 0.06);
+  transition: transform 0.3s cubic-bezier(0.3, 1.3, 0.5, 1);
 }
 .switch input:checked {
-  background: var(--ink);
+  background: var(--switch-on);
 }
 .switch input:checked::after {
   transform: translateX(18px);
+}
+.switch input:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.switch input:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 /* ---------- Booth: one screen, step by step ---------- */
@@ -2823,13 +2853,10 @@ dialog.capture .shutter:active {
   color: #111;
 }
 .capture-options .switch input {
-  background: rgb(255 255 255 / 0.2);
+  background: rgb(120 120 128 / 0.36);
 }
 .capture-options .switch input:checked {
-  background: #f2f2f2;
-}
-.capture-options .switch input:checked::after {
-  background: #111;
+  background: #30d158;
 }
 .capture-options input[type="range"]::-webkit-slider-runnable-track {
   background: rgb(255 255 255 / 0.2);
@@ -2882,7 +2909,7 @@ dialog.capture .shutter:active {
 }
 .stepper button {
   position: relative;
-  z-index: 1;
+  z-index: var(--z-raised);
 }
 
 .chip-pro,
@@ -3027,7 +3054,7 @@ dialog.capture .shutter:active {
 .guide-picker {
   position: absolute;
   inset: 0.6rem;
-  z-index: 5;
+  z-index: var(--z-overlay);
   display: flex;
   flex-direction: column;
   gap: 0.6rem;
@@ -3387,7 +3414,7 @@ body::before {
   content: "";
   position: fixed;
   inset: -10vmax;
-  z-index: -1;
+  z-index: var(--z-backdrop);
   pointer-events: none;
   background:
     radial-gradient(38vmax 30vmax at 12% 8%, var(--haze-1), transparent 70%),
@@ -3439,6 +3466,15 @@ dialog.sheet::backdrop {
 }
 
 .site-header {
+  background: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.site-header::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
   background: color-mix(in srgb, var(--bg) 62%, transparent);
   -webkit-backdrop-filter: blur(24px) saturate(1.7);
   backdrop-filter: blur(24px) saturate(1.7);
@@ -3524,7 +3560,7 @@ dialog.sheet::backdrop {
   .pro-items,
   .retake-bar,
   .compare-wrap,
-  .site-header,
+  .site-header::before,
   .mobile-nav {
     background: var(--bg);
     -webkit-backdrop-filter: none;
@@ -3565,4 +3601,83 @@ dialog.sheet::backdrop {
   background: var(--glass-strong);
   -webkit-backdrop-filter: blur(16px) saturate(1.6);
   backdrop-filter: blur(16px) saturate(1.6);
+}
+
+/* ---------- Stacking inside the camera view ---------- */
+
+.capture-view {
+  isolation: isolate;
+}
+.capture-grid {
+  z-index: 1;
+}
+.pose-guide:not(.thumb) {
+  z-index: 2;
+}
+.capture-loading,
+.guide-chip,
+.pose-prompt {
+  z-index: 3;
+}
+.countdown {
+  z-index: 4;
+}
+.guide-picker {
+  z-index: 5;
+}
+.flash {
+  z-index: 6;
+}
+
+.toast-region[popover] {
+  inset: auto;
+  left: 50%;
+  bottom: calc(1.25rem + env(safe-area-inset-bottom));
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  overflow: visible;
+  height: auto;
+  color: inherit;
+}
+@media (max-width: 760px) {
+  .toast-region[popover] {
+    bottom: calc(78px + env(safe-area-inset-bottom));
+  }
+}
+
+.try-link {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-top: 0.35rem;
+  padding: 0.32rem 0.8rem;
+  border-radius: 999px;
+  font-size: 0.86rem;
+  font-weight: 500;
+  color: var(--ink);
+  text-decoration: none;
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(16px) saturate(1.6);
+  backdrop-filter: blur(16px) saturate(1.6);
+  box-shadow:
+    inset 0 0 0 1px var(--glass-edge),
+    inset 0 1px 0 var(--glass-hi);
+  transition:
+    background-color 0.2s ease,
+    transform 0.2s ease;
+}
+.try-link:hover {
+  background: var(--glass-strong);
+}
+.try-link:hover span {
+  transform: translateX(2px);
+}
+.try-link span {
+  transition: transform 0.2s ease;
+}
+.grid-2 > .card > .try-link {
+  margin-top: 0.9rem;
 }
