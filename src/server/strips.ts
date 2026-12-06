@@ -19,6 +19,8 @@ import type { Deps } from "./sessions";
 export const GUEST_STRIP_TTL_SECONDS = 24 * 60 * 60;
 const key = (id: string) => `sbs:strip:${id}`;
 const albumKey = (userId: string) => `sbs:album:${userId}`;
+/** Which album strip was made from which photos, so re-saving an edit replaces it. */
+const sourcesKey = (userId: string) => `sbs:album-src:${userId}`;
 
 export interface StripRecord {
   id: string;
@@ -41,8 +43,23 @@ export interface StripPublic {
 export const ALBUM_FULL_MESSAGE = `Your album holds ${FREE_ALBUM_STRIPS} strips. Delete one, or get Pro to keep as many as you like.`;
 
 /** Whether this account may add another strip to its album. */
-export async function albumHasRoom(deps: Deps, userId: string, isPro: boolean): Promise<boolean> {
-  return isPro || (await deps.kv.zcard(albumKey(userId))) < FREE_ALBUM_STRIPS;
+export async function albumHasRoom(deps: Deps, userId: string, isPro: boolean, freeing = 0): Promise<boolean> {
+  return isPro || (await deps.kv.zcard(albumKey(userId))) - freeing < FREE_ALBUM_STRIPS;
+}
+
+const mayDelete = (r: StripRecord, who: { userId: string | null; deleteKey: string | null }) =>
+  (r.owner !== null && r.owner === who.userId) || tokenMatchesHash(who.deleteKey, r.deleteHash);
+
+async function forget(deps: Deps, r: StripRecord) {
+  await deps.blob.del([r.pathname]);
+  await deps.kv.del(key(r.id));
+  if (r.owner) await deps.kv.zrem(albumKey(r.owner), r.id);
+}
+
+/** A strip whose image is gone can never be shown again, so it shouldn't take up an album slot. */
+export async function forgetLostStrip(deps: Deps, r: StripRecord) {
+  await deps.kv.del(key(r.id));
+  if (r.owner) await deps.kv.zrem(albumKey(r.owner), r.id);
 }
 
 export function toPublic(r: StripRecord): StripPublic {
@@ -52,13 +69,26 @@ export function toPublic(r: StripRecord): StripPublic {
 export async function createStrip(
   deps: Deps,
   bytes: Uint8Array,
-  opts: { owner: string | null; caption: string; isPro?: boolean },
+  opts: {
+    owner: string | null;
+    caption: string;
+    isPro?: boolean;
+    /** The earlier upload of this same strip (before an edit). It's replaced, so one strip is one album entry. */
+    replaces?: { id: string; deleteKey: string | null };
+    /** A fingerprint of the strip's photos. A signed-in person's earlier strip from the same photos is replaced. */
+    source?: string;
+  },
 ): Promise<{ record: StripRecord; deleteKey: string | null; albumFull: boolean }> {
   if (bytes.byteLength > MAX_UPLOAD_BYTES) throw new HttpError(413, "That strip is too large.");
   if (!looksLikeJpeg(bytes)) throw new HttpError(415, "The strip must be sent as JPEG.");
   const now = (deps.now ?? Date.now)();
   const id = randomId(16);
-  const albumFull = opts.owner !== null && !(await albumHasRoom(deps, opts.owner, opts.isPro ?? false));
+  const sourceId = opts.owner && opts.source ? await deps.kv.hget(sourcesKey(opts.owner), opts.source) : null;
+  const previousId = opts.replaces?.id ?? sourceId;
+  const previous = previousId ? await getStrip(deps, previousId) : null;
+  const old = previous && mayDelete(previous, { userId: opts.owner, deleteKey: opts.replaces?.deleteKey ?? null }) ? previous : null;
+  const freeing = old && old.owner !== null && old.owner === opts.owner ? 1 : 0;
+  const albumFull = opts.owner !== null && !(await albumHasRoom(deps, opts.owner, opts.isPro ?? false, freeing));
   const owner = albumFull ? null : opts.owner;
   const guest = owner === null;
   // Album files are grouped by a hash of the user id, so storage paths never reveal who someone is.
@@ -77,6 +107,8 @@ export async function createStrip(
   };
   await deps.kv.set(key(id), JSON.stringify(record), guest ? { ttlSeconds: GUEST_STRIP_TTL_SECONDS } : undefined);
   if (owner) await deps.kv.zadd(albumKey(owner), now, id);
+  if (owner && opts.source) await deps.kv.hset(sourcesKey(owner), { [opts.source]: id });
+  if (old && old.id !== id) await forget(deps, old);
   return { record, deleteKey, albumFull };
 }
 
@@ -92,11 +124,8 @@ export async function getStrip(deps: Deps, id: string): Promise<StripRecord | nu
 export async function deleteStrip(deps: Deps, id: string, who: { userId: string | null; deleteKey: string | null }) {
   const r = await getStrip(deps, id);
   if (!r) return;
-  const allowed = (r.owner !== null && r.owner === who.userId) || tokenMatchesHash(who.deleteKey, r.deleteHash);
-  if (!allowed) throw new HttpError(404, "Not found.");
-  await deps.blob.del([r.pathname]);
-  await deps.kv.del(key(id));
-  if (r.owner) await deps.kv.zrem(albumKey(r.owner), id);
+  if (!mayDelete(r, who)) throw new HttpError(404, "Not found.");
+  await forget(deps, r);
 }
 
 export async function listAlbum(deps: Deps, userId: string, offset = 0, limit = 60): Promise<StripPublic[]> {

@@ -103,7 +103,7 @@ export function FinishPanel({ state, locked, pro, onNeedPro, onGetPro, proItems,
   const ensureHosted = useCallback(async (): Promise<HostedStrip> => {
     const sig = stripSignature(state, watermark);
     if (hosted?.sig === sig) return hosted.strip;
-    const strip = await hostStrip(state, watermark);
+    const strip = await hostStrip(state, watermark, hosted?.strip);
     setHosted({ sig, strip });
     return strip;
   }, [state, watermark, hosted]);

@@ -40,6 +40,7 @@ export function Album() {
       </div>
     );
   if (items === null) return <p className="status">Opening your album…</p>;
+  const kept = items.filter((it) => !missing.has(it.id)).length;
   if (items.length === 0)
     return (
       <div className="album-empty">
@@ -62,14 +63,14 @@ export function Album() {
     <>
       {pro ? (
         <p className="album-count status">
-          {items.length} {items.length === 1 ? "strip" : "strips"}
+          {kept} {kept === 1 ? "strip" : "strips"}
         </p>
       ) : (
-        <div className={`album-limit${items.length >= FREE_ALBUM_STRIPS ? " is-full" : ""}`}>
+        <div className={`album-limit${kept >= FREE_ALBUM_STRIPS ? " is-full" : ""}`}>
           <p>
-            {items.length >= FREE_ALBUM_STRIPS
+            {kept >= FREE_ALBUM_STRIPS
               ? `Your album is full: ${FREE_ALBUM_STRIPS} of ${FREE_ALBUM_STRIPS} strips. New strips are kept for 24 hours.`
-              : `${items.length} of ${FREE_ALBUM_STRIPS} strips in your free album.`}
+              : `${kept} of ${FREE_ALBUM_STRIPS} strips in your free album.`}
           </p>
           <Link className="btn btn-small" href="/pro">
             Keep every strip with Pro
@@ -90,7 +91,7 @@ export function Album() {
                 ) : missing.has(it.id) ? (
                   <div className="album-missing">
                     <Icon name="image" size={24} />
-                    <span>Image no longer available</span>
+                    <span>This strip&apos;s image was lost, so it&apos;s been removed from your album.</span>
                   </div>
                 ) : (
                   <Link className="album-open" href={`/c/${it.id}`} aria-label={`Open ${name} from ${when}`}>

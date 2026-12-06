@@ -68,7 +68,15 @@ export const galleryApi = {
 };
 
 export const stripApi = {
-  host: (jpeg: Blob, caption: string) => request<HostedStripResponse>("/api/strips", jpegBody("POST", jpeg, captionHeader(caption))),
+  host: (jpeg: Blob, caption: string, opts: { replaces?: { id: string; deleteKey: string | null }; source?: string } = {}) =>
+    request<HostedStripResponse>(
+      "/api/strips",
+      jpegBody("POST", jpeg, {
+        ...captionHeader(caption),
+        ...(opts.replaces ? { "x-replaces": opts.replaces.id, ...deleteKeyHeader(opts.replaces.deleteKey) } : {}),
+        ...(opts.source ? { "x-source": opts.source } : {}),
+      }),
+    ),
   get: (id: string) => request<StripMeta & { mine: boolean }>(`/api/strips/${id}`),
   image: (id: string) => request<Blob>(`/api/strips/${id}/image`),
   claim: (id: string, deleteKey: string | null) => request<StripMeta>(`/api/strips/${id}/claim`, { method: "POST", headers: deleteKeyHeader(deleteKey) }),

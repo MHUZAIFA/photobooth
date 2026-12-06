@@ -4,7 +4,7 @@ import { feedbackEmail, recentFeedback, recordFeedback } from "./feedback";
 import { HttpError } from "./http";
 import { MemoryKV } from "./kv";
 import type { Deps } from "./sessions";
-import { claimStrip, createStrip, deleteStrip, getStrip, GUEST_STRIP_TTL_SECONDS, listAlbum } from "./strips";
+import { claimStrip, createStrip, deleteStrip, forgetLostStrip, getStrip, GUEST_STRIP_TTL_SECONDS, listAlbum } from "./strips";
 
 const jpeg = () => new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 7, 7]);
 let clock = 5_000_000;
@@ -88,6 +88,49 @@ describe("album limit", () => {
     const [first] = await listAlbum(deps, "user_1");
     await deleteStrip(deps, first.id, { userId: "user_1", deleteKey: null });
     expect((await createStrip(deps, jpeg(), { owner: "user_1", caption: "again" })).albumFull).toBe(false);
+  });
+
+  it("re-uploading the same strip after an edit replaces it, so it's still one album entry", async () => {
+    let last = await createStrip(deps, jpeg(), { owner: "user_1", caption: "v1" });
+    for (const caption of ["v2", "v3", "v4", "v5"]) {
+      last = await createStrip(deps, jpeg(), { owner: "user_1", caption, replaces: { id: last.record.id, deleteKey: null } });
+      expect(last.albumFull).toBe(false);
+    }
+    expect((await listAlbum(deps, "user_1")).map((s) => s.caption)).toEqual(["v5"]);
+    expect(deps.blob.files.size).toBe(1);
+  });
+
+  it("replacing works in a full album, and can't touch someone else's strip", async () => {
+    await fill("user_1", 2);
+    const third = await createStrip(deps, jpeg(), { owner: "user_1", caption: "3" });
+    const edited = await createStrip(deps, jpeg(), { owner: "user_1", caption: "3b", replaces: { id: third.record.id, deleteKey: null } });
+    expect(edited.albumFull).toBe(false);
+    expect(await listAlbum(deps, "user_1")).toHaveLength(3);
+    const theirs = await createStrip(deps, jpeg(), { owner: "user_2", caption: "mine" });
+    await createStrip(deps, jpeg(), { owner: "user_1", caption: "x", replaces: { id: theirs.record.id, deleteKey: null } });
+    expect(await getStrip(deps, theirs.record.id)).not.toBeNull();
+  });
+
+  it("the same photos saved again later (after a reload) replace the earlier strip; new photos add one", async () => {
+    const photosA = "a".repeat(64);
+    await createStrip(deps, jpeg(), { owner: "user_1", caption: "first", source: photosA });
+    await createStrip(deps, jpeg(), { owner: "user_1", caption: "new frame", source: photosA });
+    await createStrip(deps, jpeg(), { owner: "user_1", caption: "new caption", source: photosA });
+    expect((await listAlbum(deps, "user_1")).map((s) => s.caption)).toEqual(["new caption"]);
+    await createStrip(deps, jpeg(), { owner: "user_1", caption: "other photos", source: "b".repeat(64) });
+    expect(await listAlbum(deps, "user_1")).toHaveLength(2);
+    await createStrip(deps, jpeg(), { owner: "user_2", caption: "same photos, other person", source: photosA });
+    expect(await listAlbum(deps, "user_1")).toHaveLength(2);
+    expect(await listAlbum(deps, "user_2")).toHaveLength(1);
+  });
+
+  it("a strip whose image is lost stops counting once it's noticed", async () => {
+    await fill("user_1", 3);
+    const [lost] = await listAlbum(deps, "user_1");
+    const record = (await getStrip(deps, lost.id))!;
+    await forgetLostStrip(deps, record);
+    expect(await listAlbum(deps, "user_1")).toHaveLength(2);
+    expect((await createStrip(deps, jpeg(), { owner: "user_1", caption: "new" })).albumFull).toBe(false);
   });
 
   it("Pro albums have no limit", async () => {

@@ -30,6 +30,7 @@ const STATS = [
 const PERKS: { icon: Parameters<typeof Icon>[0]["name"]; title: string; body: string }[] = [
   { icon: "check", title: "No “made with” line", body: "Nothing printed along the bottom of your strips." },
   { icon: "image", title: "New frames every month", body: "They show up here with a (New) tag, at no extra cost." },
+  { icon: "bookmark", title: "Unlimited album", body: "Every strip you save stays in My album until you delete it." },
   { icon: "users", title: "Share it with your person", body: "Start a booth together and one other person gets Pro on their account too." },
   { icon: "phone", title: "On all your devices", body: "Sign in, or use your restore code below, on any phone or computer." },
 ];

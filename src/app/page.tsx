@@ -9,7 +9,7 @@ import { CURRENT_DROP, framesInDrop } from "@/lib/drops";
 import { FRAMES } from "@/lib/frames";
 import { LAYOUTS } from "@/lib/layouts";
 import { POSES } from "@/lib/poses";
-import { PRO_PRICE } from "@/lib/pricing";
+import { FREE_ALBUM_STRIPS, PRO_PRICE } from "@/lib/pricing";
 
 // All the words on this page live in src/content/site.ts; photos in src/content/photos.ts.
 const copy = site.home;
@@ -20,6 +20,7 @@ const values = {
   allFrames: FRAMES.length,
   poseCount: POSES.length,
   price: PRO_PRICE,
+  albumStrips: FREE_ALBUM_STRIPS,
 };
 const t = (s: string) => fill(s, values);
 

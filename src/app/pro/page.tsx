@@ -12,7 +12,7 @@ import { FILTERS } from "@/lib/filters";
 import { FRAMES } from "@/lib/frames";
 import { LAYOUTS } from "@/lib/layouts";
 import { isFreeGuide, POSES } from "@/lib/poses";
-import { PRO_PRICE } from "@/lib/pricing";
+import { FREE_ALBUM_STRIPS, PRO_PRICE } from "@/lib/pricing";
 import { TEXT_FONTS } from "@/lib/text";
 
 export const metadata: Metadata = {
@@ -28,6 +28,11 @@ const BENEFITS: { icon: Parameters<typeof Icon>[0]["name"]; title: string; body:
   { icon: "grid", title: `All ${LAYOUTS.length} layouts`, body: "Strips, grids, panoramas and more, for two people or a whole group." },
   { icon: "image", title: `All ${FRAMES.length} frames`, body: "Plus the new frames added every month, at no extra cost." },
   { icon: "check", title: "No “made with” line", body: "Your strips are just yours. Nothing printed along the bottom." },
+  {
+    icon: "bookmark",
+    title: "Unlimited album",
+    body: `Keep every strip you save, not just ${FREE_ALBUM_STRIPS}. They stay in My album until you delete them.`,
+  },
   { icon: "ring", title: `${FILTERS.filter((f) => f.pro).length} trend filters`, body: "Digicam, disposable, night flash, film and more." },
   { icon: "star", title: `${TEXT_FONTS.filter((f) => f.pro).length} more fonts`, body: "Text colours, and words right on your photos." },
   {
@@ -45,6 +50,10 @@ const FAQ: { q: string; a: React.ReactNode }[] = [
   },
   { q: "Do I need an account?", a: "No. Pro works on this device right away. Sign in if you'd like it on every device you use, or use your restore code." },
   { q: "Do future frames cost extra?", a: "No. New frames arrive every month and they're all included." },
+  {
+    q: "How many strips can I keep?",
+    a: `Signed in for free, your album keeps ${FREE_ALBUM_STRIPS} strips; after that, new ones last 24 hours. With Pro there's no limit, and they stay until you delete them.`,
+  },
   {
     q: "Does the person I share a booth with have to pay?",
     a: "No. When you make a strip together, one other person gets Pro on their account too, for good.",
@@ -70,7 +79,7 @@ export default function ProPage() {
           <div className="pro-hero-copy">
             <p className="pro-once-badge">One-time unlock</p>
             <h1 id="pro-title">Pay once. Keep Pro forever.</h1>
-            <p className="lede">Every layout, frame, filter and font, with nothing printed on your strips. No subscription, ever.</p>
+            <p className="lede">Every layout, frame, filter and font, an album with no limit, and nothing printed on your strips. No subscription, ever.</p>
             <div className="pro-buy">
               <PriceTag size="lg" />
               <BuyButton />

@@ -12,11 +12,18 @@ import { captionSchema } from "@/server/validation";
  * Signed in: saved to the album with no expiry (free albums hold a few; then it's kept 24 hours).
  * Guest: deleted after 24 hours.
  */
+const ID = /^[A-Za-z0-9_-]{8,64}$/;
+const SOURCE = /^[a-f0-9]{64}$/;
+
 export const POST = handle(async (req: Request) => {
   await guardMutation(req, LIMITS.gallerySubmit);
   const caption = captionHeader(req, captionSchema);
   const owner = await currentUserId();
   const isPro = owner ? await isProRequest() : false;
-  const { record, deleteKey, albumFull } = await createStrip(deps(), await readBytes(req, MAX_UPLOAD_BYTES), { owner, caption, isPro });
+  const replacesId = req.headers.get("x-replaces");
+  const replaces = replacesId && ID.test(replacesId) ? { id: replacesId, deleteKey: req.headers.get("x-delete-key") || null } : undefined;
+  const sourceHeader = req.headers.get("x-source");
+  const source = sourceHeader && SOURCE.test(sourceHeader) ? sourceHeader : undefined;
+  const { record, deleteKey, albumFull } = await createStrip(deps(), await readBytes(req, MAX_UPLOAD_BYTES), { owner, caption, isPro, replaces, source });
   return json({ ...toPublic(record), deleteKey, albumFull }, { status: 201 });
 });

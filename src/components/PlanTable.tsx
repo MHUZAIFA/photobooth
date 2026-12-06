@@ -1,7 +1,7 @@
 import { fill, site } from "@/content/site";
 import { FRAMES } from "@/lib/frames";
 import { LAYOUTS } from "@/lib/layouts";
-import { PRO_PRICE } from "@/lib/pricing";
+import { FREE_ALBUM_STRIPS, PRO_PRICE } from "@/lib/pricing";
 
 const values = {
   freeLayouts: LAYOUTS.filter((l) => !l.pro).length,
@@ -9,6 +9,7 @@ const values = {
   allLayouts: LAYOUTS.length,
   allFrames: FRAMES.length,
   price: PRO_PRICE,
+  albumStrips: FREE_ALBUM_STRIPS,
 };
 
 /** Free vs Pro feature table. Rows are edited in src/content/site.ts. */
