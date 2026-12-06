@@ -14,6 +14,17 @@ describe("ThemeSwitcher", () => {
     expect(document.documentElement.dataset.theme).toBe("dark");
     expect(localStorage.getItem("sbs-theme")).toBe("dark");
   });
+
+  it("follows the device by default and when System is picked", async () => {
+    localStorage.setItem("sbs-theme", "mist");
+    vi.stubGlobal("matchMedia", (q: string) => ({ matches: q.includes("dark"), media: q, addEventListener() {}, removeEventListener() {} }));
+    render(<ThemeSwitcher />);
+    await userEvent.click(screen.getByLabelText("Change colour theme"));
+    await userEvent.click(screen.getByRole("radio", { name: /System/ }));
+    expect(document.documentElement.dataset.theme).toBe("dark");
+    expect(localStorage.getItem("sbs-theme")).toBeNull();
+    vi.unstubAllGlobals();
+  });
 });
 
 describe("LayoutPicker", () => {

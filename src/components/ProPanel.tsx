@@ -114,20 +114,28 @@ export function MyCode() {
   const copy = useCopy();
   if (!pro || !code) return null;
   return (
-    <div className="card glass" style={{ display: "grid", gap: "0.75rem" }}>
-      <h2 style={{ margin: 0 }}>Your restore code</h2>
+    <section className="pro-code" aria-labelledby="pro-code-title">
+      <h2 id="pro-code-title" style={{ margin: 0 }}>
+        Your restore code
+      </h2>
       <div style={{ display: "flex", gap: "1rem", alignItems: "center", flexWrap: "wrap" }}>
-        <QrCode value={`${typeof window === "undefined" ? "" : window.location.origin}/pro#code=${encodeURIComponent(code)}`} size={120} label="QR code that unlocks Pro on your phone" />
+        <QrCode
+          value={`${typeof window === "undefined" ? "" : window.location.origin}/pro#code=${encodeURIComponent(code)}`}
+          size={120}
+          label="QR code that unlocks Pro on your phone"
+        />
         <div>
           <p className="mono" style={{ fontSize: "1.4rem", margin: 0, letterSpacing: "0.05em" }}>
             {code}
           </p>
-          <p className="status" style={{ margin: 0 }}>Scan with your phone to unlock Pro there too.</p>
+          <p className="status" style={{ margin: 0 }}>
+            Scan with your phone to unlock Pro there too.
+          </p>
         </div>
       </div>
       <p className="muted" style={{ margin: 0 }}>
-        Save this somewhere safe: a note, a screenshot, your password manager. Enter it on any other device to unlock
-        Pro there. We don&apos;t keep your email, so this code is the only way to restore.
+        Save this somewhere safe: a note, a screenshot, your password manager. Enter it on any other device to unlock Pro there. We don&apos;t keep your email,
+        so this code is the only way to restore.
       </p>
       <div className="btn-row">
         <button type="button" className="btn btn-small" onClick={() => copy(code, "Code copied.")}>
@@ -149,6 +157,6 @@ export function MyCode() {
           Remove Pro from this browser
         </button>
       </div>
-    </div>
+    </section>
   );
 }

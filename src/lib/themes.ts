@@ -8,17 +8,22 @@ export const APP_THEMES = [
 
 export type AppThemeId = (typeof APP_THEMES)[number]["id"];
 
+export const SYSTEM_THEME = { id: "system", name: "System", note: "Matches your device" } as const;
+export const THEME_CHOICES = [SYSTEM_THEME, ...APP_THEMES] as const;
+export type ThemeChoice = (typeof THEME_CHOICES)[number]["id"];
+
 export const THEME_STORAGE_KEY = "sbs-theme";
-export const DEFAULT_THEME: AppThemeId = "light";
 
 export function isAppTheme(value: unknown): value is AppThemeId {
   return typeof value === "string" && APP_THEMES.some((t) => t.id === value);
 }
 
+export const systemTheme = (): AppThemeId => (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+
 /**
  * Runs before React hydrates so the page never flashes the wrong colours.
- * Kept tiny and dependency-free because it is inlined into the HTML.
+ * Without a saved choice it follows the device, and keeps following it if the device switches.
  */
-export const themeBootScript = `(function(){try{var t=localStorage.getItem("${THEME_STORAGE_KEY}");var ok=${JSON.stringify(
+export const themeBootScript = `(function(){try{var k="${THEME_STORAGE_KEY}",ok=${JSON.stringify(
   APP_THEMES.map((t) => t.id),
-)};if(ok.indexOf(t)<0){t=window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"${DEFAULT_THEME}"}document.documentElement.dataset.theme=t}catch(e){}})();`;
+)},m=window.matchMedia("(prefers-color-scheme: dark)"),d=document.documentElement;function set(){var t=localStorage.getItem(k);d.dataset.theme=ok.indexOf(t)<0?(m.matches?"dark":"light"):t}set();m.addEventListener("change",set)}catch(e){}})();`;
