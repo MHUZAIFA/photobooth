@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { enableNotifications, pushSupported } from "@/lib/client/push";
 import { clearNotes, markAllRead, removeNote, useNotes, type Note, type NoteKind } from "@/lib/client/notifications";
 import { SignInToKeep, useAccount } from "./Account";
@@ -23,13 +23,18 @@ function devicePermission(): Permission {
   return "off";
 }
 
-function useNow(everyMs = 60_000) {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const t = setInterval(() => setNow(Date.now()), everyMs);
-    return () => clearInterval(t);
-  }, [everyMs]);
-  return now;
+const MINUTE = 60_000;
+
+function subscribeMinutes(onChange: () => void) {
+  const t = setInterval(onChange, MINUTE);
+  return () => clearInterval(t);
+}
+
+const currentMinute = () => Math.floor(Date.now() / MINUTE) * MINUTE;
+
+/** The time to the minute, read only in the browser, so times are never baked into the prerender. */
+function useNow() {
+  return useSyncExternalStore(subscribeMinutes, currentMinute, () => 0);
 }
 
 const rtf = new Intl.RelativeTimeFormat(undefined, { numeric: "auto", style: "short" });
