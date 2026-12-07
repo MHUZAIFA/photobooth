@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import type { SessionGalleryView } from "@/lib/api-types";
+import { DOWNLOAD_DPI, PRINT_DPI } from "@/lib/geometry";
 import { getLayout, type Role } from "@/lib/layouts";
 import { FREE_ALBUM_STRIPS } from "@/lib/pricing";
 import { SignInToKeep, useAccount } from "../Account";
@@ -130,9 +131,9 @@ export function FinishPanel({ state, locked, pro, onNeedPro, onGetPro, proItems,
     }
   };
 
-  async function renderFinal() {
+  async function renderFinal(ppi = PRINT_DPI) {
     const qrUrl = withQr ? (await ensureHosted()).url : null;
-    return renderStripCanvas(state, { watermark, qrUrl });
+    return renderStripCanvas(state, { watermark, qrUrl, ppi });
   }
 
   /** Shows what happened; the first time a strip is kept, it is counted and celebrated. */
@@ -158,14 +159,14 @@ export function FinishPanel({ state, locked, pro, onNeedPro, onGetPro, proItems,
   }
 
   const download = guard(async () => {
-    const blob = await canvasToBlob(await renderFinal(), "image/png");
-    downloadBlob(blob, stripFilename("png"));
+    const blob = await canvasToBlob(await renderFinal(DOWNLOAD_DPI), "image/jpeg", 0.95);
+    downloadBlob(blob, stripFilename("jpg"));
     toast("Strip downloaded.", "success");
     saved("Your strip is downloaded");
   }, "download");
 
   const share = guard(async () => {
-    const blob = await canvasToBlob(await renderFinal(), "image/jpeg", 0.92);
+    const blob = await canvasToBlob(await renderFinal(DOWNLOAD_DPI), "image/jpeg", 0.95);
     const file = new File([blob], stripFilename("jpg"), { type: "image/jpeg" });
     if (navigator.canShare?.({ files: [file] })) {
       await navigator.share({ files: [file], title: "Our photo strip" }).catch(() => undefined);

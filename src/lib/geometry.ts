@@ -1,6 +1,8 @@
 import type { LayoutDef, Rect } from "./layouts";
 
 export const PRINT_DPI = 300;
+/** Downloads and shares: twice print resolution, about 4K on the long edge of a 6 inch strip. */
+export const DOWNLOAD_DPI = 600;
 
 export interface Crop {
   /** Horizontal focus, 0 = left edge, 1 = right edge. */

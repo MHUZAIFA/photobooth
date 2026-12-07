@@ -20,10 +20,11 @@ const clerkProbe = clerkOn ? " https://*.protect.clerk.com:*" : "";
  * - No third-party scripts. Stripe Checkout is a full-page redirect, so it needs no script.
  * - Images come from our own origin, blob: (local object URLs) and data: (paper grain textures).
  * - Camera access is limited to our own origin through Permissions-Policy below.
+ * - 'wasm-unsafe-eval' lets portrait mode run its on-device person detection (WebAssembly served from /mediapipe).
  */
 const csp = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}${clerkHosts}${clerkOn ? " https://challenges.cloudflare.com" : ""}`,
+  `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'${isDev ? " 'unsafe-eval'" : ""}${clerkHosts}${clerkOn ? " https://challenges.cloudflare.com" : ""}`,
   "style-src 'self' 'unsafe-inline'",
   `img-src 'self' blob: data:${clerkOn ? " https://img.clerk.com" : ""}`,
   "media-src 'self' blob: mediastream:",
@@ -61,6 +62,10 @@ const nextConfig: NextConfig = {
     return [
       // API routes set their own Cache-Control: JSON is no-store, photos are private, approved gallery images cache briefly.
       { source: "/(.*)", headers: securityHeaders },
+      {
+        source: "/mediapipe/:path*",
+        headers: [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }],
+      },
       {
         source: "/sw.js",
         headers: [

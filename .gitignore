@@ -44,3 +44,6 @@ next-env.d.ts
 
 # Local photo storage in development
 /.data
+
+# Portrait mode engine, copied from node_modules on install
+/public/mediapipe/wasm

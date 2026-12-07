@@ -1,6 +1,7 @@
 "use client";
 
 import { haptic } from "@/lib/client/feel";
+import { blurBackground, loadPortrait, startPortraitPreview } from "@/lib/client/portrait";
 import { countdownTick, shutterSound, unlockSound } from "@/lib/client/sound";
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
 import { useModalDialog } from "@/hooks/useModalDialog";
@@ -69,6 +70,8 @@ export function CameraDialog({ open, targets, onCapture, onClose, filter, onFilt
   const [flash, setFlash] = useState(false);
   const [torch, setTorch] = useState(false);
   const [grid, setGrid] = useState(false);
+  const [portrait, setPortrait] = useState<"off" | "loading" | "on">("off");
+  const portraitRef = useRef<HTMLCanvasElement>(null);
   const [ring, setRing] = useState(false);
   const [ringTone, setRingTone] = useState<RingTone>("day");
   const [ringLevel, setRingLevel] = useState(100);
@@ -164,8 +167,8 @@ export function CameraDialog({ open, targets, onCapture, onClose, filter, onFilt
         const stream = await navigator.mediaDevices.getUserMedia({
           video: {
             facingMode: facing,
-            width: { ideal: 1920 },
-            height: { ideal: 1440 },
+            width: { ideal: 3840 },
+            height: { ideal: 2880 },
           },
           audio: false,
         });
@@ -196,6 +199,31 @@ export function CameraDialog({ open, targets, onCapture, onClose, filter, onFilt
     if (!open) stop();
     return stop;
   }, [open, stop]);
+
+  useEffect(() => {
+    if (!open || !ready || portrait === "off") return;
+    let stopPreview: (() => void) | null = null;
+    let cancelled = false;
+    loadPortrait()
+      .then(({ video: segmenter }) => {
+        const video = videoRef.current;
+        const canvas = portraitRef.current;
+        if (cancelled || !video || !canvas) return;
+        stopPreview = startPortraitPreview(video, canvas, segmenter);
+        setPortrait("on");
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setPortrait("off");
+        toast("Portrait mode couldn't start on this device.", "error");
+      });
+    return () => {
+      cancelled = true;
+      stopPreview?.();
+    };
+    // Restarts only when the camera or the on/off choice changes, not when loading finishes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, ready, facing, portrait === "off"]);
 
   async function openPicker() {
     setPicker((p) => !p);
@@ -267,11 +295,13 @@ export function CameraDialog({ open, targets, onCapture, onClose, filter, onFilt
 
   async function takeOne(video: HTMLVideoElement): Promise<PreparedPhoto> {
     const mirrored = facing === "user" && mirror;
+    const step = portrait === "on" ? blurBackground : undefined;
     if (flash && torch) {
       await setTorchOn(true);
       await wait(350);
       shutterSound();
-      const photo = await captureVideoFrame(video, mirrored);
+      // A sensor still can reset the camera light, so the lit video frame is used here.
+      const photo = await captureVideoFrame(video, { mirror: mirrored, step });
       void setTorchOn(false);
       return photo;
     }
@@ -279,14 +309,14 @@ export function CameraDialog({ open, targets, onCapture, onClose, filter, onFilt
       setScreenFlash(true);
       await wait(220);
       shutterSound();
-      const photo = await captureVideoFrame(video, mirrored);
+      const photo = await captureVideoFrame(video, { mirror: mirrored, track: streamRef.current?.getVideoTracks()[0], step });
       setScreenFlash(false);
       return photo;
     }
     setShutterKey((k) => k + 1);
     haptic("shutter");
     shutterSound();
-    return captureVideoFrame(video, mirrored);
+    return captureVideoFrame(video, { mirror: mirrored, track: streamRef.current?.getVideoTracks()[0], step });
   }
 
   async function shoot() {
@@ -402,6 +432,17 @@ export function CameraDialog({ open, targets, onCapture, onClose, filter, onFilt
               <Icon name="ring" />
               <span className="visually-hidden">Ring light</span>
             </button>
+            <button
+              type="button"
+              className={`icon-btn${portrait !== "off" ? " on" : ""}`}
+              aria-pressed={portrait !== "off"}
+              onClick={() => setPortrait((p) => (p === "off" ? "loading" : "off"))}
+              disabled={shooting || !ready}
+              title="Portrait: keeps you sharp and softly blurs the background"
+            >
+              <Icon name="portrait" />
+              <span className="visually-hidden">Portrait mode</span>
+            </button>
             <button type="button" className={`icon-btn${grid ? " on" : ""}`} aria-pressed={grid} onClick={() => setGrid((g) => !g)} title="Grid lines">
               <Icon name="grid" />
               <span className="visually-hidden">Grid</span>
@@ -456,6 +497,15 @@ export function CameraDialog({ open, targets, onCapture, onClose, filter, onFilt
                 style={{ filter: filterCss(filter) }}
                 aria-label={onFilter ? "Camera preview. Swipe sideways to change the look." : "Camera preview"}
               />
+              {portrait !== "off" && (
+                <canvas
+                  ref={portraitRef}
+                  className={`portrait-preview${facing === "user" && mirror ? " mirror" : ""}${portrait === "on" ? " is-on" : ""}`}
+                  style={{ filter: filterCss(filter) }}
+                  aria-hidden="true"
+                />
+              )}
+              {portrait === "loading" && <div className="guide-chip portrait-chip">Getting portrait mode ready…</div>}
               {grid && <div className="capture-grid" aria-hidden="true" />}
               {guidePose && <PoseFigure poseId={guidePose.id} variant="camera" />}
               {guidePose && !shooting && (
