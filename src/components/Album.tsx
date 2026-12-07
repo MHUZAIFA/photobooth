@@ -17,6 +17,7 @@ export function Album() {
   const [qrFor, setQrFor] = useState<string | null>(null);
   const [confirming, setConfirming] = useState<string | null>(null);
   const [missing, setMissing] = useState<Set<string>>(() => new Set());
+  const [selected, setSelected] = useState<string | null>(null);
 
   useEffect(() => {
     if (!account.signedIn) return;
@@ -49,6 +50,15 @@ export function Album() {
       </div>
     );
 
+  const months = byMonth(items);
+  const latestKey = dayKey(new Date(Math.max(...items.map((it) => it.createdAt))));
+  const openDay = selected && items.some((it) => dayKey(new Date(it.createdAt)) === selected) ? selected : latestKey;
+  const openStrips = items.filter((it) => dayKey(new Date(it.createdAt)) === openDay);
+  const openMonth = openDay.slice(0, 7);
+  const openLabel = new Date(`${openDay}T12:00:00`).toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" });
+  const todayKey = dayKey(new Date());
+  const weekdays = weekdayNames();
+
   async function remove(id: string) {
     try {
       await stripApi.remove(id);
@@ -77,80 +87,176 @@ export function Album() {
           </Link>
         </div>
       )}
-      <ul className="gallery-grid album-wall">
-        {items.map((it) => {
-          const when = new Date(it.createdAt).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
-          const name = it.caption || "Your strip";
-          return (
-            <li key={it.id} className="gallery-item album-item">
-              <figure>
-                {qrFor === it.id ? (
-                  <div className="album-qr">
-                    <QrCode value={`${window.location.origin}/c/${it.id}`} size={180} label={`QR code for ${name}`} />
-                  </div>
-                ) : missing.has(it.id) ? (
-                  <div className="album-missing">
-                    <Icon name="image" size={24} />
-                    <span>This strip&apos;s image was lost, so it&apos;s been removed from your album.</span>
-                  </div>
+      <div className="album-calendar">
+        {months.map((m) => (
+          <section key={m.key} className="album-month" aria-labelledby={`month-${m.key}`}>
+            <h2 id={`month-${m.key}`} className="album-month-title">
+              {m.label}
+              <span>
+                {m.count} {m.count === 1 ? "strip" : "strips"}
+              </span>
+            </h2>
+            <div className="album-days">
+              {weekdays.map((w) => (
+                <span key={w} className="album-weekday" aria-hidden="true">
+                  {w}
+                </span>
+              ))}
+              {m.cells.map((c, idx) =>
+                c === null ? (
+                  <span key={`pad-${idx}`} className="album-day is-pad" aria-hidden="true" />
+                ) : c.strips.length === 0 ? (
+                  <span key={c.key} className={`album-day${c.key === todayKey ? " is-today" : ""}`}>
+                    <span className="album-day-num">{c.day}</span>
+                  </span>
                 ) : (
-                  <Link className="album-open" href={`/c/${it.id}`} aria-label={`Open ${name} from ${when}`}>
-                    {/* eslint-disable-next-line @next/next/no-img-element -- served by our own API */}
-                    <img
-                      src={`/api/strips/${it.id}/image`}
-                      alt={it.caption ? `Strip: ${it.caption}` : "Your strip"}
-                      loading="lazy"
-                      decoding="async"
-                      onError={() => setMissing((m) => new Set(m).add(it.id))}
-                    />
-                  </Link>
-                )}
-                {confirming === it.id ? (
-                  <figcaption className="album-bar album-confirm-bar">
-                    <span>Delete for good?</span>
-                    <span className="album-buttons">
-                      <button type="button" className="btn btn-small" onClick={() => setConfirming(null)}>
-                        Keep
-                      </button>
-                      <button type="button" className="btn btn-small btn-danger" onClick={() => remove(it.id)}>
-                        Delete
-                      </button>
-                    </span>
-                  </figcaption>
-                ) : (
-                  <figcaption className="album-bar">
-                    <span className="album-text">
-                      {it.caption && <strong>{it.caption}</strong>}
-                      <span>{when}</span>
-                    </span>
-                    <span className="album-buttons">
-                      <button
-                        type="button"
-                        className={`album-btn${qrFor === it.id ? " is-on" : ""}`}
-                        aria-pressed={qrFor === it.id}
-                        aria-label={`QR code for ${name}`}
-                        title="QR code"
-                        onClick={() => setQrFor(qrFor === it.id ? null : it.id)}
-                      >
-                        <Icon name="qr" size={18} />
-                      </button>
-                      <button
-                        type="button"
-                        className="album-btn album-btn-danger"
-                        aria-label={`Delete ${name}`}
-                        title="Delete"
-                        onClick={() => setConfirming(it.id)}
-                      >
-                        <Icon name="trash" size={18} />
-                      </button>
-                    </span>
-                  </figcaption>
-                )}
-              </figure>
-            </li>
-          );
-        })}
-      </ul>
+                  <button
+                    key={c.key}
+                    type="button"
+                    className={`album-day has-strips${c.key === openDay ? " is-open" : ""}${c.key === todayKey ? " is-today" : ""}`}
+                    aria-pressed={c.key === openDay}
+                    aria-label={`${c.label}: ${c.strips.length} ${c.strips.length === 1 ? "strip" : "strips"}`}
+                    onClick={() => setSelected(c.key)}
+                  >
+                    {missing.has(c.strips[0].id) ? null : (
+                      // eslint-disable-next-line @next/next/no-img-element -- served by our own API
+                      <img
+                        src={`/api/strips/${c.strips[0].id}/image`}
+                        alt=""
+                        loading="lazy"
+                        decoding="async"
+                        onError={() => setMissing((x) => new Set(x).add(c.strips[0].id))}
+                      />
+                    )}
+                    <span className="album-day-num">{c.day}</span>
+                    {c.strips.length > 1 && <span className="album-day-more">{c.strips.length}</span>}
+                  </button>
+                ),
+              )}
+            </div>
+            {openMonth === m.key && openStrips.length > 0 && (
+              <div className="album-day-detail">
+                <h3>{openLabel}</h3>
+                <ul className="gallery-grid album-wall">
+                  {openStrips.map((it) => {
+                    const when = new Date(it.createdAt).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+                    const name = it.caption || "Your strip";
+                    return (
+                      <li key={it.id} className="gallery-item album-item">
+                        <figure>
+                          {qrFor === it.id ? (
+                            <div className="album-qr">
+                              <QrCode value={`${window.location.origin}/c/${it.id}`} size={180} label={`QR code for ${name}`} />
+                            </div>
+                          ) : missing.has(it.id) ? (
+                            <div className="album-missing">
+                              <Icon name="image" size={24} />
+                              <span>This strip&apos;s image was lost, so it&apos;s been removed from your album.</span>
+                            </div>
+                          ) : (
+                            <Link className="album-open" href={`/c/${it.id}`} aria-label={`Open ${name} from ${when}`}>
+                              {/* eslint-disable-next-line @next/next/no-img-element -- served by our own API */}
+                              <img
+                                src={`/api/strips/${it.id}/image`}
+                                alt={it.caption ? `Strip: ${it.caption}` : "Your strip"}
+                                loading="lazy"
+                                decoding="async"
+                                onError={() => setMissing((m) => new Set(m).add(it.id))}
+                              />
+                            </Link>
+                          )}
+                          {confirming === it.id ? (
+                            <figcaption className="album-bar album-confirm-bar">
+                              <span>Delete for good?</span>
+                              <span className="album-buttons">
+                                <button type="button" className="btn btn-small" onClick={() => setConfirming(null)}>
+                                  Keep
+                                </button>
+                                <button type="button" className="btn btn-small btn-danger" onClick={() => remove(it.id)}>
+                                  Delete
+                                </button>
+                              </span>
+                            </figcaption>
+                          ) : (
+                            <figcaption className="album-bar">
+                              <span className="album-text">
+                                {it.caption && <strong>{it.caption}</strong>}
+                                <span>{when}</span>
+                              </span>
+                              <span className="album-buttons">
+                                <button
+                                  type="button"
+                                  className={`album-btn${qrFor === it.id ? " is-on" : ""}`}
+                                  aria-pressed={qrFor === it.id}
+                                  aria-label={`QR code for ${name}`}
+                                  title="QR code"
+                                  onClick={() => setQrFor(qrFor === it.id ? null : it.id)}
+                                >
+                                  <Icon name="qr" size={18} />
+                                </button>
+                                <button
+                                  type="button"
+                                  className="album-btn album-btn-danger"
+                                  aria-label={`Delete ${name}`}
+                                  title="Delete"
+                                  onClick={() => setConfirming(it.id)}
+                                >
+                                  <Icon name="trash" size={18} />
+                                </button>
+                              </span>
+                            </figcaption>
+                          )}
+                        </figure>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            )}
+          </section>
+        ))}
+      </div>
     </>
   );
+}
+
+type DayCell = { key: string; day: number; label: string; strips: StripMeta[] };
+type Month = { key: string; label: string; count: number; cells: (DayCell | null)[] };
+
+const pad = (n: number) => String(n).padStart(2, "0");
+
+function dayKey(d: Date) {
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
+function weekdayNames() {
+  return Array.from({ length: 7 }, (_, i) => new Date(2024, 0, 1 + i).toLocaleDateString(undefined, { weekday: "short" }));
+}
+
+function byMonth(items: StripMeta[]): Month[] {
+  const sorted = [...items].sort((a, b) => b.createdAt - a.createdAt);
+  const groups = new Map<string, StripMeta[]>();
+  for (const it of sorted) {
+    const d = new Date(it.createdAt);
+    const k = `${d.getFullYear()}-${pad(d.getMonth() + 1)}`;
+    groups.set(k, [...(groups.get(k) ?? []), it]);
+  }
+  return [...groups.entries()].map(([key, strips]) => {
+    const [y, m] = key.split("-").map(Number);
+    const first = new Date(y, m - 1, 1);
+    const days = new Date(y, m, 0).getDate();
+    const lead = (first.getDay() + 6) % 7;
+    const cells: (DayCell | null)[] = Array.from({ length: lead }, () => null);
+    for (let day = 1; day <= days; day++) {
+      const date = new Date(y, m - 1, day);
+      const k = dayKey(date);
+      cells.push({
+        key: k,
+        day,
+        label: date.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" }),
+        strips: strips.filter((s) => dayKey(new Date(s.createdAt)) === k),
+      });
+    }
+    return { key, label: first.toLocaleDateString(undefined, { month: "long", year: "numeric" }), count: strips.length, cells };
+  });
 }

@@ -6219,9 +6219,7 @@ body:has(.account-sheet) .feedback {
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem 1rem;
-  margin: -0.5rem 0 1.75rem;
-  padding: 0.85rem 0;
-  border-block: 1px solid var(--line);
+  margin: -0.25rem 0 1.75rem;
 }
 .album-limit p {
   margin: 0;
@@ -6249,4 +6247,142 @@ body:has(.account-sheet) .feedback {
 }
 .strip-locked strong {
   color: var(--ink);
+}
+
+.album-calendar {
+  display: grid;
+  gap: 2.75rem;
+}
+.album-month-title {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+  margin: 0 0 0.9rem;
+  font-size: 1.35rem;
+}
+.album-month-title span {
+  color: var(--muted);
+  font-weight: 400;
+  font-size: 0.9rem;
+}
+.album-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+  align-content: start;
+}
+.album-weekday {
+  padding-bottom: 0.25rem;
+  color: var(--muted);
+  font-size: 0.75rem;
+  text-align: center;
+}
+.album-day {
+  position: relative;
+  display: block;
+  aspect-ratio: 1;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--ink) 4%, transparent);
+  color: var(--muted);
+  font: inherit;
+}
+.album-day.is-pad {
+  background: none;
+}
+.album-day-num {
+  position: absolute;
+  top: 0.35rem;
+  left: 0.45rem;
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+.album-day.is-today .album-day-num {
+  color: var(--ink);
+  font-weight: 700;
+}
+.album-day.has-strips {
+  cursor: pointer;
+  background: var(--surface);
+}
+.album-day.has-strips img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+  transition: transform 0.2s ease;
+}
+.album-day.has-strips:hover img {
+  transform: scale(1.04);
+}
+.album-day.has-strips .album-day-num,
+.album-day-more {
+  padding: 0.05rem 0.4rem;
+  border-radius: 999px;
+  background: var(--bg);
+  color: var(--ink);
+  font-weight: 600;
+}
+.album-day-more {
+  position: absolute;
+  right: 0.35rem;
+  bottom: 0.35rem;
+  font-size: 0.75rem;
+}
+.album-day.is-open {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+.album-day:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+.album-day-detail {
+  margin-top: 1.5rem;
+}
+@media (min-width: 900px) {
+  .album-month {
+    display: grid;
+    grid-template-columns: minmax(0, 520px) minmax(0, 1fr);
+    column-gap: 3rem;
+    align-items: start;
+  }
+  .album-month-title {
+    grid-column: 1 / -1;
+  }
+  .album-day-detail {
+    position: sticky;
+    top: 5.5rem;
+    margin-top: 0;
+  }
+  .album-day-detail .gallery-grid.album-wall {
+    columns: 3 160px;
+  }
+}
+.album-day-detail h3 {
+  margin: 0 0 0.9rem;
+  font-size: 1rem;
+}
+@media (max-width: 520px) {
+  .album-days {
+    gap: 4px;
+  }
+  .album-day {
+    border-radius: 5px;
+  }
+  .album-day-num {
+    top: 0.2rem;
+    left: 0.25rem;
+    font-size: 0.7rem;
+  }
+  .album-day.has-strips .album-day-num {
+    padding: 0 0.25rem;
+  }
+  .album-day-more {
+    display: none;
+  }
 }
