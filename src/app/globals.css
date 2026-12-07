@@ -1427,10 +1427,15 @@ table.compare,
 .album-count {
   margin: -1rem 0 1rem;
 }
-@media (min-width: 761px) {
-  .gallery-grid.album-wall {
-    columns: 5 180px;
-  }
+.gallery-grid.album-wall {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(150px, 40vw), 1fr));
+  gap: 1.1rem 0.85rem;
+  align-items: start;
+  columns: auto;
+}
+.album-wall .gallery-item {
+  margin: 0;
 }
 .album-open {
   display: block;
@@ -1440,8 +1445,10 @@ table.compare,
   display: block;
   transition: transform 0.2s ease;
 }
-.album-open:hover img {
-  transform: translateY(-3px);
+@media (hover: hover) {
+  .album-open:hover img {
+    transform: translateY(-3px);
+  }
 }
 .album-qr,
 .album-missing {
@@ -6316,8 +6323,10 @@ body:has(.account-sheet) .feedback {
   object-position: top;
   transition: transform 0.2s ease;
 }
-.album-day.has-strips:hover img {
-  transform: scale(1.04);
+@media (hover: hover) {
+  .album-day.has-strips:hover img {
+    transform: scale(1.04);
+  }
 }
 .album-day.has-strips .album-day-num,
 .album-day-more {
@@ -6360,7 +6369,8 @@ body:has(.account-sheet) .feedback {
     margin-top: 0;
   }
   .album-day-detail .gallery-grid.album-wall {
-    columns: 3 160px;
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    gap: 1.5rem;
   }
 }
 .album-day-detail h3 {
