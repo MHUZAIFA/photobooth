@@ -15,7 +15,6 @@ export const env = {
   redisToken: read("UPSTASH_REDIS_REST_TOKEN") ?? read("KV_REST_API_TOKEN"),
   stripeSecretKey: read("STRIPE_SECRET_KEY"),
   stripeWebhookSecret: read("STRIPE_WEBHOOK_SECRET"),
-  stripeProPriceId: read("STRIPE_PRO_PRICE_ID"),
   adminPassword: read("ADMIN_PASSWORD"),
   cronSecret: read("CRON_SECRET"),
 };

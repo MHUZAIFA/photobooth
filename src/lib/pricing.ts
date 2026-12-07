@@ -1,7 +1,7 @@
 /**
- * Pro price labels shown on the site. The real price lives in Stripe; keep these in sync.
+ * Pro price. The label shown on the site is also what checkout charges.
  *
- * NEXT_PUBLIC_PRO_PRICE_LABEL          e.g. "$4.99"  (what people pay)
+ * NEXT_PUBLIC_PRO_PRICE_LABEL          e.g. "$4.99", "€4.99", "£4.99" or "4.99 CAD"  (what people pay)
  * NEXT_PUBLIC_PRO_REGULAR_PRICE_LABEL  e.g. "$7.99"  (optional launch-price anchor)
  *
  * Only set the regular price if you genuinely plan to charge it later.
@@ -12,3 +12,14 @@ export const PRO_REGULAR_PRICE = process.env.NEXT_PUBLIC_PRO_REGULAR_PRICE_LABEL
 
 /** Strips a signed-in free account keeps in its album. Pro keeps any number. */
 export const FREE_ALBUM_STRIPS = 3;
+
+const SYMBOLS: Record<string, string> = { $: "usd", "€": "eur", "£": "gbp" };
+
+export function parsePriceLabel(label: string): { currency: string; cents: number } | null {
+  const m = label.trim().match(/^([$€£])?\s*(\d+(?:\.\d{1,2})?)\s*([A-Za-z]{3})?$/);
+  if (!m) return null;
+  const currency = m[3]?.toLowerCase() ?? (m[1] ? SYMBOLS[m[1]] : undefined);
+  const cents = Math.round(Number(m[2]) * 100);
+  if (!currency || cents <= 0) return null;
+  return { currency, cents };
+}

@@ -8,7 +8,6 @@ const full = {
   KV_REST_API_URL: "https://x.upstash.io",
   KV_REST_API_TOKEN: "t",
   STRIPE_SECRET_KEY: "sk_test_x",
-  STRIPE_PRO_PRICE_ID: "price_x",
   STRIPE_WEBHOOK_SECRET: "whsec_x",
   LICENSE_SECRET: "x".repeat(40),
   CRON_SECRET: "c",
@@ -19,7 +18,7 @@ const state = (checks: ReturnType<typeof configChecks>, label: string) => checks
 describe("setup check", () => {
   it("passes a complete setup on the right address", () => {
     const checks = configChecks(full, host);
-    for (const label of ["Site address", "Photo storage (Blob)", "Database (Upstash Redis)", "Stripe key", "Stripe price", "License secret"])
+    for (const label of ["Site address", "Photo storage (Blob)", "Database (Upstash Redis)", "Stripe key", "Pro price","License secret"])
       expect(state(checks, label), label).toBe("ok");
     expect(checks.find((c) => c.label === "Stripe key")?.detail).toBe("Test mode");
   });

@@ -179,10 +179,7 @@ The full guide with pictures-in-words is in **STRIPE_SETUP.md**. The short versi
 
 - [ ] **5.1** Create an account at <https://dashboard.stripe.com/register>.
 - [ ] **5.2** Make sure the dashboard is in **Test mode** (switch at the top right).
-- [ ] **5.3** Open **Product catalog → Add product**.
-  - Name: `Side by Side Pro`.
-  - Price: **one-off**, for example `4.99 USD`.
-  - Save, then copy the **Price ID** (starts with `price_`).
+- [ ] **5.3** Nothing to create for the price: checkout charges `NEXT_PUBLIC_PRO_PRICE_LABEL` from step 4.6.
 - [ ] **5.4** Open **Developers → API keys → Create restricted key**.
   - Name: `side-by-side-web`.
   - Set **Checkout Sessions** to **Write**. Leave everything else as None.
@@ -196,7 +193,6 @@ The full guide with pictures-in-words is in **STRIPE_SETUP.md**. The short versi
   | Name | Value |
   | --- | --- |
   | `STRIPE_SECRET_KEY` | `rk_test_...` from 5.4 |
-  | `STRIPE_PRO_PRICE_ID` | `price_...` from 5.3 |
   | `STRIPE_WEBHOOK_SECRET` | `whsec_...` from 5.5 |
 
 - [ ] **5.7** **Redeploy** (as in step 4.7).
@@ -281,7 +277,7 @@ for the error message.
 Only do this once Stripe has approved your account (it asks for your business and bank details).
 
 - [ ] **8.1** In Stripe, switch from **Test mode** to **Live mode**.
-- [ ] **8.2** Repeat steps **5.3, 5.4 and 5.5** in live mode. The new values start with `price_`, `rk_live_` and `whsec_`.
+- [ ] **8.2** Repeat steps **5.4 and 5.5** in live mode. The new values start with `rk_live_` and `whsec_`.
 - [ ] **8.3** In Vercel, replace the 3 Stripe variables **for Production only** with the live values. Keep the test values for Preview.
 - [ ] **8.4** Redeploy.
 - [ ] **8.5** Buy Pro once with your own real card. Check you get a code, then **refund yourself** in Stripe and check Pro turns off.

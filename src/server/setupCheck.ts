@@ -1,5 +1,6 @@
 import "server-only";
 import type { SetupCheck } from "@/lib/api-types";
+import { parsePriceLabel } from "@/lib/pricing";
 import { getBlobStore } from "./blob";
 import { getKV } from "./kv";
 import { getStripe } from "./stripe";
@@ -36,7 +37,10 @@ export function configChecks(e: Env, requestHost: string): SetupCheck[] {
   const sk = val(e, "STRIPE_SECRET_KEY");
   if (!sk) add("Stripe key", "missing", "Set STRIPE_SECRET_KEY");
   else add("Stripe key", "ok", sk.startsWith("sk_live_") || sk.startsWith("rk_live_") ? "Live mode" : "Test mode");
-  add("Stripe price", val(e, "STRIPE_PRO_PRICE_ID") ? "ok" : "missing", val(e, "STRIPE_PRO_PRICE_ID") ? "Set" : "Set STRIPE_PRO_PRICE_ID");
+  const label = val(e, "NEXT_PUBLIC_PRO_PRICE_LABEL") ?? "$4.99";
+  const price = parsePriceLabel(label);
+  if (!price) add("Pro price", "missing", `NEXT_PUBLIC_PRO_PRICE_LABEL is "${label}". Use a form like $4.99, €4.99 or 4.99 CAD.`);
+  else add("Pro price", "ok", `${(price.cents / 100).toFixed(2)} ${price.currency.toUpperCase()}`);
   add("Stripe webhook secret", val(e, "STRIPE_WEBHOOK_SECRET") ? "ok" : "missing", val(e, "STRIPE_WEBHOOK_SECRET") ? "Set" : "Set STRIPE_WEBHOOK_SECRET");
 
   const ls = val(e, "LICENSE_SECRET");
@@ -111,15 +115,6 @@ export async function liveChecks(e: Env): Promise<SetupCheck[]> {
     }),
   );
   if (val(e, "STRIPE_SECRET_KEY")) {
-    const priceId = val(e, "STRIPE_PRO_PRICE_ID");
-    if (priceId)
-      out.push(
-        await probe("Stripe price found", async () => {
-          const p = await getStripe().prices.retrieve(priceId);
-          const amount = p.unit_amount != null ? `${(p.unit_amount / 100).toFixed(2)} ${p.currency.toUpperCase()}` : "custom amount";
-          return `${amount}${p.active ? "" : " (inactive!)"}`;
-        }),
-      );
     const appUrl = val(e, "NEXT_PUBLIC_APP_URL")?.replace(/\/$/, "");
     if (appUrl) {
       const want = `${appUrl}/api/stripe/webhook`;

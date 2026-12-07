@@ -41,23 +41,15 @@ No accounts and no emails are stored by us. Stripe keeps the receipt and email.
 
 ## Step 2: Work in test mode (sandbox) first
 
-Make sure the dashboard is in **Test mode** (toggle top-right) or a **Sandbox**. Everything in steps 3–5 must be done
-in test mode first. You'll redo steps 3–5 in live mode at the end. Test and live keys, prices and webhooks are
+Make sure the dashboard is in **Test mode** (toggle top-right) or a **Sandbox**. Everything in steps 4–5 must be done
+in test mode first. You'll redo steps 4–5 in live mode at the end. Test and live keys and webhooks are
 completely separate.
 
-## Step 3: Create the product and price
+## Step 3: Set the price
 
-1. Open **Product catalog → + Add product**.
-2. Fill in:
-   - **Name:** `Side by Side Pro`
-   - **Description:** `Every layout and frame, forever. One-time unlock.`
-   - **Image:** optional; a screenshot of a strip works nicely.
-3. Under pricing choose **One-off** (not recurring) and enter the amount, e.g. **4.99 USD**.
-4. Save. Open the price you just created and copy its **Price ID**. It starts with `price_...`.
-
-   → This is your `STRIPE_PRO_PRICE_ID`.
-
-5. If you choose a different amount, also set `NEXT_PUBLIC_PRO_PRICE_LABEL` (e.g. `€4.99`) so the website shows the same price.
+There's nothing to create in Stripe. Checkout charges the price shown on the site, read from
+`NEXT_PUBLIC_PRO_PRICE_LABEL` (default `$4.99`). Use a form like `$4.99`, `€4.99`, `£4.99` or `4.99 CAD`.
+Each payment shows up in Stripe as **Side by Side Pro**.
 
 ## Step 4: Create an API key
 
@@ -96,8 +88,7 @@ live values for **Production**.
 | --- | --- |
 | `STRIPE_SECRET_KEY` | `rk_test_...` or `sk_test_...` (live: `rk_live_...`) |
 | `STRIPE_WEBHOOK_SECRET` | `whsec_...` from step 5 |
-| `STRIPE_PRO_PRICE_ID` | `price_...` from step 3 |
-| `NEXT_PUBLIC_PRO_PRICE_LABEL` | e.g. `$4.99` |
+| `NEXT_PUBLIC_PRO_PRICE_LABEL` | e.g. `$4.99` (this is what checkout charges) |
 | `NEXT_PUBLIC_APP_URL` | e.g. `https://side-by-side.vercel.app` (no trailing slash) |
 | `LICENSE_SECRET` | output of `openssl rand -base64 48` |
 
@@ -140,7 +131,7 @@ Then run `npm run dev` in another terminal.
 Once Stripe has activated your account:
 
 1. Switch the dashboard to **Live mode**.
-2. Repeat **step 3** (product and price), **step 4** (restricted key) and **step 5** (webhook pointing at your production domain).
+2. Repeat **step 4** (restricted key) and **step 5** (webhook pointing at your production domain).
 3. Put the **live** values into Vercel's **Production** environment variables and redeploy.
 4. Make one real purchase yourself, then refund it, to confirm everything is wired up.
 
