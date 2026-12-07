@@ -1,6 +1,7 @@
 "use client";
 
 import { haptic } from "@/lib/client/feel";
+import { countdownTick, shutterSound, unlockSound } from "@/lib/client/sound";
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
 import { useModalDialog } from "@/hooks/useModalDialog";
 import { useSwipe } from "@/hooks/useSwipe";
@@ -35,6 +36,8 @@ type Facing = "user" | "environment";
 type ShootMode = "one" | "all";
 
 const TIMERS = [0, 3, 5, 10];
+/** With the countdown off, shots in a row still leave a moment to change pose. */
+const GAP_WITHOUT_COUNTDOWN = 2;
 const RING_TONES = [
   { id: "cool", name: "Cool", rgb: "226 236 255" },
   { id: "day", name: "Daylight", rgb: "255 255 255" },
@@ -62,7 +65,6 @@ export function CameraDialog({ open, targets, onCapture, onClose, filter, onFilt
   const [facing, setFacing] = useState<Facing>("user");
   const [mirror, setMirror] = useState(true);
   const [timer, setTimer] = useState(3);
-  const [gap, setGap] = useState(2);
   const [mode, setMode] = useState<ShootMode>("all");
   const [flash, setFlash] = useState(false);
   const [torch, setTorch] = useState(false);
@@ -89,6 +91,55 @@ export function CameraDialog({ open, targets, onCapture, onClose, filter, onFilt
   const [guideError, setGuideError] = useState<string | null>(null);
   const [unlocking, setUnlocking] = useState(false);
   const unlockedRef = useRef(new Set<string>());
+  const [modeHint, setModeHint] = useState<{
+    text: string;
+    key: number;
+  } | null>(null);
+  const hintTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const showModeHint = useCallback(
+    (m: ShootMode, seconds: number) => {
+      if (targets.length === 0) return;
+      if (hintTimer.current) clearTimeout(hintTimer.current);
+      const all = m === "all" && targets.length > 1;
+      const text = all
+        ? seconds
+          ? `Takes all ${targets.length}, with a ${seconds}s countdown before each`
+          : `Takes all ${targets.length}, ${GAP_WITHOUT_COUNTDOWN}s apart`
+        : seconds
+          ? `Takes one photo after a ${seconds}s countdown`
+          : "Takes one photo right away";
+      setModeHint({ text, key: Date.now() });
+      hintTimer.current = setTimeout(() => setModeHint(null), 2200);
+    },
+    [targets.length],
+  );
+
+  useEffect(() => {
+    if (!ready) return;
+    // A reminder of the shooting mode each time the camera is ready.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    showModeHint(mode, timer);
+    // Only when the camera becomes ready, not on every setting change.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready]);
+
+  useEffect(
+    () => () => {
+      if (hintTimer.current) clearTimeout(hintTimer.current);
+    },
+    [],
+  );
+
+  const filtersRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    filtersRef.current?.querySelector(".filter-pill.on")?.scrollIntoView({
+      inline: "center",
+      block: "nearest",
+      behavior: "smooth",
+    });
+  }, [open, filter]);
 
   const stop = useCallback(() => {
     streamRef.current?.getTracks().forEach((t) => t.stop());
@@ -111,7 +162,11 @@ export function CameraDialog({ open, targets, onCapture, onClose, filter, onFilt
       }
       try {
         const stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: facing, width: { ideal: 1920 }, height: { ideal: 1440 } },
+          video: {
+            facingMode: facing,
+            width: { ideal: 1920 },
+            height: { ideal: 1440 },
+          },
           audio: false,
         });
         if (cancelled) {
@@ -144,6 +199,7 @@ export function CameraDialog({ open, targets, onCapture, onClose, filter, onFilt
 
   async function openPicker() {
     setPicker((p) => !p);
+    setMore(false);
     setGuideError(null);
     if (isPro) return;
     try {
@@ -201,7 +257,9 @@ export function CameraDialog({ open, targets, onCapture, onClose, filter, onFilt
     const track = streamRef.current?.getVideoTracks()[0];
     if (!track) return;
     try {
-      await track.applyConstraints({ advanced: [{ torch: on } as MediaTrackConstraintSet] });
+      await track.applyConstraints({
+        advanced: [{ torch: on } as MediaTrackConstraintSet],
+      });
     } catch {
       setTorch(false);
     }
@@ -212,6 +270,7 @@ export function CameraDialog({ open, targets, onCapture, onClose, filter, onFilt
     if (flash && torch) {
       await setTorchOn(true);
       await wait(350);
+      shutterSound();
       const photo = await captureVideoFrame(video, mirrored);
       void setTorchOn(false);
       return photo;
@@ -219,12 +278,14 @@ export function CameraDialog({ open, targets, onCapture, onClose, filter, onFilt
     if (flash) {
       setScreenFlash(true);
       await wait(220);
+      shutterSound();
       const photo = await captureVideoFrame(video, mirrored);
       setScreenFlash(false);
       return photo;
     }
     setShutterKey((k) => k + 1);
     haptic("shutter");
+    shutterSound();
     return captureVideoFrame(video, mirrored);
   }
 
@@ -234,6 +295,7 @@ export function CameraDialog({ open, targets, onCapture, onClose, filter, onFilt
     const queue = mode === "all" ? targets : targets.slice(0, 1);
     if (queue.length === 0) return;
     abortRef.current = false;
+    unlockSound();
     setShooting(true);
     setTotal(queue.length);
     const poses = poseList(queue.length);
@@ -242,11 +304,12 @@ export function CameraDialog({ open, targets, onCapture, onClose, filter, onFilt
         setShot(s + 1);
         setPrompt(poses[s] ?? null);
         setAnnounce(`Photo ${s + 1} of ${queue.length}${poses[s] ? `. Pose: ${poses[s]}` : ""}`);
-        const seconds = s === 0 ? timer : gap;
+        const seconds = s === 0 || timer ? timer : GAP_WITHOUT_COUNTDOWN;
         for (let c = seconds; c > 0; c--) {
           if (abortRef.current) return;
           setCount(c);
           haptic("select");
+          countdownTick(c);
           await wait(1000);
         }
         if (abortRef.current) return;
@@ -331,7 +394,8 @@ export function CameraDialog({ open, targets, onCapture, onClose, filter, onFilt
               aria-pressed={ring}
               onClick={() => {
                 setRing((r) => !r);
-                if (!ring) setMore(true);
+                setPicker(false);
+                setMore(!ring);
               }}
               title="Ring light: a soft glow around the preview. Turn your screen brightness up for the best light."
             >
@@ -342,6 +406,19 @@ export function CameraDialog({ open, targets, onCapture, onClose, filter, onFilt
               <Icon name="grid" />
               <span className="visually-hidden">Grid</span>
             </button>
+            {facing === "user" && (
+              <button
+                type="button"
+                className={`icon-btn${mirror ? " on" : ""}`}
+                aria-pressed={mirror}
+                onClick={() => setMirror((m) => !m)}
+                disabled={shooting}
+                title={mirror ? "Mirror: on. Photos look like a mirror." : "Mirror: off. Photos look the way others see you."}
+              >
+                <Icon name="mirror" />
+                <span className="visually-hidden">Mirror photos</span>
+              </button>
+            )}
             <button
               type="button"
               className="icon-btn"
@@ -357,14 +434,20 @@ export function CameraDialog({ open, targets, onCapture, onClose, filter, onFilt
 
         <div
           className={`capture-stage${ring ? " ring" : ""}`}
-          style={ring ? ({ "--ring": `rgb(${RING_TONES.find((t) => t.id === ringTone)!.rgb} / ${ringLevel / 100})` } as React.CSSProperties) : undefined}
+          style={
+            ring
+              ? ({
+                  "--ring": `rgb(${RING_TONES.find((t) => t.id === ringTone)!.rgb} / ${ringLevel / 100})`,
+                } as React.CSSProperties)
+              : undefined
+          }
         >
           {error ? (
             <p className="capture-error" role="alert">
               {error}
             </p>
           ) : (
-            <div className="capture-view" {...(picker ? {} : filterSwipe)}>
+            <div className="capture-view" {...(picker || more ? {} : filterSwipe)}>
               <video
                 ref={videoRef}
                 playsInline
@@ -385,7 +468,7 @@ export function CameraDialog({ open, targets, onCapture, onClose, filter, onFilt
                   </button>
                 </div>
               )}
-              {ready && !guidePose && !picker && !shooting && !poseTipDismissed && (
+              {ready && !guidePose && !picker && !shooting && !more && !poseTipDismissed && (
                 <div className="guide-chip pose-tip">
                   <button type="button" className="btn-link" onClick={openPicker}>
                     <Icon name="guide" size={16} />
@@ -404,6 +487,29 @@ export function CameraDialog({ open, targets, onCapture, onClose, filter, onFilt
               <div key={`flash-${shutterKey}`} className={`flash${shutterKey ? " on" : ""}`} aria-hidden="true" />
               {prompt && <div className="pose-prompt">{prompt}</div>}
               {!ready && !error && <div className="capture-loading">Starting camera…</div>}
+              {more && ring && (
+                <div id="capture-options" className="capture-options" role="group" aria-label="Ring light settings">
+                  {ring && (
+                    <div className="ring-options">
+                      <span className="ring-options-label">Ring light</span>
+                      <div className="seg" role="radiogroup" aria-label="Ring light tone">
+                        {RING_TONES.map((t) => (
+                          <label key={t.id} className={ringTone === t.id ? "on" : undefined}>
+                            <input type="radio" name="ring-tone" checked={ringTone === t.id} onChange={() => setRingTone(t.id)} />
+                            {t.name}
+                          </label>
+                        ))}
+                      </div>
+                      <label className="range-field">
+                        <span>
+                          Brightness <strong>{ringLevel}%</strong>
+                        </span>
+                        <input type="range" min={30} max={100} step={5} value={ringLevel} onChange={(e) => setRingLevel(Number(e.target.value))} />
+                      </label>
+                    </div>
+                  )}
+                </div>
+              )}
               {picker && (
                 <div id="guide-picker" className="guide-picker" role="dialog" aria-label="Choose a pose guide">
                   <div className="guide-picker-head">
@@ -477,7 +583,7 @@ export function CameraDialog({ open, targets, onCapture, onClose, filter, onFilt
           </p>
         </div>
 
-        <div className="capture-filters" role="radiogroup" aria-label="Photo look">
+        <div ref={filtersRef} className="capture-filters" role="radiogroup" aria-label="Photo look">
           {FILTERS.map((f) => (
             <label key={f.id} className={`filter-pill${filter === f.id ? " on" : ""}`}>
               <input type="radio" name="capture-filter" checked={filter === f.id} onChange={() => onFilter?.(f.id)} disabled={!onFilter || shooting} />
@@ -489,10 +595,24 @@ export function CameraDialog({ open, targets, onCapture, onClose, filter, onFilt
         </div>
 
         <footer className="capture-controls">
-          <div className="seg" role="radiogroup" aria-label="Countdown">
+          {modeHint && !shooting && (
+            <span key={modeHint.key} className="mode-hint" aria-hidden="true">
+              {modeHint.text}
+            </span>
+          )}
+          <div className="seg" role="radiogroup" aria-label="Countdown before each photo">
             {TIMERS.map((s) => (
               <label key={s} className={timer === s ? "on" : undefined}>
-                <input type="radio" name="timer" checked={timer === s} onChange={() => setTimer(s)} disabled={shooting} />
+                <input
+                  type="radio"
+                  name="timer"
+                  checked={timer === s}
+                  onChange={() => {
+                    setTimer(s);
+                    showModeHint(mode, s);
+                  }}
+                  disabled={shooting}
+                />
                 {s ? `${s}s` : "Off"}
               </label>
             ))}
@@ -510,68 +630,50 @@ export function CameraDialog({ open, targets, onCapture, onClose, filter, onFilt
 
           <div className="seg" role="radiogroup" aria-label="How many photos">
             <label className={mode === "one" ? "on" : undefined}>
-              <input type="radio" name="shoot-mode" checked={mode === "one"} onChange={() => setMode("one")} disabled={shooting} />
+              <input
+                type="radio"
+                name="shoot-mode"
+                checked={mode === "one"}
+                onChange={() => {
+                  setMode("one");
+                  showModeHint("one", timer);
+                }}
+                disabled={shooting}
+              />
               One
             </label>
             <label className={mode === "all" ? "on" : undefined}>
-              <input type="radio" name="shoot-mode" checked={mode === "all"} onChange={() => setMode("all")} disabled={shooting || targets.length < 2} />
+              <input
+                type="radio"
+                name="shoot-mode"
+                checked={mode === "all"}
+                onChange={() => {
+                  setMode("all");
+                  showModeHint("all", timer);
+                }}
+                disabled={shooting || targets.length < 2}
+              />
               All{targets.length > 1 ? ` ${targets.length}` : ""}
             </label>
           </div>
         </footer>
 
-        <div className="capture-more">
-          <button type="button" className="btn-link" aria-expanded={more} onClick={() => setMore((m) => !m)}>
-            {more ? "Fewer options" : "More options"}
-          </button>
-          {more && (
-            <div className="capture-options">
-              {ring && (
-                <div className="ring-options">
-                  <span className="ring-options-label">Ring light</span>
-                  <div className="seg" role="radiogroup" aria-label="Ring light tone">
-                    {RING_TONES.map((t) => (
-                      <label key={t.id} className={ringTone === t.id ? "on" : undefined}>
-                        <input type="radio" name="ring-tone" checked={ringTone === t.id} onChange={() => setRingTone(t.id)} />
-                        {t.name}
-                      </label>
-                    ))}
-                  </div>
-                  <label className="range-field">
-                    <span>
-                      Brightness <strong>{ringLevel}%</strong>
-                    </span>
-                    <input type="range" min={30} max={100} step={5} value={ringLevel} onChange={(e) => setRingLevel(Number(e.target.value))} />
-                  </label>
-                </div>
-              )}
-              <label className="range-field">
-                <span>
-                  Time between photos <strong>{gap}s</strong>
-                </span>
-                <input type="range" min={1} max={6} step={1} value={gap} onChange={(e) => setGap(Number(e.target.value))} disabled={shooting} />
-              </label>
-              <label className="select-field">
-                <span>Pose ideas</span>
-                <select value={prompts} onChange={(e) => setPrompts(e.target.value)} disabled={shooting}>
-                  <option value="random">Surprise me</option>
-                  {POSE_SEQUENCES.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.title}
-                    </option>
-                  ))}
-                  <option value="off">Off</option>
-                </select>
-              </label>
-              {facing === "user" && (
-                <label className="switch">
-                  <input type="checkbox" checked={mirror} onChange={(e) => setMirror(e.target.checked)} disabled={shooting} />
-                  <span>Mirror photos</span>
-                </label>
-              )}
-            </div>
-          )}
-        </div>
+        {ring && (
+          <div className="capture-more">
+            <button
+              type="button"
+              className="btn-link"
+              aria-expanded={more}
+              aria-controls="capture-options"
+              onClick={() => {
+                setMore((m) => !m);
+                setPicker(false);
+              }}
+            >
+              {more ? "Hide ring light settings" : "Ring light settings"}
+            </button>
+          </div>
+        )}
       </div>
     </dialog>
   );

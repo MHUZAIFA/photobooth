@@ -2759,11 +2759,14 @@ dialog.capture::backdrop {
 }
 .capture-filters {
   display: flex;
-  gap: 0.5rem;
+  gap: 0.4rem;
+  justify-self: center;
+  width: min(100%, 56rem);
   overflow-x: auto;
   scrollbar-width: none;
-  padding: 0.2rem 0.1rem;
+  padding: 0.2rem 1.5rem;
   justify-content: safe center;
+  mask-image: linear-gradient(to right, transparent, #000 1.5rem, #000 calc(100% - 1.5rem), transparent);
 }
 .capture-filters::-webkit-scrollbar {
   display: none;
@@ -2807,10 +2810,58 @@ dialog.capture::backdrop {
   align-items: center;
   gap: 1rem;
 }
-.capture-controls .seg:first-child {
+.capture-controls {
+  position: relative;
+}
+.mode-hint {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 0.6rem);
+  z-index: 5;
+  padding: 0.4rem 0.8rem;
+  border-radius: 999px;
+  background: #f2f2f2;
+  color: #111;
+  font-size: 0.82rem;
+  font-weight: 500;
+  white-space: nowrap;
+  pointer-events: none;
+  animation: modeHint 2.2s ease both;
+}
+.mode-hint::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  translate: -50% 0;
+  border: 6px solid transparent;
+  border-top-color: #f2f2f2;
+}
+@keyframes modeHint {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 4px);
+  }
+  10%,
+  85% {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, 0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mode-hint {
+    animation: none;
+    transform: translateX(-50%);
+  }
+}
+.capture-controls .seg:first-of-type {
   justify-self: end;
 }
-.capture-controls .seg:last-child {
+.capture-controls .seg:last-of-type {
   justify-self: start;
 }
 .seg {
@@ -2882,6 +2933,15 @@ dialog.capture .shutter:active {
   font-size: 0.85rem;
 }
 .capture-options {
+  position: absolute;
+  left: 50%;
+  bottom: 0.75rem;
+  z-index: 4;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100% - 1.5rem);
+  max-height: calc(100% - 1.5rem);
+  overflow-y: auto;
   display: flex;
   flex-wrap: wrap;
   gap: 1rem 1.6rem;
@@ -2889,8 +2949,14 @@ dialog.capture .shutter:active {
   justify-content: center;
   padding: 0.9rem 1.1rem;
   border-radius: 14px;
-  background: rgb(255 255 255 / 0.06);
-  animation: fadeIn 0.25s ease;
+  background: rgb(18 18 18 / 0.82);
+  color: #f2f2f2;
+  backdrop-filter: blur(10px);
+  animation: fadeIn 0.2s ease;
+}
+.capture-options .ring-options:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
 }
 .capture-options .range-field {
   min-width: 200px;
@@ -2921,8 +2987,8 @@ dialog.capture .shutter:active {
     justify-items: center;
     gap: 0.75rem;
   }
-  .capture-controls .seg:first-child,
-  .capture-controls .seg:last-child {
+  .capture-controls .seg:first-of-type,
+  .capture-controls .seg:last-of-type {
     justify-self: center;
   }
   .capture-controls .shutter {
@@ -3986,7 +4052,7 @@ dialog.viewer::backdrop {
   .capture-shell {
     padding: 0 0 calc(0.75rem + env(safe-area-inset-bottom));
     gap: 0.5rem;
-    grid-template-rows: auto minmax(0, 1fr) auto auto auto;
+    grid-template-rows: minmax(0, 1fr) auto auto auto;
   }
   .capture-top {
     padding: calc(0.4rem + env(safe-area-inset-top)) 0.6rem 0;
@@ -4031,11 +4097,11 @@ dialog.viewer::backdrop {
     grid-area: shutter;
     justify-self: center;
   }
-  .capture-controls .seg:first-child {
+  .capture-controls .seg:first-of-type {
     grid-area: timer;
     justify-self: end;
   }
-  .capture-controls .seg:last-child {
+  .capture-controls .seg:last-of-type {
     grid-area: mode;
     justify-self: start;
   }
@@ -4048,7 +4114,48 @@ dialog.viewer::backdrop {
     height: 70px;
   }
   .capture-options {
-    margin-inline: 0.75rem;
+    bottom: 0.6rem;
+    width: calc(100% - 1.2rem);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.9rem;
+    justify-items: stretch;
+  }
+  .capture-options .switch {
+    justify-self: start;
+  }
+  .capture-options .range-field,
+  .capture-options .select-field {
+    min-width: 0;
+  }
+  .capture-options select {
+    width: 100%;
+  }
+  .capture-shell {
+    position: relative;
+  }
+  .capture-top {
+    position: absolute;
+    inset: 0 0 auto;
+    z-index: 6;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    row-gap: 0.35rem;
+    padding-bottom: 1.4rem;
+    background: linear-gradient(rgb(0 0 0 / 0.55), transparent);
+    pointer-events: none;
+  }
+  .capture-top > * {
+    pointer-events: auto;
+  }
+  .capture-top .capture-title {
+    order: 3;
+    flex-basis: 100%;
+    font-size: 0.85rem;
+    text-shadow: 0 1px 6px rgb(0 0 0 / 0.6);
+  }
+  .guide-picker {
+    top: calc(6rem + env(safe-area-inset-top));
   }
 }
 @media (max-height: 520px) and (orientation: landscape) {
@@ -4069,8 +4176,8 @@ dialog.viewer::backdrop {
     justify-items: center;
     align-content: center;
   }
-  .capture-controls .seg:first-child,
-  .capture-controls .seg:last-child,
+  .capture-controls .seg:first-of-type,
+  .capture-controls .seg:last-of-type,
   .capture-controls .shutter {
     grid-area: auto;
     justify-self: center;
@@ -4326,6 +4433,9 @@ dialog.viewer::backdrop {
   border-radius: 999px;
 }
 .pose-tip .btn-link {
+  min-height: 0;
+  padding: 0;
+  background: none;
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
