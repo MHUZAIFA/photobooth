@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { safeEqual, sha256Hex, signPayload, tokenMatchesHash, verifyPayload } from "./crypto";
 import { z } from "zod";
-import { assertSameOrigin, bearerToken, captionHeader, HttpError, readBytes } from "./http";
+import { accessKey, assertSameOrigin, bearerToken, captionHeader, HttpError, readBytes } from "./http";
 import { MemoryKV } from "./kv";
 import {
   activeLicenseFromCookie,
@@ -80,6 +80,13 @@ describe("http helpers", () => {
     expect(bearerToken(new Request("http://x", { headers: { authorization: "Basic abc" } }))).toBeNull();
     expect(bearerToken(new Request("http://x"))).toBeNull();
   });
+
+  it("reads booth keys from their own header, never Authorization", () => {
+    expect(accessKey(new Request("http://x", { headers: { "x-access-key": "abc" } }))).toBe("abc");
+    expect(accessKey(new Request("http://x", { headers: { authorization: "Bearer abc" } }))).toBeNull();
+    expect(accessKey(new Request("http://x", { headers: { "x-access-key": "" } }))).toBeNull();
+  });
+
   it("refuses cross-site requests", () => {
     const ok = new Request("http://app.test/api", { method: "POST", headers: { origin: "http://app.test", host: "app.test" } });
     expect(() => assertSameOrigin(ok)).not.toThrow();

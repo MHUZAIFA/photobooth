@@ -33,6 +33,15 @@ export function handle<A extends unknown[]>(fn: (...args: A) => Promise<Response
   };
 }
 
+/**
+ * A booth or gallery key. It has its own header because Clerk reads any
+ * Authorization: Bearer header as a Clerk session, which signs the person out for that request.
+ */
+export function accessKey(req: Request): string | null {
+  const t = req.headers.get("x-access-key")?.trim();
+  return t && t.length <= 256 ? t : null;
+}
+
 export function bearerToken(req: Request): string | null {
   const h = req.headers.get("authorization");
   if (!h?.startsWith("Bearer ")) return null;

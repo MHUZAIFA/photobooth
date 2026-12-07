@@ -30,7 +30,7 @@ export async function request<T>(path: string, { token, headers, ...rest }: Requ
     res = await fetch(path, {
       cache: "no-store",
       ...rest,
-      headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}), ...headers },
+      headers: { ...(token ? { "x-access-key": token } : {}), ...headers },
     });
   } catch {
     throw new ApiError(0, OFFLINE);

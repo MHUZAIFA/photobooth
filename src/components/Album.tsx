@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { stripApi, type StripMeta } from "@/lib/client/api";
+import { stripApi, type AlbumStrip } from "@/lib/client/api";
 import { SignInToKeep, useAccount } from "./Account";
 import { FREE_ALBUM_STRIPS } from "@/lib/pricing";
 import { usePro, useToast } from "./Providers";
@@ -13,7 +13,7 @@ export function Album() {
   const account = useAccount();
   const toast = useToast();
   const { pro } = usePro();
-  const [items, setItems] = useState<StripMeta[] | null>(null);
+  const [items, setItems] = useState<AlbumStrip[] | null>(null);
   const [qrFor, setQrFor] = useState<string | null>(null);
   const [confirming, setConfirming] = useState<string | null>(null);
   const [missing, setMissing] = useState<Set<string>>(() => new Set());
@@ -178,9 +178,19 @@ export function Album() {
                             <figcaption className="album-bar">
                               <span className="album-text">
                                 {it.caption && <strong>{it.caption}</strong>}
-                                <span>{when}</span>
+                                <span>{it.booth ? `${when} · Waiting for your person` : when}</span>
                               </span>
                               <span className="album-buttons">
+                                {it.booth && (
+                                  <Link
+                                    className="album-btn"
+                                    href={`/s/${it.booth}?step=layout`}
+                                    aria-label={`Get the invite link for ${name}`}
+                                    title="Get the invite link"
+                                  >
+                                    <Icon name="link" size={18} />
+                                  </Link>
+                                )}
                                 <button type="button" className="album-btn" aria-label={`QR code for ${name}`} title="QR code" onClick={() => setQrFor(it.id)}>
                                   <Icon name="qr" size={18} />
                                 </button>
@@ -218,7 +228,7 @@ export function Album() {
   );
 }
 
-type DayCell = { key: string; day: number; label: string; strips: StripMeta[] };
+type DayCell = { key: string; day: number; label: string; strips: AlbumStrip[] };
 type Month = { key: string; label: string; count: number; cells: (DayCell | null)[] };
 
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -231,9 +241,9 @@ function weekdayNames() {
   return Array.from({ length: 7 }, (_, i) => new Date(2024, 0, 1 + i).toLocaleDateString(undefined, { weekday: "short" }));
 }
 
-function byMonth(items: StripMeta[]): Month[] {
+function byMonth(items: AlbumStrip[]): Month[] {
   const sorted = [...items].sort((a, b) => b.createdAt - a.createdAt);
-  const groups = new Map<string, StripMeta[]>();
+  const groups = new Map<string, AlbumStrip[]>();
   for (const it of sorted) {
     const d = new Date(it.createdAt);
     const k = `${d.getFullYear()}-${pad(d.getMonth() + 1)}`;

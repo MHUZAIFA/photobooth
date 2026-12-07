@@ -11,7 +11,7 @@ import { Icon } from "../Icon";
 import { QrCode } from "../QrCode";
 import { sessionApi } from "@/lib/client/api";
 import { errorText } from "@/lib/client/request";
-import { forgetBooth, guestLink } from "./boothStore";
+import { forgetBooth, guestLink, loadBooth, saveBooth } from "./boothStore";
 import { progressOf } from "./BoothWatcher";
 
 interface Props {
@@ -61,12 +61,16 @@ export function SharePanel({ id, role, token, guestToken, layout, view, expiresA
   const [link, setLink] = useState<string | null>(null);
   const [showQr, setShowQr] = useState(false);
   const [canAsk, setCanAsk] = useState(false);
+  const [renewing, setRenewing] = useState(false);
+  const [looked, setLooked] = useState(false);
   const progress = progressOf(view, role);
 
   useEffect(() => {
-    // Built after mount because it needs window.location and the Notification API.
+    // Built after mount because it needs window.location, this device's storage and the Notification API.
+    const key = guestToken ?? loadBooth(id)?.guestToken;
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (guestToken) setLink(guestLink(window.location.origin, id, guestToken));
+    if (key) setLink(guestLink(window.location.origin, id, key));
+    setLooked(true);
     setCanAsk(canAskToNotify());
   }, [id, guestToken]);
 
@@ -83,6 +87,20 @@ export function SharePanel({ id, role, token, guestToken, layout, view, expiresA
     } else void copy();
   }
 
+  async function renewLink() {
+    setRenewing(true);
+    try {
+      const { guestToken: fresh } = await sessionApi.renewInvite(id, token);
+      const stored = loadBooth(id);
+      if (stored) saveBooth(id, { ...stored, guestToken: fresh });
+      setLink(guestLink(window.location.origin, id, fresh));
+    } catch (e) {
+      toast(errorText(e, "Couldn't make a new link."), "error");
+    } finally {
+      setRenewing(false);
+    }
+  }
+
   async function destroy() {
     try {
       await sessionApi.destroy(id, token);
@@ -95,6 +113,7 @@ export function SharePanel({ id, role, token, guestToken, layout, view, expiresA
   }
 
   const showLink = role === "a" && link && !progress.ready;
+  const linkElsewhere = role === "a" && looked && !link && !progress.ready;
 
   return (
     <section className={`share-panel${compact ? " is-compact" : ""}`} aria-labelledby="share-title">
@@ -137,6 +156,18 @@ export function SharePanel({ id, role, token, guestToken, layout, view, expiresA
             </button>
           </div>
           {showQr && <QrCode value={link} size={150} label="QR code with the invite link" />}
+        </div>
+      )}
+
+      {linkElsewhere && (
+        <div className="share-link">
+          <p className="status">The link was made on another device. A new link replaces it, and the old one stops working.</p>
+          <div className="btn-row">
+            <button type="button" className="btn btn-primary btn-small" onClick={() => void renewLink()} disabled={renewing}>
+              <Icon name="link" size={16} />
+              {renewing ? "Making a link…" : "Make a new link"}
+            </button>
+          </div>
         </div>
       )}
 

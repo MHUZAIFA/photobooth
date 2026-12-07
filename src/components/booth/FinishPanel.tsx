@@ -109,13 +109,14 @@ export function FinishPanel({ state, locked, pro, onNeedPro, onGetPro, proItems,
   }, []);
 
   /** Uploads the strip once per version, then reuses the same link. */
+  const boothId = remote?.role === "a" ? remote.id : undefined;
   const ensureHosted = useCallback(async (): Promise<HostedStrip> => {
     const sig = stripSignature(state, watermark);
     if (hosted?.sig === sig) return hosted.strip;
-    const strip = await hostStrip(state, watermark, hosted?.strip);
+    const strip = await hostStrip(state, watermark, hosted?.strip, boothId);
     onHosted({ sig, strip });
     return strip;
-  }, [state, watermark, hosted, onHosted]);
+  }, [state, watermark, hosted, onHosted, boothId]);
 
   const guard = (fn: () => Promise<void>, label: string) => async () => {
     if (locked) return onNeedPro();

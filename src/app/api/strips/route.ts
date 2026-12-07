@@ -4,6 +4,7 @@ import { deps } from "@/server/deps";
 import { captionHeader, guardMutation, handle, json, readBytes } from "@/server/http";
 import { isProRequest } from "@/server/auth";
 import { LIMITS } from "@/server/ratelimit";
+import { isBoothCreator } from "@/server/sessions";
 import { createStrip, toPublic } from "@/server/strips";
 import { currentUserId } from "@/server/user";
 import { captionSchema } from "@/server/validation";
@@ -26,7 +27,9 @@ export const POST = handle(async (req: Request) => {
   const sourceHeader = req.headers.get("x-source");
   const source = sourceHeader && SOURCE.test(sourceHeader) ? sourceHeader : undefined;
   const d = deps();
-  const { record, deleteKey, albumFull } = await createStrip(d, await readBytes(req, MAX_UPLOAD_BYTES), { owner, caption, isPro, replaces, source });
+  const boothHeader = req.headers.get("x-booth");
+  const boothId = owner && boothHeader && ID.test(boothHeader) && (await isBoothCreator(d, boothHeader, owner)) ? boothHeader : undefined;
+  const { record, deleteKey, albumFull } = await createStrip(d, await readBytes(req, MAX_UPLOAD_BYTES), { owner, caption, isPro, replaces, source, boothId });
   await audit(d.kv, {
     category: "content",
     action: replaces?.id === record.id ? "strip.updated" : "strip.saved",

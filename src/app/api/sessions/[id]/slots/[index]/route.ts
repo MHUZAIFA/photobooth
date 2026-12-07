@@ -3,7 +3,7 @@ import { normalizeCrop } from "@/lib/geometry";
 import { MAX_UPLOAD_BYTES } from "@/lib/image";
 import { announceProgress } from "@/server/boothNews";
 import { deps, imageResponse, requireId, viewer } from "@/server/deps";
-import { bearerToken, enforceLimit, guardMutation, handle, HttpError, json, readBody, readBytes } from "@/server/http";
+import { accessKey, enforceLimit, guardMutation, handle, HttpError, json, readBody, readBytes } from "@/server/http";
 import { deliver, siteOrigin } from "@/server/notify";
 import { LIMITS } from "@/server/ratelimit";
 import { clearSlot, putSlotPhoto, readSlot, requireSession, setSlotCrop } from "@/server/sessions";
@@ -16,7 +16,7 @@ async function resolve(req: Request, ctx: Ctx) {
   const parsedIndex = slotIndexSchema.safeParse(index);
   if (!parsedIndex.success) throw new HttpError(404, "Not found.");
   const d = deps();
-  const session = await requireSession(d, requireId(id), bearerToken(req), await viewer());
+  const session = await requireSession(d, requireId(id), accessKey(req), await viewer());
   return { d, session, index: parsedIndex.data };
 }
 

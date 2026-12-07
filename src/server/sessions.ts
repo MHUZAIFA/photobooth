@@ -103,9 +103,8 @@ export async function loadSession(deps: Deps, id: string): Promise<{ meta: Store
   if (!raw?.meta) return null;
   const stored = JSON.parse(raw.meta) as StoredMeta;
   // Older booths were saved before text styling existed; fill in defaults.
-  const { users: _ignored, ...rest } = stored;
   const users = { ...(raw[userField("a")] ? { a: raw[userField("a")] } : {}), ...(raw[userField("b")] ? { b: raw[userField("b")] } : {}) };
-  const meta: StoredMeta = { ...rest, settings: normalizeSettings(stored.settings, getLayout(stored.layoutId)), users };
+  const meta: StoredMeta = { ...stored, settings: normalizeSettings(stored.settings, getLayout(stored.layoutId)), users };
   // Redis expiry is the real guard; this covers clock edges and the in-memory store.
   if (meta.expiresAt <= (deps.now ?? Date.now)()) return null;
   const slots = new Map<number, StoredSlot>();
@@ -164,6 +163,31 @@ export async function requireSession(deps: Deps, id: string, token: string | nul
 export function halfDone(meta: StoredMeta, slots: Map<number, StoredSlot>, role: Role): boolean {
   const layout = getLayout(meta.layoutId);
   return layout.owners.every((owner, i) => owner !== role || slots.has(i));
+}
+
+/** Whether this account started the booth and it's still open. */
+export async function isBoothCreator(deps: Deps, id: string, userId: string): Promise<boolean> {
+  const loaded = await loadSession(deps, id);
+  return loaded?.meta.users?.a === userId;
+}
+
+/** The creator's booth is open and the other person hasn't filled their half yet. */
+export async function waitingOnGuest(deps: Deps, id: string, userId: string): Promise<boolean> {
+  const loaded = await loadSession(deps, id);
+  return loaded?.meta.users?.a === userId && !halfDone(loaded.meta, loaded.slots, "b");
+}
+
+/**
+ * Makes a fresh invite link for the creator, for when the old one isn't on this device.
+ * Only a hash is stored, so the old link can't be rebuilt; it stops working.
+ */
+export async function renewGuestKey(deps: Deps, ctx: SessionContext): Promise<string> {
+  if (ctx.role !== "a") throw new HttpError(403, "Only the person who started the booth can make a new link.");
+  if (halfDone(ctx.meta, ctx.slots, "b")) throw new HttpError(409, "Your person has already added their photos.");
+  const guestToken = randomId(24);
+  ctx.meta = { ...ctx.meta, guestHash: sha256Hex(guestToken) };
+  await deps.kv.hset(key(ctx.meta.id), { meta: JSON.stringify(ctx.meta) });
+  return guestToken;
 }
 
 export async function markProShared(deps: Deps, ctx: SessionContext) {

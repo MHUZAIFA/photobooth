@@ -21,6 +21,11 @@ export interface StripMeta {
   saved: boolean;
 }
 
+export interface AlbumStrip extends StripMeta {
+  /** A shared booth still waiting for the other person's photos. */
+  booth?: string;
+}
+
 export interface HostedStripResponse extends StripMeta {
   deleteKey: string | null;
   /** A free account's album was full, so this copy is kept for 24 hours instead. */
@@ -43,6 +48,7 @@ export const sessionApi = {
   get: (id: string, token: string) => request<SessionView>(`/api/sessions/${id}`, { token }),
   updateSettings: (id: string, token: string, patch: Partial<StripSettings>) =>
     request<SessionView>(`/api/sessions/${id}`, { ...jsonBody("PATCH", patch), token }),
+  renewInvite: (id: string, token: string) => request<{ guestToken: string }>(`/api/sessions/${id}/invite`, { method: "POST", token }),
   destroy: (id: string, token: string) => request<{ deleted: boolean }>(`/api/sessions/${id}`, { ...DELETE, token }),
   upload: (id: string, token: string, index: number, blob: Blob) =>
     request<{ version: string; crop: Crop }>(`/api/sessions/${id}/slots/${index}`, { ...jpegBody("PUT", blob), token }),
@@ -68,20 +74,21 @@ export const galleryApi = {
 };
 
 export const stripApi = {
-  host: (jpeg: Blob, caption: string, opts: { replaces?: { id: string; deleteKey: string | null }; source?: string } = {}) =>
+  host: (jpeg: Blob, caption: string, opts: { replaces?: { id: string; deleteKey: string | null }; source?: string; booth?: string } = {}) =>
     request<HostedStripResponse>(
       "/api/strips",
       jpegBody("POST", jpeg, {
         ...captionHeader(caption),
         ...(opts.replaces ? { "x-replaces": opts.replaces.id, ...deleteKeyHeader(opts.replaces.deleteKey) } : {}),
         ...(opts.source ? { "x-source": opts.source } : {}),
+        ...(opts.booth ? { "x-booth": opts.booth } : {}),
       }),
     ),
   get: (id: string) => request<StripMeta & { mine: boolean }>(`/api/strips/${id}`),
   image: (id: string) => request<Blob>(`/api/strips/${id}/image`),
   claim: (id: string, deleteKey: string | null) => request<StripMeta>(`/api/strips/${id}/claim`, { method: "POST", headers: deleteKeyHeader(deleteKey) }),
   remove: (id: string, deleteKey: string | null = null) => request<{ deleted: true }>(`/api/strips/${id}`, { ...DELETE, headers: deleteKeyHeader(deleteKey) }),
-  album: () => request<{ items: StripMeta[] }>("/api/album"),
+  album: () => request<{ items: AlbumStrip[] }>("/api/album"),
 };
 
 export const proApi = {

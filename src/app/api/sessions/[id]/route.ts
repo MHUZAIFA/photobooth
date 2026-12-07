@@ -4,7 +4,7 @@ import { announceJoined, sharePro } from "@/server/boothNews";
 import { audit } from "@/server/audit";
 import { deps, requireId, viewer } from "@/server/deps";
 import { getEntry, toSessionView } from "@/server/gallery";
-import { bearerToken, enforceLimit, guardMutation, handle, json, readBody } from "@/server/http";
+import { accessKey, enforceLimit, guardMutation, handle, json, readBody } from "@/server/http";
 import { LIMITS } from "@/server/ratelimit";
 import { destroySession, markPro, requireSession, toView, updateSettings } from "@/server/sessions";
 import { deliver, siteOrigin } from "@/server/notify";
@@ -14,7 +14,7 @@ type Ctx = { params: Promise<{ id: string }> };
 
 async function load(req: Request, params: Ctx["params"]) {
   const d = deps();
-  return { d, session: await requireSession(d, requireId((await params).id), bearerToken(req), await viewer()) };
+  return { d, session: await requireSession(d, requireId((await params).id), accessKey(req), await viewer()) };
 }
 
 export const GET = handle(async (req: Request, { params }: Ctx) => {

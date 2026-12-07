@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { DEFAULT_TEXT } from "@/lib/text";
 import type { StripSettings } from "@/lib/api-types";
 import { MemoryBlobStore } from "./blob";
+import { getLayout, slotsForRole } from "@/lib/layouts";
 import { HttpError } from "./http";
 import { MemoryKV } from "./kv";
 import {
@@ -10,6 +11,7 @@ import {
   destroySession,
   putSlotPhoto,
   readSlot,
+  renewGuestKey,
   requireSession,
   SESSION_TTL_SECONDS,
   setSlotCrop,
@@ -129,5 +131,24 @@ describe("shared sessions", () => {
     await expect(requireSession(deps, created.id, created.creatorToken)).resolves.toBeTruthy();
     clock += 2000;
     await expectHttp(requireSession(deps, created.id, created.creatorToken), 404);
+  });
+});
+
+describe("renewing the invite link", () => {
+  it("gives the creator a new link and retires the old one", async () => {
+    const { created, a } = await setup();
+    const fresh = await renewGuestKey(deps, a);
+    expect(fresh).not.toBe(created.guestToken);
+    expect((await requireSession(deps, created.id, fresh)).role).toBe("b");
+    await expectHttp(requireSession(deps, created.id, created.guestToken), 404);
+  });
+
+  it("is only for the creator, and only while the other half is empty", async () => {
+    const { created, b } = await setup();
+    await expectHttp(renewGuestKey(deps, b), 403);
+    const layout = getLayout("side-by-side");
+    for (const i of slotsForRole(layout, "b")) await putSlotPhoto(deps, b, i, jpeg());
+    const a = await requireSession(deps, created.id, created.creatorToken);
+    await expectHttp(renewGuestKey(deps, a), 409);
   });
 });

@@ -3,7 +3,10 @@ import { MemoryBlobStore } from "./blob";
 import { feedbackEmail, recentFeedback, recordFeedback } from "./feedback";
 import { HttpError } from "./http";
 import { MemoryKV } from "./kv";
-import type { Deps } from "./sessions";
+import type { StripSettings } from "@/lib/api-types";
+import { DEFAULT_TEXT } from "@/lib/text";
+import { getLayout, slotsForRole } from "@/lib/layouts";
+import { createSession, isBoothCreator, putSlotPhoto, requireSession, type Deps } from "./sessions";
 import { ensureLicense, licenseForUser, linkLicenseToUser, shareLicense, unlinkUser } from "./license";
 import { albumSize, claimStrip, createStrip, deleteAlbum, deleteStrip, forgetLostStrip, getStrip, GUEST_STRIP_TTL_SECONDS, listAlbum } from "./strips";
 
@@ -217,5 +220,26 @@ describe("feedback", () => {
     expect(e.subject).toContain("★★★☆☆");
     expect(e.text).toContain("Reply to: a@b.co");
     expect(e.text).toContain("ok");
+  });
+});
+
+describe("album strips from a shared booth", () => {
+  const settings: StripSettings = { frameId: "milk", filter: "none", caption: "", showDate: true, text: DEFAULT_TEXT, labels: [] };
+  const on = (userId: string) => ({ userId, accountsOn: true });
+
+  it("offer the invite link until the other person adds their photos", async () => {
+    const created = await createSession(deps, { layoutId: "side-by-side", settings }, false, on("user_a"));
+    const { record } = await createStrip(deps, jpeg(), { owner: "user_a", caption: "", boothId: created.id });
+    expect((await listAlbum(deps, "user_a"))[0]).toMatchObject({ id: record.id, booth: created.id });
+
+    const b = await requireSession(deps, created.id, created.guestToken, on("user_b"));
+    for (const i of slotsForRole(getLayout("side-by-side"), "b")) await putSlotPhoto(deps, b, i, jpeg());
+    expect((await listAlbum(deps, "user_a"))[0].booth).toBeUndefined();
+  });
+
+  it("only tie a strip to a booth its creator started", async () => {
+    const created = await createSession(deps, { layoutId: "side-by-side", settings }, false, on("user_a"));
+    expect(await isBoothCreator(deps, created.id, "user_a")).toBe(true);
+    expect(await isBoothCreator(deps, created.id, "user_b")).toBe(false);
   });
 });

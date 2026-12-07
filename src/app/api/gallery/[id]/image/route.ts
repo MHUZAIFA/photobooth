@@ -1,7 +1,7 @@
 import { isAdminRequest } from "@/server/auth";
 import { deps, imageResponse, requireId } from "@/server/deps";
 import { getEntry, manageRole } from "@/server/gallery";
-import { bearerToken, enforceLimit, handle, HttpError } from "@/server/http";
+import { accessKey, enforceLimit, handle, HttpError } from "@/server/http";
 import { LIMITS } from "@/server/ratelimit";
 
 type Ctx = { params: Promise<{ id: string }> };
@@ -16,7 +16,7 @@ export const GET = handle(async (req: Request, { params }: Ctx) => {
   const entry = await getEntry(d, requireId((await params).id));
   if (!entry) throw new HttpError(404, "Not found.");
   const isPublic = entry.status === "approved";
-  if (!isPublic && !manageRole(entry, bearerToken(req)) && !(await isAdminRequest())) {
+  if (!isPublic && !manageRole(entry, accessKey(req)) && !(await isAdminRequest())) {
     throw new HttpError(404, "Not found.");
   }
   const file = await d.blob.read(entry.pathname);

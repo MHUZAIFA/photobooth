@@ -4,7 +4,7 @@ import { looksLikeJpeg, MAX_UPLOAD_BYTES } from "@/lib/image";
 import { FREE_ALBUM_STRIPS } from "@/lib/pricing";
 import { sha256Hex, tokenMatchesHash } from "./crypto";
 import { HttpError } from "./http";
-import type { Deps } from "./sessions";
+import { waitingOnGuest, type Deps } from "./sessions";
 
 /**
  * Finished strips hosted for a short link and QR code (/c/{id}).
@@ -30,6 +30,8 @@ export interface StripRecord {
   createdAt: number;
   expiresAt: number | null;
   deleteHash: string | null;
+  /** The shared booth this strip came from, so the album can offer its invite link again. */
+  boothId?: string;
 }
 
 export interface StripPublic {
@@ -38,6 +40,11 @@ export interface StripPublic {
   createdAt: number;
   expiresAt: number | null;
   saved: boolean;
+}
+
+export interface AlbumItem extends StripPublic {
+  /** Set while the other person still has to add their photos. */
+  booth?: string;
 }
 
 export const ALBUM_FULL_MESSAGE = `Your album holds ${FREE_ALBUM_STRIPS} strips. Delete one, or get Pro to keep as many as you like.`;
@@ -90,6 +97,8 @@ export async function createStrip(
     replaces?: { id: string; deleteKey: string | null };
     /** A fingerprint of the strip's photos. A signed-in person's earlier strip from the same photos is replaced. */
     source?: string;
+    /** The shared booth it came from, already checked to be this person's. */
+    boothId?: string;
   },
 ): Promise<{ record: StripRecord; deleteKey: string | null; albumFull: boolean }> {
   if (bytes.byteLength > MAX_UPLOAD_BYTES) throw new HttpError(413, "That strip is too large.");
@@ -115,7 +124,7 @@ export async function createStrip(
   await deps.blob.put(pathname, bytes, { ttlDays: guest ? 1 : null });
   const deleteKey = guest ? (inPlace ? (opts.replaces?.deleteKey ?? null) : randomId(16)) : null;
   const record: StripRecord = inPlace
-    ? { ...old, pathname, caption: opts.caption }
+    ? { ...old, pathname, caption: opts.caption, boothId: opts.boothId ?? old.boothId }
     : {
         id: stripId,
         owner,
@@ -124,6 +133,7 @@ export async function createStrip(
         createdAt: now,
         expiresAt: guest ? now + GUEST_STRIP_TTL_SECONDS * 1000 : null,
         deleteHash: deleteKey ? sha256Hex(deleteKey) : null,
+        ...(opts.boothId ? { boothId: opts.boothId } : {}),
       };
   const ttlSeconds = record.expiresAt === null ? undefined : Math.max(1, Math.ceil((record.expiresAt - now) / 1000));
   await deps.kv.set(key(stripId), JSON.stringify(record), ttlSeconds ? { ttlSeconds } : undefined);
@@ -150,10 +160,12 @@ export async function deleteStrip(deps: Deps, id: string, who: { userId: string 
   await forget(deps, r);
 }
 
-export async function listAlbum(deps: Deps, userId: string, offset = 0, limit = 60): Promise<StripPublic[]> {
+export async function listAlbum(deps: Deps, userId: string, offset = 0, limit = 60): Promise<AlbumItem[]> {
   const ids = await deps.kv.zrevrange(albumKey(userId), offset, offset + limit - 1);
-  const records = await Promise.all(ids.map((id) => getStrip(deps, id)));
-  return records.filter((r): r is StripRecord => r !== null).map(toPublic);
+  const records = (await Promise.all(ids.map((id) => getStrip(deps, id)))).filter((r): r is StripRecord => r !== null);
+  return Promise.all(
+    records.map(async (r) => (r.boothId && (await waitingOnGuest(deps, r.boothId, userId)) ? { ...toPublic(r), booth: r.boothId } : toPublic(r))),
+  );
 }
 
 /** Moves a guest copy into the signed-in person's album (e.g. they signed in after scanning). */

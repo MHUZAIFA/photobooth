@@ -49,12 +49,15 @@ export function stripSignature(state: BoothState, watermark: boolean): string {
  * Uploads the finished strip so it can open from a QR code or link.
  * Signed in: it goes into the album and stays. Guest: it's deleted after 24 hours.
  * An earlier upload of the same strip (before an edit) is replaced, not kept alongside.
+ * A shared booth's strip is one album entry however its photos change, so saving
+ * before the other person adds theirs and again after leaves one strip.
  */
-export async function hostStrip(state: BoothState, watermark: boolean, previous?: HostedStrip | null): Promise<HostedStrip> {
+export async function hostStrip(state: BoothState, watermark: boolean, previous?: HostedStrip | null, booth?: string): Promise<HostedStrip> {
   const jpeg = await canvasToBlob(await renderStripCanvas(state, { ppi: HOSTED_PPI, watermark }), "image/jpeg", 0.88);
   const body = await stripApi.host(jpeg, state.settings.caption, {
     replaces: previous ? { id: previous.id, deleteKey: previous.deleteKey } : undefined,
-    source: await stripSource(state),
+    source: booth ? hex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`booth:${booth}`))) : await stripSource(state),
+    booth,
   });
   if (body.deleteKey) rememberCopy(body.id, body.deleteKey);
   return {

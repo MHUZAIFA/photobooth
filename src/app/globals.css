@@ -5615,12 +5615,43 @@ body:has(.account-sheet) .feedback {
   font-size: 0.92rem;
 }
 
-.apart-link.is-signin {
-  flex-wrap: wrap;
+.apart-signin {
+  display: grid;
+  gap: 0.75rem;
+  padding: 1rem 1.1rem;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  font-size: 0.92rem;
 }
 
-.apart-link.is-signin span {
-  flex: 1 1 12rem;
+.apart-signin h3,
+.apart-signin p,
+.apart-signin ul {
+  margin: 0;
+}
+
+.apart-signin ul {
+  display: grid;
+  gap: 0.35rem;
+  padding-left: 1.1rem;
+}
+
+.apart-signin-safe {
+  display: flex;
+  gap: 0.5rem;
+  align-items: flex-start;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+}
+
+.apart-signin-safe svg {
+  flex: none;
+  margin-top: 0.15rem;
+}
+
+.apart-signin .btn {
+  justify-self: start;
 }
 
 .share-notify {

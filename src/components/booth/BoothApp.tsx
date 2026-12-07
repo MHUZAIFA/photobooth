@@ -885,10 +885,22 @@ function ApartLink({ starting, busy, locked, onStart }: { starting: boolean; bus
   }, [asked, locked, busy, needsSignIn, onStart]);
   if (account.enabled && account.loaded && !account.signedIn) {
     return (
-      <div className="apart-link is-signin">
-        <Icon name="link" size={20} />
-        <span>Sign in to get your link.</span>
-        <SignInToKeep className="btn btn-primary btn-small">Sign in</SignInToKeep>
+      <div className="apart-signin">
+        <h3>Sign in to get your link</h3>
+        <p>Your link opens this strip for one person. Signing in is how we keep it that way:</p>
+        <ul>
+          <li>Your half and theirs each belong to one account, so a forwarded link can&apos;t let anyone else in.</li>
+          <li>We let you know when your person has added their photos.</li>
+          <li>If either of you has Pro, the other gets it too.</li>
+        </ul>
+        <p className="apart-signin-safe">
+          <Icon name="lock" size={16} />
+          <span>
+            Your photos stay private between you two. We never look at, scan or sell them, and the booth and its photos are deleted after 24 hours. We
+            only keep your account id and email. <Link href="/privacy#accounts">Privacy details</Link>
+          </span>
+        </p>
+        <SignInToKeep className="btn btn-primary">Sign in and get my link</SignInToKeep>
       </div>
     );
   }

@@ -2,7 +2,7 @@ import { audit } from "@/server/audit";
 import { MAX_UPLOAD_BYTES } from "@/lib/image";
 import { deps, imageResponse, requireId, viewer } from "@/server/deps";
 import { consentFromSession, declineFromSession, getEntry, submitFromSession } from "@/server/gallery";
-import { bearerToken, enforceLimit, guardMutation, handle, HttpError, json, readBytes } from "@/server/http";
+import { accessKey, enforceLimit, guardMutation, handle, HttpError, json, readBytes } from "@/server/http";
 import { LIMITS } from "@/server/ratelimit";
 import type { KV } from "@/server/kv";
 import { requireSession } from "@/server/sessions";
@@ -11,7 +11,7 @@ type Ctx = { params: Promise<{ id: string }> };
 
 async function load(req: Request, ctx: Ctx) {
   const d = deps();
-  const session = await requireSession(d, requireId((await ctx.params).id), bearerToken(req), await viewer());
+  const session = await requireSession(d, requireId((await ctx.params).id), accessKey(req), await viewer());
   return { d, session };
 }
 
