@@ -19,7 +19,9 @@ export function openFeedback(rating?: number) {
   window.dispatchEvent(new CustomEvent(OPEN_EVENT, { detail: rating }));
 }
 
-type Stage = "closed" | "open" | "sending" | "thanks";
+const STAR_WORDS = ["Poor", "Fair", "Good", "Great", "Loved it"];
+
+type Stage ="closed" | "open" | "sending" | "thanks";
 
 /** Star rating + short note, docked bottom-right. Sent to the team by email. */
 export function FeedbackWidget() {
@@ -27,6 +29,8 @@ export function FeedbackWidget() {
   const [stage, setStage] = useState<Stage>("closed");
   const [nudge, setNudge] = useState(false);
   const [rating, setRating] = useState(0);
+  const [hover, setHover] = useState(0);
+  const shown = hover || rating;
   const [message, setMessage] = useState("");
   const [email, setEmail] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -55,6 +59,10 @@ export function FeedbackWidget() {
     e.preventDefault();
     if (!rating) {
       setError("Pick a star rating first.");
+      return;
+    }
+    if (!email.trim()) {
+      setError("Add your email so we can reply.");
       return;
     }
     setStage("sending");
@@ -101,10 +109,10 @@ export function FeedbackWidget() {
                   ×
                 </button>
               </div>
-              <fieldset className="stars">
+              <fieldset className="stars" onMouseLeave={() => setHover(0)}>
                 <legend className="visually-hidden">Your rating, 1 to 5 stars</legend>
                 {[1, 2, 3, 4, 5].map((n) => (
-                  <label key={n} className={n <= rating ? "on" : undefined}>
+                  <label key={n} className={n <= shown ? "on" : undefined} onMouseEnter={() => setHover(n)}>
                     <input type="radio" name="rating" value={n} checked={rating === n} onChange={() => setRating(n)} />
                     <span aria-hidden="true">★</span>
                     <span className="visually-hidden">
@@ -112,6 +120,9 @@ export function FeedbackWidget() {
                     </span>
                   </label>
                 ))}
+                <span className={`stars-caption${hover && hover !== rating ? " is-preview" : ""}`} aria-hidden="true">
+                  {shown ? `${shown}/5 · ${STAR_WORDS[shown - 1]}` : "Tap a star"}
+                </span>
               </fieldset>
               <label className="visually-hidden" htmlFor="fb-message">
                 Anything we should know?
@@ -125,13 +136,14 @@ export function FeedbackWidget() {
                 onChange={(e) => setMessage(e.target.value)}
               />
               <label className="visually-hidden" htmlFor="fb-email">
-                Your email, if you&apos;d like a reply
+                Your email
               </label>
               <input
                 id="fb-email"
                 type="email"
+                required
                 autoComplete="email"
-                placeholder="Email, if you'd like a reply (optional)"
+                placeholder="Your email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
               />

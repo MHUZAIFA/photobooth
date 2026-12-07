@@ -1667,6 +1667,16 @@ table.compare,
 .stars label.on {
   color: #e0a800;
 }
+.stars-caption {
+  align-self: center;
+  margin-left: 0.6rem;
+  font-size: 0.85rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.stars-caption.is-preview {
+  color: var(--ink, inherit);
+}
 .stars input {
   position: absolute;
   opacity: 0;

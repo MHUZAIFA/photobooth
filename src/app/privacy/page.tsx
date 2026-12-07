@@ -74,8 +74,8 @@ export default function PrivacyPage() {
       <h2 id="feedback">Ratings and feedback</h2>
       <ul>
         <li>
-          If you send a rating or note, it&apos;s emailed to the Side by Side team and kept so we can read it. Your email address is only included if you type
-          it in.
+          If you send a rating or note, it&apos;s emailed to the Side by Side team and kept so we can read it, along with the email address you give us so we can
+          reply. We don&apos;t add it to any mailing list.
         </li>
       </ul>
 

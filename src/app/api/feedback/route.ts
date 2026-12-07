@@ -11,15 +11,14 @@ const schema = z.object({
     .string()
     .max(200)
     .transform((s) => s.trim())
-    .pipe(z.union([z.literal(""), z.email()]))
-    .optional(),
+    .pipe(z.email()),
   page: z.string().max(200).regex(/^\/[A-Za-z0-9/_\-.]*$/).default("/"),
   website: z.string().max(0).optional(),
 });
 
 export const POST = handle(async (req: Request) => {
   await guardMutation(req, LIMITS.feedback);
-  const { rating, message, email, page } = await readBody(req, schema, "Please pick a star rating (and keep the message under 2,000 characters).", 8192);
-  const { emailed } = await recordFeedback(getKV(), { rating, message, email: email || null, page, createdAt: Date.now() });
+  const { rating, message, email, page } = await readBody(req, schema, "Please pick a star rating and enter a valid email (and keep the message under 2,000 characters).", 8192);
+  const { emailed } = await recordFeedback(getKV(), { rating, message, email, page, createdAt: Date.now() });
   return json({ ok: true, emailed }, { status: 201 });
 });
