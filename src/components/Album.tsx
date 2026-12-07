@@ -178,7 +178,8 @@ export function Album() {
                             <figcaption className="album-bar">
                               <span className="album-text">
                                 {it.caption && <strong>{it.caption}</strong>}
-                                <span>{it.booth ? `${when} · Waiting for your person` : when}</span>
+                                <span>{when}</span>
+                                {it.booth && <span>Waiting for your person</span>}
                               </span>
                               <span className="album-buttons">
                                 {it.booth && (
