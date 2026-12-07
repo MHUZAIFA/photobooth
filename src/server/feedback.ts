@@ -1,6 +1,7 @@
 import "server-only";
 import { Resend } from "resend";
 import type { FeedbackItem } from "@/lib/api-types";
+import { topicLabel } from "@/lib/feedbackTopics";
 import type { KV } from "./kv";
 
 /** Where feedback is emailed. Override with FEEDBACK_TO_EMAIL. */
@@ -26,6 +27,7 @@ export function feedbackEmail(f: Feedback) {
       `Page: ${f.page}`,
       `When: ${when}`,
       `Reply to: ${f.email ?? "(no email given)"}`,
+      `Topics: ${f.topics?.length ? f.topics.map(topicLabel).join(", ") : "(none)"}`,
       "",
       f.message || "(no message)",
     ].join("\n"),

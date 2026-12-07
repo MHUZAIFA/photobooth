@@ -17,9 +17,10 @@ interface AccountState {
   enabled: boolean;
   signedIn: boolean;
   loaded: boolean;
+  email: string | null;
 }
 
-const AccountContext = createContext<AccountState>({ enabled: false, signedIn: false, loaded: true });
+const AccountContext = createContext<AccountState>({ enabled: false, signedIn: false, loaded: true, email: null });
 
 export function useAccount() {
   return useContext(AccountContext);
@@ -28,7 +29,9 @@ export function useAccount() {
 /** Only rendered inside <ClerkProvider>, so Clerk's hooks are safe here. */
 export function ClerkAccountBridge({ children }: { children: React.ReactNode }) {
   const { isSignedIn, isLoaded } = useAuth();
-  return <AccountContext.Provider value={{ enabled: true, signedIn: Boolean(isSignedIn), loaded: isLoaded }}>{children}</AccountContext.Provider>;
+  const { user } = useUser();
+  const email = user?.primaryEmailAddress?.emailAddress ?? null;
+  return <AccountContext.Provider value={{ enabled: true, signedIn: Boolean(isSignedIn), loaded: isLoaded, email }}>{children}</AccountContext.Provider>;
 }
 
 /** "My album" sits with the page links, so the profile picture can stay at the far right. */

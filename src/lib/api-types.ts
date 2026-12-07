@@ -91,6 +91,8 @@ export interface FeedbackItem {
   rating: number;
   message: string;
   email: string | null;
+  /** Quick-tap topics; missing on feedback sent before topics existed. */
+  topics?: string[];
   page: string;
   createdAt: number;
 }

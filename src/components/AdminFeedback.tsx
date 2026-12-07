@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import type { FeedbackItem } from "@/lib/api-types";
 import { adminApi } from "@/lib/client/api";
+import { topicLabel } from "@/lib/feedbackTopics";
 import { errorText } from "@/lib/client/request";
 import { SkeletonList } from "./Skeleton";
 
@@ -60,6 +61,7 @@ export function AdminFeedback() {
                   {new Date(f.createdAt).toLocaleString()} · {f.page}
                 </span>
               </div>
+              {f.topics && f.topics.length > 0 && <p className="feedback-topics">{f.topics.map(topicLabel).join(" · ")}</p>}
               {f.message ? <p>{f.message}</p> : <p className="muted">No message.</p>}
               {f.email && (
                 <a className="status" href={`mailto:${f.email}`}>

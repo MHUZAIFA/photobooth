@@ -57,6 +57,9 @@ export function SiteFooter() {
               <Link href="/terms">Terms</Link>
             </li>
             <li>
+              <Link href="/feedback">Send feedback</Link>
+            </li>
+            <li>
               <Link href="/gallery/mine">My gallery strips</Link>
             </li>
           </ul>

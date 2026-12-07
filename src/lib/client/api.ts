@@ -120,7 +120,7 @@ export const poseGuideApi = {
 };
 
 export const feedbackApi = {
-  send: (body: { rating: number; message: string; email: string; page: string; website: string }) =>
+  send: (body: { rating: number; message: string; email: string; topics: string[]; page: string; website: string }) =>
     request<{ ok: true; emailed: boolean }>("/api/feedback", jsonBody("POST", body)),
 };
 
