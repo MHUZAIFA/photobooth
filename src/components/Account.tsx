@@ -47,7 +47,11 @@ export function AccountButtons() {
   if (a.signedIn) {
     return (
       <span className="account">
-        <UserButton />
+        <UserButton>
+          <UserButton.MenuItems>
+            <UserButton.Link label="Your data" labelIcon={<Icon name="user" size={16} />} href="/my-data" />
+          </UserButton.MenuItems>
+        </UserButton>
       </span>
     );
   }
@@ -96,6 +100,10 @@ function SignedInMenu({ onClose }: { onClose: () => void }) {
         <Link href="/gallery/mine" onClick={onClose}>
           <Icon name="image" size={20} />
           My gallery strips
+        </Link>
+        <Link href="/my-data" onClick={onClose}>
+          <Icon name="bookmark" size={20} />
+          Your data
         </Link>
         <button
           type="button"

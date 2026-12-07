@@ -12,53 +12,45 @@ export default function PrivacyPage() {
       <span className="eyebrow">Plain-language privacy</span>
       <h1>Your photos, and what we do with them</h1>
       <p className="lede">
-        Short version: as little as possible. Side by Side is a tool, not a photo service. We don&apos;t look at your
-        pictures, we don&apos;t analyse them, and we don&apos;t keep them.
+        Short version: as little as possible. Side by Side is a tool, not a photo service. We don&apos;t look at your pictures, we don&apos;t analyse them, and
+        we don&apos;t keep them.
       </p>
 
       <h2 id="together">Together mode (one device)</h2>
       <ul>
         <li>Your photos are taken, cropped, framed and turned into a strip entirely inside your browser.</li>
         <li>They are never uploaded to us. Close the tab and they&apos;re gone, unless you downloaded the strip.</li>
-        <li>
-          Photos are re-saved on your device before use, which strips hidden metadata such as GPS location and camera
-          details.
-        </li>
+        <li>Photos are re-saved on your device before use, which strips hidden metadata such as GPS location and camera details.</li>
       </ul>
 
       <h2 id="apart">Apart mode (shared booths)</h2>
-      <p>
-        To let two people fill one strip from different places, each person&apos;s photos need to reach the other
-        person. Here&apos;s how that works:
-      </p>
+      <p>To let two people fill one strip from different places, each person&apos;s photos need to reach the other person. Here&apos;s how that works:</p>
       <ul>
         <li>Only photos placed in a shared booth are uploaded, and only after the booth is created.</li>
         <li>
-          They are stored as <strong>private files</strong> with our storage provider (Vercel Blob). There is no
-          public address for them. They can only be fetched through our app using one of the booth&apos;s two secret
-          links.
+          They are stored as <strong>private files</strong> with our storage provider (Vercel Blob). There is no public address for them. They can only be
+          fetched through our app using one of the booth&apos;s two secret links.
         </li>
         <li>
-          The secret part of each link sits after the <code>#</code>, which browsers never send to any server. Our
-          servers keep only a scrambled fingerprint (a hash) of it, not the key itself.
+          The secret part of each link sits after the <code>#</code>, which browsers never send to any server. Our servers keep only a scrambled fingerprint (a
+          hash) of it, not the key itself.
         </li>
         <li>
-          <strong>The booth closes 24 hours after it was created.</strong> From that moment the photos can no longer be
-          opened by anyone. The files themselves are permanently erased by our nightly clean-up, and our storage
-          provider&apos;s own auto-delete removes anything left over within a day after that.
+          <strong>The booth closes 24 hours after it was created.</strong> From that moment the photos can no longer be opened by anyone. The files themselves
+          are permanently erased by our nightly clean-up, and our storage provider&apos;s own auto-delete removes anything left over within a day after that.
         </li>
         <li>The person who created the booth can delete every photo in it instantly. Each person can remove their own photos at any time.</li>
         <li>
-          We do not view, scan, analyse, run face recognition on, train models with, or sell your photos. The server
-          only checks that an upload is a JPEG image under 3&nbsp;MB, and stores it exactly as your browser sent it.
+          We do not view, scan, analyse, run face recognition on, train models with, or sell your photos. The server only checks that an upload is a JPEG image
+          under 3&nbsp;MB, and stores it exactly as your browser sent it.
         </li>
       </ul>
 
       <h2 id="copies">Digital copies and QR codes</h2>
       <ul>
         <li>
-          If you choose &ldquo;Send to my phone&rdquo; or print a scan-for-copy QR, we upload the <strong>finished strip</strong>{" "}
-          (never your separate photos) so the link works.
+          If you choose &ldquo;Send to my phone&rdquo; or print a scan-for-copy QR, we upload the <strong>finished strip</strong> (never your separate photos)
+          so the link works.
         </li>
         <li>Without an account, that copy is deleted after 24 hours. You can delete it sooner from its page.</li>
         <li>The link is long and random, and isn&apos;t listed anywhere. Anyone you give it to can see the strip.</li>
@@ -70,41 +62,43 @@ export default function PrivacyPage() {
         <li>Sign-in is optional and handled by Clerk, our account provider. We receive your account id and the email you sign in with.</li>
         <li>Strips you save go into your album and stay until you delete them. Deleting is permanent.</li>
         <li>Pro bought while signed in follows your account to your other devices.</li>
-        <li>You can delete your account from the account menu; your saved strips can be deleted from your album at any time.</li>
+        <li>
+          <Link href="/my-data">Your data</Link> shows what we keep for your account. Its Delete my data button removes your album, your alert devices and your
+          account&apos;s link to Pro in one go. You can delete your sign-in itself from the account menu.
+        </li>
       </ul>
 
       <h2 id="feedback">Ratings and feedback</h2>
       <ul>
-        <li>If you send a rating or note, it&apos;s emailed to the Side by Side team and kept so we can read it. Your email address is only included if you type it in.</li>
+        <li>
+          If you send a rating or note, it&apos;s emailed to the Side by Side team and kept so we can read it. Your email address is only included if you type
+          it in.
+        </li>
       </ul>
 
       <h2 id="gallery">The public gallery (opt-in only)</h2>
       <ul>
         <li>Nothing is ever added to the gallery unless you ask for it.</li>
         <li>
-          For a strip made Apart, <strong>both people</strong> must agree separately. If either says no, the copy is
-          deleted.
+          For a strip made Apart, <strong>both people</strong> must agree separately. If either says no, the copy is deleted.
         </li>
         <li>
-          This is the one place a human sees your photo: a Side by Side moderator reviews each strip before it goes
-          public, to keep the gallery safe. Strips not approved within 30 days are deleted automatically.
+          This is the one place a human sees your photo: a Side by Side moderator reviews each strip before it goes public, to keep the gallery safe. Strips not
+          approved within 30 days are deleted automatically.
         </li>
         <li>
-          You can take your strip down at any time from <Link href="/gallery/mine">My gallery strips</Link> or with
-          the private take-down link you were given. Removal deletes it from the gallery and from storage immediately;
-          browser caches clear within about five minutes.
+          You can take your strip down at any time from <Link href="/gallery/mine">My gallery strips</Link> or with the private take-down link you were given.
+          Removal deletes it from the gallery and from storage immediately; browser caches clear within about five minutes.
         </li>
-        <li>
-          If you appear in a gallery strip and didn&apos;t agree to it, contact us and we will remove it.
-        </li>
+        <li>If you appear in a gallery strip and didn&apos;t agree to it, contact us and we will remove it.</li>
       </ul>
 
       <h2 id="payments">Payments</h2>
       <ul>
         <li>Pro is purchased through Stripe Checkout. Your card details go directly to Stripe and never touch our servers.</li>
         <li>
-          We store a restore code linked to the Stripe payment so Pro can be unlocked on your devices and switched off
-          if a payment is refunded. Stripe handles receipts and any email address you give them, under{" "}
+          We store a restore code linked to the Stripe payment so Pro can be unlocked on your devices and switched off if a payment is refunded. Stripe handles
+          receipts and any email address you give them, under{" "}
           <a href="https://stripe.com/privacy" rel="noopener noreferrer" target="_blank">
             Stripe&apos;s privacy policy
           </a>
@@ -115,9 +109,17 @@ export default function PrivacyPage() {
       <h2 id="other">Everything else</h2>
       <ul>
         <li>Accounts are optional. No ads, no third-party trackers or analytics scripts.</li>
-        <li>Cookies: one to remember Pro on this device, and one for the moderator&apos;s sign-in. Your colour theme is saved in your browser&apos;s local storage.</li>
-        <li>To prevent abuse we count requests per network address for a short time. Addresses are stored only as a scrambled hash and expire within the hour.</li>
-        <li>Without Pro you get two free pose guides. To count them we keep the same scrambled hash of your network address with a number next to it for up to a year. No photo, name or raw address is stored with it.</li>
+        <li>
+          Cookies: one to remember Pro on this device, and one for the moderator&apos;s sign-in. Your colour theme is saved in your browser&apos;s local
+          storage.
+        </li>
+        <li>
+          To prevent abuse we count requests per network address for a short time. Addresses are stored only as a scrambled hash and expire within the hour.
+        </li>
+        <li>
+          Without Pro you get two free pose guides. To count them we keep the same scrambled hash of your network address with a number next to it for up to a
+          year. No photo, name or raw address is stored with it.
+        </li>
         <li>Camera access is used only while the camera window is open, and only to take photos into your strip.</li>
       </ul>
 

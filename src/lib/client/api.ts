@@ -91,6 +91,18 @@ export const proApi = {
   checkout: () => request<{ url: string }>("/api/checkout", { method: "POST" }),
 };
 
+export interface MyData {
+  strips: number;
+  devices: number;
+  pro: "own" | "shared" | null;
+  code: string | null;
+}
+
+export const myDataApi = {
+  get: () => request<MyData>("/api/me/data"),
+  remove: () => request<{ deleted: true; strips: number }>("/api/me/data", DELETE),
+};
+
 export async function startCheckout(): Promise<void> {
   window.location.assign((await proApi.checkout()).url);
 }

@@ -105,6 +105,12 @@ export async function shareLicense(kv: KV, code: string, toUserId: string): Prom
   return "gifted";
 }
 
+export async function unlinkUser(kv: KV, userId: string): Promise<void> {
+  const giftCode = await kv.get(giftedTo(userId));
+  if (giftCode && (await kv.get(giftOf(giftCode))) === userId) await kv.set(giftOf(giftCode), "deleted-account");
+  await kv.del(byUser(userId), giftedTo(userId));
+}
+
 /** The account this purchase was shared with, if any. */
 export async function sharedWith(kv: KV, code: string): Promise<string | null> {
   return kv.get(giftOf(code));

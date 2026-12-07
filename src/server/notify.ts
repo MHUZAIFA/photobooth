@@ -44,6 +44,14 @@ export async function removePushSubscription(kv: KV, userId: string, endpoint: s
   await kv.hdel(pushKey(userId), sha256Hex(endpoint).slice(0, 32));
 }
 
+export async function pushDeviceCount(kv: KV, userId: string): Promise<number> {
+  return Object.keys((await kv.hgetall(pushKey(userId))) ?? {}).length;
+}
+
+export async function forgetPushDevices(kv: KV, userId: string): Promise<void> {
+  await kv.del(pushKey(userId));
+}
+
 async function pushTo(kv: KV, userId: string, msg: Message) {
   const keys = vapid();
   if (!keys) return;

@@ -4,7 +4,8 @@ import { feedbackEmail, recentFeedback, recordFeedback } from "./feedback";
 import { HttpError } from "./http";
 import { MemoryKV } from "./kv";
 import type { Deps } from "./sessions";
-import { claimStrip, createStrip, deleteStrip, forgetLostStrip, getStrip, GUEST_STRIP_TTL_SECONDS, listAlbum } from "./strips";
+import { ensureLicense, licenseForUser, linkLicenseToUser, shareLicense, unlinkUser } from "./license";
+import { albumSize, claimStrip, createStrip, deleteAlbum, deleteStrip, forgetLostStrip, getStrip, GUEST_STRIP_TTL_SECONDS, listAlbum } from "./strips";
 
 const jpeg = () => new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 7, 7]);
 let clock = 5_000_000;
@@ -162,6 +163,39 @@ describe("album limit", () => {
     const guest = await createStrip(deps, jpeg(), { owner: null, caption: "g" });
     await expect(claimStrip(deps, guest.record.id, "user_1", guest.deleteKey)).rejects.toMatchObject({ status: 403 });
     await expect(claimStrip(deps, guest.record.id, "user_1", guest.deleteKey, true)).resolves.toMatchObject({ owner: "user_1" });
+  });
+});
+
+describe("delete my data", () => {
+  it("removes every album strip and its image, and leaves other people's strips alone", async () => {
+    const source = "c".repeat(64);
+    await createStrip(deps, jpeg(), { owner: "user_1", caption: "a", source });
+    await createStrip(deps, jpeg(), { owner: "user_1", caption: "b" });
+    const guest = await createStrip(deps, jpeg(), { owner: null, caption: "guest" });
+    const theirs = await createStrip(deps, jpeg(), { owner: "user_2", caption: "theirs" });
+    expect(await albumSize(deps, "user_1")).toBe(2);
+
+    expect(await deleteAlbum(deps, "user_1")).toBe(2);
+    expect(await listAlbum(deps, "user_1")).toEqual([]);
+    expect(await albumSize(deps, "user_1")).toBe(0);
+    expect([...deps.blob.files.keys()].sort()).toEqual([guest.record.pathname, theirs.record.pathname].sort());
+    expect(await deps.kv.hget("sbs:album-src:user_1", source)).toBeNull();
+    expect(await getStrip(deps, theirs.record.id)).not.toBeNull();
+    expect(await deleteAlbum(deps, "user_1")).toBe(0);
+  });
+
+  it("unlinks Pro from the account, keeps the licence, and keeps a shared licence used up", async () => {
+    const own = await ensureLicense(deps.kv, "cs_1", "pi_1");
+    await linkLicenseToUser(deps.kv, "user_1", own.code);
+    await unlinkUser(deps.kv, "user_1");
+    expect(await licenseForUser(deps.kv, "user_1")).toBeNull();
+    expect((await ensureLicense(deps.kv, "cs_1", "pi_1")).code).toBe(own.code);
+
+    const bought = await ensureLicense(deps.kv, "cs_2", "pi_2");
+    expect(await shareLicense(deps.kv, bought.code, "user_3")).toBe("gifted");
+    await unlinkUser(deps.kv, "user_3");
+    expect(await licenseForUser(deps.kv, "user_3")).toBeNull();
+    expect(await shareLicense(deps.kv, bought.code, "user_4")).toBe("used");
   });
 });
 

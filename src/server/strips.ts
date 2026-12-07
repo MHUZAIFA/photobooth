@@ -62,6 +62,19 @@ export async function forgetLostStrip(deps: Deps, r: StripRecord) {
   if (r.owner) await deps.kv.zrem(albumKey(r.owner), r.id);
 }
 
+export async function albumSize(deps: Deps, userId: string): Promise<number> {
+  return deps.kv.zcard(albumKey(userId));
+}
+
+export async function deleteAlbum(deps: Deps, userId: string): Promise<number> {
+  const ids = await deps.kv.zrevrange(albumKey(userId), 0, -1);
+  const records = await Promise.all(ids.map((id) => getStrip(deps, id)));
+  const mine = records.filter((r): r is StripRecord => r !== null && r.owner === userId);
+  if (mine.length) await deps.blob.del(mine.map((r) => r.pathname));
+  await deps.kv.del(...mine.map((r) => key(r.id)), albumKey(userId), sourcesKey(userId));
+  return mine.length;
+}
+
 export function toPublic(r: StripRecord): StripPublic {
   return { id: r.id, caption: r.caption, createdAt: r.createdAt, expiresAt: r.expiresAt, saved: r.owner !== null };
 }
