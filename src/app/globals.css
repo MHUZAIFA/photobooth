@@ -102,7 +102,9 @@
 }
 @media (max-width: 760px) {
   :root {
-    --tabbar-h: calc(58px + env(safe-area-inset-bottom));
+    /* Only part of the home-indicator gap: the icons can sit closer to the bottom edge than the full safe area. */
+    --tabbar-safe: max(0px, env(safe-area-inset-bottom) - 18px);
+    --tabbar-h: calc(58px + var(--tabbar-safe));
   }
 }
 @media (max-width: 900px) {
@@ -3983,7 +3985,7 @@ dialog.viewer::backdrop {
     grid-template-columns: repeat(5, 1fr);
     align-items: center;
     height: var(--tabbar-h);
-    padding: 0.2rem 0.25rem env(safe-area-inset-bottom);
+    padding: 0.2rem 0.25rem var(--tabbar-safe);
   }
   .mobile-nav > a,
   .mobile-nav > .tab-account {
