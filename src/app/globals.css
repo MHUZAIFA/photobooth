@@ -1477,13 +1477,17 @@ table.compare,
   font-weight: 600;
   font-size: 0.95rem;
 }
-.album-meta {
+.album-head {
   display: grid;
-  gap: 0.2rem;
+  gap: 0.15rem;
+  min-width: 0;
+}
+.album-time {
   font-size: 0.85rem;
 }
 .album-waiting {
   color: var(--ink);
+  font-size: 0.85rem;
 }
 .album-buttons {
   display: flex;

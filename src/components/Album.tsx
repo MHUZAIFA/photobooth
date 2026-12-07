@@ -176,9 +176,12 @@ export function Album() {
                             </figcaption>
                           ) : (
                             <figcaption className="album-bar">
-                              <strong className="album-title" title={name}>
-                                {name}
-                              </strong>
+                              <span className="album-head">
+                                <strong className="album-title" title={name}>
+                                  {name}
+                                </strong>
+                                <span className="album-time">{when}</span>
+                              </span>
                               <span className="album-buttons">
                                 {it.booth && (
                                   <Link
@@ -203,10 +206,7 @@ export function Album() {
                                   <Icon name="trash" size={18} />
                                 </button>
                               </span>
-                              <span className="album-meta">
-                                <span>{when}</span>
-                                {it.booth && <span className="album-waiting">Waiting for your person</span>}
-                              </span>
+                              {it.booth && <span className="album-waiting">Waiting for your person</span>}
                             </figcaption>
                           )}
                         </figure>
