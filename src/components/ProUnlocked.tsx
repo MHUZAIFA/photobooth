@@ -5,14 +5,14 @@ import { FrameSwatch } from "./booth/FramePanel";
 import { LayoutThumb } from "./booth/LayoutPicker";
 import { Icon } from "./Icon";
 import { MyCode } from "./ProPanel";
-import { usePro } from "./Providers";
+import { usePro, useProHint } from "./Providers";
 import { isNewFrame } from "@/lib/drops";
 import { FILTERS } from "@/lib/filters";
 import { FRAMES } from "@/lib/frames";
 import { LAYOUTS } from "@/lib/layouts";
 import { isFreeGuide, POSES } from "@/lib/poses";
 import { TEXT_FONTS } from "@/lib/text";
-import { Loading, Skeleton, SkeletonLines } from "./Skeleton";
+import { Loading, Skeleton, SkeletonButton, SkeletonLines } from "./Skeleton";
 
 const PRO_LAYOUTS = LAYOUTS.filter((l) => l.pro);
 const PRO_FRAMES = FRAMES.filter((f) => f.pro).sort((a, b) => Number(isNewFrame(b)) - Number(isNewFrame(a)));
@@ -44,30 +44,135 @@ function TryLink({ href, name }: { href: string; name: string }) {
   );
 }
 
-function ProPageSkeleton() {
+function BenefitSkeletons({ count }: { count: number }) {
   return (
-    <Loading label="Checking your Pro…" className="page section">
-      <div className="pro-skeleton-hero">
-        <div className="pro-skeleton-copy">
-          <Skeleton width={130} height={24} className="skeleton-pill" />
-          <Skeleton width="85%" height={46} />
-          <Skeleton width="60%" height={46} />
-          <SkeletonLines lines={2} width="90%" />
-          <Skeleton width={190} height={46} className="skeleton-pill" style={{ marginTop: "0.5rem" }} />
-        </div>
-        <div className="pro-skeleton-strips">
-          <Skeleton width={110} height={340} radius={4} />
-          <Skeleton width={110} height={340} radius={4} />
-        </div>
-      </div>
-      <div className="pro-skeleton-grid">
-        {Array.from({ length: 6 }, (_, i) => (
-          <span key={i} className="skeleton-row" aria-hidden="true">
-            <Skeleton width={28} height={28} radius={8} />
+    <>
+      {Array.from({ length: count }, (_, i) => (
+        <li key={i}>
+          <span className="pro-benefit-icon">
+            <Skeleton width={22} height={22} radius={6} />
+          </span>
+          <strong>
+            <Skeleton width="55%" className="skeleton-text" />
+          </strong>
+          <span>
             <SkeletonLines lines={2} />
           </span>
+        </li>
+      ))}
+    </>
+  );
+}
+
+/** The buy page's own layout, with placeholders where its words and pictures go. */
+function SalesSkeleton() {
+  return (
+    <Loading label="Loading Pro…" className="page section pro-page">
+      <section className="pro-hero">
+        <div className="pro-hero-copy">
+          <Skeleton width={132} height={28} className="skeleton-pill" />
+          <h1>
+            <Skeleton width="88%" className="skeleton-text" />
+            <Skeleton width="62%" className="skeleton-text" />
+          </h1>
+          <p className="lede">
+            <SkeletonLines lines={3} last="40%" />
+          </p>
+          <div className="pro-buy">
+            <Skeleton width={150} height={44} />
+            <SkeletonButton className="btn btn-primary" width={190} />
+          </div>
+          <ul className="pro-trust">
+            {[195, 185, 180].map((w, i) => (
+              <li key={i}>
+                <Skeleton width={w} className="skeleton-text" />
+              </li>
+            ))}
+          </ul>
+          <p className="pro-final-sale">
+            <Skeleton width={230} className="skeleton-text" />
+          </p>
+        </div>
+        <div className="pro-compare">
+          {[0, 1].map((i) => (
+            <figure key={i} className="compare-strip">
+              <div className="compare-strip-img">
+                <Skeleton />
+              </div>
+              <figcaption>
+                <Skeleton width={40} className="skeleton-text" style={{ justifySelf: "center" }} />
+                <Skeleton width={150} className="skeleton-text" />
+              </figcaption>
+            </figure>
+          ))}
+        </div>
+      </section>
+      <section className="pro-group">
+        <header className="pro-group-head">
+          <h2>
+            <Skeleton width={190} className="skeleton-text" />
+          </h2>
+          <p>
+            <Skeleton width={300} className="skeleton-text" />
+          </p>
+        </header>
+        <ul className="pro-benefits">
+          <BenefitSkeletons count={8} />
+        </ul>
+      </section>
+    </Loading>
+  );
+}
+
+/** The "Your Pro" page's own layout, for browsers that had Pro last time. */
+function OwnerSkeleton() {
+  return (
+    <Loading label="Loading your Pro…" className="page section pro-unlocked">
+      <header className="section-head">
+        <p className="eyebrow unlocked-badge">
+          <Skeleton width={130} className="skeleton-text" />
+        </p>
+        <h1>
+          <Skeleton width={230} className="skeleton-text" />
+        </h1>
+        <p>
+          <SkeletonLines lines={2} last="45%" />
+        </p>
+      </header>
+      <ul className="pro-stats">
+        {STATS.map((s) => (
+          <li key={s.label}>
+            <strong>
+              <Skeleton width="1.6ch" className="skeleton-text" />
+            </strong>
+            <span>
+              <Skeleton width="60%" className="skeleton-text" />
+            </span>
+          </li>
         ))}
-      </div>
+      </ul>
+      <section className="pro-code">
+        <h2>
+          <Skeleton width={220} className="skeleton-text" />
+        </h2>
+        <div className="pro-code-row">
+          <Skeleton width={112} height={112} radius={8} />
+          <div className="pro-code-text">
+            <Skeleton width={230} height="1.15rem" />
+            <Skeleton width={260} className="skeleton-text" />
+          </div>
+        </div>
+        <p className="muted">
+          <SkeletonLines lines={2} last="55%" />
+        </p>
+        <div className="btn-row">
+          <SkeletonButton className="btn btn-small" width={100} />
+          <SkeletonButton className="btn btn-small" width={200} />
+        </div>
+      </section>
+      <ul className="pro-benefits pro-perks">
+        <BenefitSkeletons count={PERKS.length} />
+      </ul>
     </Loading>
   );
 }
@@ -75,7 +180,8 @@ function ProPageSkeleton() {
 /** Pro members see what they have and a way into each thing; everyone else sees the offer. */
 export function ProGate({ children }: { children: React.ReactNode }) {
   const { pro, loaded } = usePro();
-  if (!loaded) return <ProPageSkeleton />;
+  const hint = useProHint();
+  if (!loaded) return hint ? <OwnerSkeleton /> : <SalesSkeleton />;
   if (!pro) return <>{children}</>;
   return (
     <div className="page section pro-unlocked">

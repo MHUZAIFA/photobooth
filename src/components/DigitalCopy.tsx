@@ -9,7 +9,7 @@ import { stripApi, type StripMeta } from "@/lib/client/api";
 import { copyDeleteKey } from "./booth/boothStore";
 import { downloadBlob } from "./booth/exportStrip";
 import { useToast } from "./Providers";
-import { Loading, Skeleton } from "./Skeleton";
+import { Loading, Skeleton, SkeletonButton } from "./Skeleton";
 
 type Meta = StripMeta & { mine: boolean };
 
@@ -75,10 +75,31 @@ export function DigitalCopy() {
 
   if (meta === null)
     return (
-      <Loading label="Developing your strip…" className="page section strip-skeleton">
-        <Skeleton width={200} height="1.8rem" />
-        <Skeleton width={220} height={620} radius={4} />
-        <Skeleton width={180} height={46} className="skeleton-pill" />
+      <Loading label="Developing your strip…" className="page section copy-page">
+        <Skeleton className="copy-strip" />
+        <div className="copy-side">
+          <p className="eyebrow">
+            <Skeleton width={130} className="skeleton-text" />
+          </p>
+          <h1>
+            <Skeleton width="min(100%, 320px)" className="skeleton-text" />
+          </h1>
+          <p className="status">
+            <Skeleton width="min(100%, 300px)" className="skeleton-text" />
+          </p>
+          <div className="btn-row">
+            <SkeletonButton className="btn btn-primary" width={160} />
+            <SkeletonButton className="btn btn-small" width={140} />
+          </div>
+          <ul className="trust-list" style={{ listStyle: "none", paddingLeft: 0 }}>
+            <li>
+              <Skeleton width="min(100%, 380px)" className="skeleton-text" />
+            </li>
+            <li>
+              <Skeleton width="min(100%, 300px)" className="skeleton-text" />
+            </li>
+          </ul>
+        </div>
       </Loading>
     );
   if (meta === "gone")

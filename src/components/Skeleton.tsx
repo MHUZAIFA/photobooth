@@ -4,7 +4,7 @@ type Size = number | string;
 
 export function Skeleton({
   width,
-  height = "1em",
+  height,
   radius,
   className,
   style,
@@ -18,20 +18,30 @@ export function Skeleton({
   return <span className={className ? `skeleton ${className}` : "skeleton"} style={{ width, height, borderRadius: radius, ...style }} aria-hidden="true" />;
 }
 
-export function SkeletonLines({ lines = 3, width = "100%", gap = "0.55rem" }: { lines?: number; width?: Size; gap?: Size }) {
+/** Lines of text inside a real text element, so they take its font size and spacing. */
+export function SkeletonLines({ lines = 2, last = "62%" }: { lines?: number; last?: Size }) {
   return (
-    <span className="skeleton-lines" style={{ gap, width }} aria-hidden="true">
+    <span className="skeleton-lines" aria-hidden="true">
       {Array.from({ length: lines }, (_, i) => (
-        <Skeleton key={i} width={i === lines - 1 && lines > 1 ? "62%" : "100%"} height="0.85em" />
+        <Skeleton key={i} width={i === lines - 1 && lines > 1 ? last : "100%"} className="skeleton-text" />
       ))}
     </span>
   );
 }
 
-/** Wraps placeholder shapes so screen readers hear one short message instead of nothing. */
+/** A button-shaped placeholder that takes the real button's classes, so it is the same size. */
+export function SkeletonButton({ className = "btn", width }: { className?: string; width: Size }) {
+  return (
+    <span className={`${className} skeleton skeleton-btn`} style={{ width }} aria-hidden="true">
+      &nbsp;
+    </span>
+  );
+}
+
+/** Wraps a placeholder of the real layout, so screen readers hear one short message instead of nothing. */
 export function Loading({ label, className, children }: { label: string; className?: string; children: ReactNode }) {
   return (
-    <div className={className ? `skeleton-block ${className}` : "skeleton-block"} role="status" aria-live="polite">
+    <div className={className} role="status" aria-live="polite">
       <span className="visually-hidden">{label}</span>
       {children}
     </div>

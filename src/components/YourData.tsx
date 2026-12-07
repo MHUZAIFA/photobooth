@@ -6,7 +6,7 @@ import { myDataApi, type MyData } from "@/lib/client/api";
 import { SignInToKeep, useAccount } from "./Account";
 import { Icon } from "./Icon";
 import { usePro, useToast } from "./Providers";
-import { SkeletonList } from "./Skeleton";
+import { Loading, Skeleton, SkeletonButton, SkeletonLines } from "./Skeleton";
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
@@ -24,7 +24,7 @@ export function YourData() {
   }, [account.signedIn]);
 
   if (!account.enabled) return <p className="note">Accounts aren&apos;t switched on for this site, so there&apos;s no account data to show.</p>;
-  if (!account.loaded) return <SkeletonList rows={3} label="Loading your data…" />;
+  if (!account.loaded) return <DataSkeleton />;
   if (!account.signedIn)
     return (
       <div className="my-data">
@@ -33,8 +33,45 @@ export function YourData() {
       </div>
     );
   if (failed) return <p className="note">Your data couldn&apos;t load. Please refresh.</p>;
-  if (!data) return <SkeletonList rows={3} label="Looking up your data…" />;
+  if (!data) return <DataSkeleton />;
   return <DataSummary data={data} onDeleted={() => setData({ strips: 0, devices: 0, pro: null, code: null })} />;
+}
+
+function DataSkeleton() {
+  return (
+    <Loading label="Looking up your data…" className="my-data">
+      <section aria-hidden="true">
+        <h2>
+          <Skeleton width={160} className="skeleton-text" />
+        </h2>
+        <ul className="my-data-list">
+          {[0, 1, 2, 3, 4].map((i) => (
+            <li key={i}>
+              <Skeleton width={20} height={20} radius={6} />
+              <div>
+                <strong>
+                  <Skeleton width={120} className="skeleton-text" />
+                </strong>
+                <span>
+                  <SkeletonLines lines={i === 4 ? 2 : 1} last="70%" />
+                </span>
+              </div>
+            </li>
+          ))}
+        </ul>
+        <SkeletonButton className="btn btn-small" width={130} />
+      </section>
+      <section className="my-data-delete" aria-hidden="true">
+        <h2>
+          <Skeleton width={170} className="skeleton-text" />
+        </h2>
+        <p>
+          <SkeletonLines lines={3} last="40%" />
+        </p>
+        <SkeletonButton className="btn btn-danger" width={170} />
+      </section>
+    </Loading>
+  );
 }
 
 function DataSummary({ data, onDeleted }: { data: MyData; onDeleted: () => void }) {

@@ -8,7 +8,7 @@ import { FREE_ALBUM_STRIPS } from "@/lib/pricing";
 import { usePro, useToast } from "./Providers";
 import { Icon } from "./Icon";
 import { QrViewer } from "./QrViewer";
-import { Loading, Skeleton } from "./Skeleton";
+import { Loading, Skeleton, SkeletonButton } from "./Skeleton";
 
 export function Album() {
   const account = useAccount();
@@ -74,7 +74,7 @@ export function Album() {
   return (
     <>
       {!proLoaded ? (
-        <Skeleton width={260} height="1.2rem" style={{ margin: "-0.25rem 0 1.75rem" }} />
+        <LimitSkeleton />
       ) : pro ? (
         <p className="album-count status">
           {kept} {kept === 1 ? "strip" : "strips"}
@@ -234,17 +234,45 @@ export function Album() {
   );
 }
 
+function LimitSkeleton() {
+  return (
+    <div className="album-limit" aria-hidden="true">
+      <p>
+        <Skeleton width={230} className="skeleton-text" />
+      </p>
+      <SkeletonButton className="btn btn-small" width={190} />
+    </div>
+  );
+}
+
+/** This month's calendar, the way the album opens, with empty days waiting for strips. */
 function AlbumSkeleton() {
+  const now = new Date();
+  const first = new Date(now.getFullYear(), now.getMonth(), 1);
+  const lead = (first.getDay() + 6) % 7;
+  const days = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
   return (
     <Loading label="Opening your album…">
-      <Skeleton width={220} height="1.2rem" />
-      <div>
-        <Skeleton width={180} height="1.6rem" />
-        <div className="album-skeleton-days" aria-hidden="true">
-          {Array.from({ length: 35 }, (_, i) => (
-            <Skeleton key={i} />
-          ))}
-        </div>
+      <LimitSkeleton />
+      <div className="album-calendar" aria-hidden="true">
+        <section className="album-month">
+          <h2 className="album-month-title">
+            <Skeleton width={170} className="skeleton-text" />
+          </h2>
+          <div className="album-days">
+            {weekdayNames().map((w) => (
+              <span key={w} className="album-weekday">
+                {w}
+              </span>
+            ))}
+            {Array.from({ length: lead }, (_, i) => (
+              <span key={`pad-${i}`} className="album-day is-pad" />
+            ))}
+            {Array.from({ length: days }, (_, i) => (
+              <span key={i} className="album-day skeleton" />
+            ))}
+          </div>
+        </section>
       </div>
     </Loading>
   );

@@ -1,7 +1,7 @@
 "use client";
 
 import { domAnimation, LazyMotion } from "motion/react";
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { ProStatus } from "@/lib/api-types";
 import { proApi } from "@/lib/client/api";
 import { haptic } from "@/lib/client/feel";
@@ -20,6 +20,32 @@ const ProContext = createContext<ProContextValue>({
 
 export function usePro() {
   return useContext(ProContext);
+}
+
+const PRO_HINT_KEY = "sbs-pro-hint";
+
+function readProHint(): boolean | null {
+  try {
+    const v = localStorage.getItem(PRO_HINT_KEY);
+    return v === null ? null : v === "1";
+  } catch {
+    return null;
+  }
+}
+
+function saveProHint(pro: boolean) {
+  try {
+    localStorage.setItem(PRO_HINT_KEY, pro ? "1" : "0");
+  } catch {}
+}
+
+/** Whether this browser had Pro last time, so loading placeholders can match the page that is most likely coming. */
+export function useProHint(): boolean | null {
+  return useSyncExternalStore(
+    () => () => undefined,
+    readProHint,
+    () => null,
+  );
 }
 
 type ToastTone = "info" | "success" | "error";
@@ -60,7 +86,9 @@ export function Providers({ children }: { children: React.ReactNode }) {
 
   const refresh = useCallback(async () => {
     try {
-      setStatus(await proApi.status());
+      const next = await proApi.status();
+      setStatus(next);
+      saveProHint(next.pro);
     } catch {
     } finally {
       setLoaded(true);

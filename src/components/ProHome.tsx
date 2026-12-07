@@ -20,10 +20,14 @@ function Stat({ value, label, href }: { value: React.ReactNode; label: string; h
 
 function RecentSkeleton() {
   return (
-    <Loading label="Loading your recent strips…" className="home-recent-list">
-      {Array.from({ length: 4 }, (_, i) => (
-        <Skeleton key={i} height={240} radius={8} />
-      ))}
+    <Loading label="Loading your recent strips…">
+      <ul className="home-recent-list" aria-hidden="true">
+        {Array.from({ length: 6 }, (_, i) => (
+          <li key={i}>
+            <Skeleton />
+          </li>
+        ))}
+      </ul>
     </Loading>
   );
 }
@@ -64,20 +68,36 @@ export function ProHome() {
   return (
     <div className="page section pro-home">
       <header className="section-head">
-        <p className="eyebrow">{!loaded ? <Skeleton width={90} height="1em" /> : pro ? "Pro unlocked" : "Your space"}</p>
+        <p className="eyebrow">
+          {!loaded ? (
+            <Skeleton width={90} className="skeleton-text" style={{ display: "inline-block", verticalAlign: "bottom" }} />
+          ) : pro ? (
+            "Pro unlocked"
+          ) : (
+            "Your space"
+          )}
+        </p>
         <h1>Home</h1>
       </header>
 
       <div className="home-stats">
         <Stat
           href="/album"
-          value={!account.loaded || (account.signedIn && album === null) ? <Skeleton width="2.2ch" height="1.6rem" /> : account.signedIn ? album?.length : "—"}
+          value={
+            !account.loaded || (account.signedIn && album === null) ? (
+              <Skeleton width="1.2ch" className="skeleton-text" />
+            ) : account.signedIn ? (
+              album?.length
+            ) : (
+              "—"
+            )
+          }
           label="Strips in my album"
         />
-        <Stat href="/gallery/mine" value={galleryCount ?? <Skeleton width="2.2ch" height="1.6rem" />} label="Shared to the gallery" />
+        <Stat href="/gallery/mine" value={galleryCount ?? <Skeleton width="1.2ch" className="skeleton-text" />} label="Shared to the gallery" />
         <Stat
           href="/pro"
-          value={!loaded ? <Skeleton width="3ch" height="1.6rem" /> : pro ? <Icon name="star" size={22} filled /> : "Free"}
+          value={!loaded ? <Skeleton width="2.6ch" className="skeleton-text" /> : pro ? <Icon name="star" size={22} filled /> : "Free"}
           label={loaded && pro ? "Pro unlocked" : "Plan"}
         />
       </div>

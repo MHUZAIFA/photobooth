@@ -8,7 +8,7 @@ import { useCopy } from "@/hooks/useCopy";
 import { isId } from "@/lib/ids";
 import { loadReceipts, manageLink, removeReceipt, saveReceipt, type StoredReceipt } from "@/lib/receipts";
 import { useToast } from "./Providers";
-import { SkeletonList } from "./Skeleton";
+import { Loading, Skeleton, SkeletonButton } from "./Skeleton";
 
 interface Row {
   receipt: StoredReceipt;
@@ -61,7 +61,23 @@ export function MyGalleryStrips() {
     toast("Taken down and deleted.", "success");
   }
 
-  if (rows === null) return <SkeletonList rows={3} label="Checking your strips…" />;
+  if (rows === null)
+    return (
+      <Loading label="Checking your strips…" className="grid-3">
+        {[0, 1, 2].map((i) => (
+          <article key={i} className="card glass" style={{ display: "grid", gap: "0.75rem" }} aria-hidden="true">
+            <Skeleton width={94} height={280} radius={3} style={{ margin: "0 auto" }} />
+            <p style={{ margin: 0 }}>
+              <Skeleton width="55%" className="skeleton-text" />
+            </p>
+            <div className="btn-row">
+              <SkeletonButton className="btn btn-small btn-primary" width={110} />
+              <SkeletonButton className="btn btn-small" width={140} />
+            </div>
+          </article>
+        ))}
+      </Loading>
+    );
   if (rows.length === 0)
     return (
       <div className="empty card">
