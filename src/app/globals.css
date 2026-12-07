@@ -1463,25 +1463,27 @@ table.compare,
   text-align: center;
 }
 .album-item .album-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  padding-top: 0.6rem;
+  display: grid;
+  gap: 0.6rem;
+  padding-top: 0.75rem;
   color: var(--muted);
 }
-.album-text {
-  display: grid;
+.album-title {
   min-width: 0;
-  font-size: 0.85rem;
-}
-.album-text strong {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--ink);
   font-weight: 600;
-  font-size: 0.92rem;
+  font-size: 0.95rem;
+}
+.album-meta {
+  display: grid;
+  gap: 0.2rem;
+  font-size: 0.85rem;
+}
+.album-waiting {
+  color: var(--ink);
 }
 .album-buttons {
   display: flex;
@@ -1520,6 +1522,9 @@ table.compare,
   outline-offset: 2px;
 }
 .album-item .album-confirm-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   flex-wrap: wrap;
   color: var(--ink);
   font-size: 0.88rem;
