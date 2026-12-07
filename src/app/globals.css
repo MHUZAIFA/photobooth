@@ -5605,7 +5605,8 @@ body:has(.account-sheet) .feedback {
   .mobile-nav::after {
     content: "";
     position: absolute;
-    inset: calc(-1 * var(--wave-h)) 0 0;
+    /* The fill runs past the bottom edge, so page content never shows under the bar when the browser's toolbar moves. */
+    inset: calc(-1 * var(--wave-h)) 0 -120px;
     z-index: -1;
     pointer-events: none;
     -webkit-mask:
