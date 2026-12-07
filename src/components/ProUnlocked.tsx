@@ -12,6 +12,7 @@ import { FRAMES } from "@/lib/frames";
 import { LAYOUTS } from "@/lib/layouts";
 import { isFreeGuide, POSES } from "@/lib/poses";
 import { TEXT_FONTS } from "@/lib/text";
+import { Loading, Skeleton, SkeletonLines } from "./Skeleton";
 
 const PRO_LAYOUTS = LAYOUTS.filter((l) => l.pro);
 const PRO_FRAMES = FRAMES.filter((f) => f.pro).sort((a, b) => Number(isNewFrame(b)) - Number(isNewFrame(a)));
@@ -43,10 +44,39 @@ function TryLink({ href, name }: { href: string; name: string }) {
   );
 }
 
+function ProPageSkeleton() {
+  return (
+    <Loading label="Checking your Pro…" className="page section">
+      <div className="pro-skeleton-hero">
+        <div className="pro-skeleton-copy">
+          <Skeleton width={130} height={24} className="skeleton-pill" />
+          <Skeleton width="85%" height={46} />
+          <Skeleton width="60%" height={46} />
+          <SkeletonLines lines={2} width="90%" />
+          <Skeleton width={190} height={46} className="skeleton-pill" style={{ marginTop: "0.5rem" }} />
+        </div>
+        <div className="pro-skeleton-strips">
+          <Skeleton width={110} height={340} radius={4} />
+          <Skeleton width={110} height={340} radius={4} />
+        </div>
+      </div>
+      <div className="pro-skeleton-grid">
+        {Array.from({ length: 6 }, (_, i) => (
+          <span key={i} className="skeleton-row" aria-hidden="true">
+            <Skeleton width={28} height={28} radius={8} />
+            <SkeletonLines lines={2} />
+          </span>
+        ))}
+      </div>
+    </Loading>
+  );
+}
+
 /** Pro members see what they have and a way into each thing; everyone else sees the offer. */
 export function ProGate({ children }: { children: React.ReactNode }) {
   const { pro, loaded } = usePro();
-  if (!loaded || !pro) return <>{children}</>;
+  if (!loaded) return <ProPageSkeleton />;
+  if (!pro) return <>{children}</>;
   return (
     <div className="page section pro-unlocked">
       <header className="section-head">

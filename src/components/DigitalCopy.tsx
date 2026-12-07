@@ -9,6 +9,7 @@ import { stripApi, type StripMeta } from "@/lib/client/api";
 import { copyDeleteKey } from "./booth/boothStore";
 import { downloadBlob } from "./booth/exportStrip";
 import { useToast } from "./Providers";
+import { Loading, Skeleton } from "./Skeleton";
 
 type Meta = StripMeta & { mine: boolean };
 
@@ -72,14 +73,20 @@ export function DigitalCopy() {
     }
   }
 
-  if (meta === null) return <p className="status page section">Developing your strip…</p>;
+  if (meta === null)
+    return (
+      <Loading label="Developing your strip…" className="page section strip-skeleton">
+        <Skeleton width={200} height="1.8rem" />
+        <Skeleton width={220} height={620} radius={4} />
+        <Skeleton width={180} height={46} className="skeleton-pill" />
+      </Loading>
+    );
   if (meta === "gone")
     return (
       <div className="page section" style={{ maxWidth: 640 }}>
         <h1>This strip has gone</h1>
         <p>
-          Guest copies are deleted after 24 hours, or sooner if the person who made it deleted it. If you saved it to
-          your phone, it&apos;s still safe there.
+          Guest copies are deleted after 24 hours, or sooner if the person who made it deleted it. If you saved it to your phone, it&apos;s still safe there.
         </p>
         <Link className="btn btn-primary" href="/booth">
           Make your own strip

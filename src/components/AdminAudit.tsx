@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { adminApi, auditParams, type AuditEntry, type AuditQuery } from "@/lib/client/api";
 import { errorText } from "@/lib/client/request";
+import { SkeletonList } from "./Skeleton";
 
 const CATEGORIES = [
   { id: "", label: "Everything" },
@@ -100,7 +101,7 @@ export function AdminAudit() {
           {error}
         </p>
       )}
-      {items === null && !error && <p className="status">Loading…</p>}
+      {items === null && !error && <SkeletonList rows={4} label="Loading…" />}
       {items?.length === 0 && <p className="empty">Nothing logged for this search.</p>}
       {items && items.length > 0 && (
         <div className="audit-table-wrap">

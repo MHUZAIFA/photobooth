@@ -7,6 +7,7 @@ import { loadReceipts } from "@/lib/receipts";
 import { SignInToKeep, useAccount } from "./Account";
 import { Icon, type IconName } from "./Icon";
 import { usePro } from "./Providers";
+import { Loading, Skeleton } from "./Skeleton";
 
 function Stat({ value, label, href }: { value: React.ReactNode; label: string; href: string }) {
   return (
@@ -14,6 +15,16 @@ function Stat({ value, label, href }: { value: React.ReactNode; label: string; h
       <strong>{value}</strong>
       <span>{label}</span>
     </Link>
+  );
+}
+
+function RecentSkeleton() {
+  return (
+    <Loading label="Loading your recent strips…" className="home-recent-list">
+      {Array.from({ length: 4 }, (_, i) => (
+        <Skeleton key={i} height={240} radius={8} />
+      ))}
+    </Loading>
   );
 }
 
@@ -53,14 +64,22 @@ export function ProHome() {
   return (
     <div className="page section pro-home">
       <header className="section-head">
-        <p className="eyebrow">{loaded && pro ? "Pro unlocked" : "Your space"}</p>
+        <p className="eyebrow">{!loaded ? <Skeleton width={90} height="1em" /> : pro ? "Pro unlocked" : "Your space"}</p>
         <h1>Home</h1>
       </header>
 
       <div className="home-stats">
-        <Stat href="/album" value={account.signedIn ? (album?.length ?? "…") : "—"} label="Strips in my album" />
-        <Stat href="/gallery/mine" value={galleryCount ?? "…"} label="Shared to the gallery" />
-        <Stat href="/pro" value={loaded && pro ? <Icon name="star" size={22} filled /> : "Free"} label={loaded && pro ? "Pro unlocked" : "Plan"} />
+        <Stat
+          href="/album"
+          value={!account.loaded || (account.signedIn && album === null) ? <Skeleton width="2.2ch" height="1.6rem" /> : account.signedIn ? album?.length : "—"}
+          label="Strips in my album"
+        />
+        <Stat href="/gallery/mine" value={galleryCount ?? <Skeleton width="2.2ch" height="1.6rem" />} label="Shared to the gallery" />
+        <Stat
+          href="/pro"
+          value={!loaded ? <Skeleton width="3ch" height="1.6rem" /> : pro ? <Icon name="star" size={22} filled /> : "Free"}
+          label={loaded && pro ? "Pro unlocked" : "Plan"}
+        />
       </div>
 
       <nav className="home-shortcuts" aria-label="Shortcuts">
@@ -79,7 +98,9 @@ export function ProHome() {
             </Link>
           )}
         </div>
-        {!account.enabled ? (
+        {account.enabled && !account.loaded ? (
+          <RecentSkeleton />
+        ) : !account.enabled ? (
           <p className="status">Strips you save will show here once accounts are switched on.</p>
         ) : !account.signedIn ? (
           <div className="home-empty">
@@ -87,7 +108,7 @@ export function ProHome() {
             <SignInToKeep>Sign in</SignInToKeep>
           </div>
         ) : album === null ? (
-          <p className="status">Loading…</p>
+          <RecentSkeleton />
         ) : recent.length === 0 ? (
           <div className="home-empty">
             <p className="status">Nothing saved yet. On the last step, choose Save to album.</p>

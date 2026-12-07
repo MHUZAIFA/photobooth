@@ -8,12 +8,14 @@ import { useCopy } from "@/hooks/useCopy";
 import { SignOutButton, useAccount } from "./Account";
 import { usePro, useToast } from "./Providers";
 import { QrCode } from "./QrCode";
+import { Skeleton } from "./Skeleton";
 
 export function BuyButton() {
   const { pro, loaded } = usePro();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  if (loaded && pro) return <p className="note">Pro is already unlocked here. Thank you!</p>;
+  if (!loaded) return <Skeleton width={190} height={46} className="skeleton-pill" />;
+  if (pro) return <p className="note">Pro is already unlocked here. Thank you!</p>;
   return (
     <div className="buy-button">
       <button

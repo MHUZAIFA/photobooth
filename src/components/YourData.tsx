@@ -6,6 +6,7 @@ import { myDataApi, type MyData } from "@/lib/client/api";
 import { SignInToKeep, useAccount } from "./Account";
 import { Icon } from "./Icon";
 import { usePro, useToast } from "./Providers";
+import { SkeletonList } from "./Skeleton";
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
@@ -23,7 +24,7 @@ export function YourData() {
   }, [account.signedIn]);
 
   if (!account.enabled) return <p className="note">Accounts aren&apos;t switched on for this site, so there&apos;s no account data to show.</p>;
-  if (!account.loaded) return <p className="status">Loading…</p>;
+  if (!account.loaded) return <SkeletonList rows={3} label="Loading your data…" />;
   if (!account.signedIn)
     return (
       <div className="my-data">
@@ -32,7 +33,7 @@ export function YourData() {
       </div>
     );
   if (failed) return <p className="note">Your data couldn&apos;t load. Please refresh.</p>;
-  if (!data) return <p className="status">Looking up your data…</p>;
+  if (!data) return <SkeletonList rows={3} label="Looking up your data…" />;
   return <DataSummary data={data} onDeleted={() => setData({ strips: 0, devices: 0, pro: null, code: null })} />;
 }
 

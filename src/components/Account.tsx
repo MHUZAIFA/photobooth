@@ -7,6 +7,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState } f
 import { createPortal } from "react-dom";
 import { markSelectionForRestore } from "./booth/selection";
 import { Icon } from "./Icon";
+import { Skeleton } from "./Skeleton";
 import { ThemeOptions } from "./ThemeSwitcher";
 import { haptic } from "@/lib/client/feel";
 import { offerInstall, useInstallWay } from "@/lib/client/install";
@@ -43,7 +44,8 @@ export function AlbumLink() {
 
 export function AccountButtons() {
   const a = useAccount();
-  if (!a.enabled || !a.loaded) return null;
+  if (!a.enabled) return null;
+  if (!a.loaded) return <Skeleton width={72} height={32} className="skeleton-pill" />;
   if (a.signedIn) {
     return (
       <span className="account">
@@ -214,8 +216,18 @@ export function AccountTab() {
           setOpen((o) => !o);
         }}
       >
-        {signedIn ? <ClerkAvatar /> : <Icon name="user" size={22} active={open} />}
-        <span>{signedIn ? "You" : "Account"}</span>
+        {a.enabled && !a.loaded ? (
+          <>
+            <Skeleton width={22} height={22} radius="50%" />
+            <span className="visually-hidden">Account</span>
+            <Skeleton width={34} height={8} />
+          </>
+        ) : (
+          <>
+            {signedIn ? <ClerkAvatar /> : <Icon name="user" size={22} active={open} />}
+            <span>{signedIn ? "You" : "Account"}</span>
+          </>
+        )}
       </button>
       {open && <AccountSheet onClose={close} />}
     </>

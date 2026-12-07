@@ -8,6 +8,7 @@ import { useToast } from "./Providers";
 import { AdminAudit } from "./AdminAudit";
 import { AdminFeedback } from "./AdminFeedback";
 import { SetupCheckList } from "./SetupCheckList";
+import { SkeletonList } from "./Skeleton";
 
 export function AdminQueue() {
   const [authed, setAuthed] = useState<boolean | null>(null);
@@ -54,7 +55,7 @@ export function AdminQueue() {
     }
   }
 
-  if (authed === null) return <p className="status">Loading…</p>;
+  if (authed === null) return <SkeletonList rows={4} label="Loading…" />;
   if (!authed)
     return (
       <form onSubmit={login} className="card glass" style={{ maxWidth: 420 }}>

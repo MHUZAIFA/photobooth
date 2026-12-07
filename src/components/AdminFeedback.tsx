@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import type { FeedbackItem } from "@/lib/api-types";
 import { adminApi } from "@/lib/client/api";
 import { errorText } from "@/lib/client/request";
+import { SkeletonList } from "./Skeleton";
 
 const stars = (n: number) => "★".repeat(n) + "☆".repeat(5 - n);
 
@@ -45,7 +46,7 @@ export function AdminFeedback() {
           {error}
         </p>
       )}
-      {items === null && !error && <p className="status">Loading…</p>}
+      {items === null && !error && <SkeletonList rows={4} label="Loading…" />}
       {items?.length === 0 && <p className="empty">No feedback yet.</p>}
       {items && items.length > 0 && (
         <ul className="feedback-list">

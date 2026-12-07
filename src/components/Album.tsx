@@ -8,11 +8,12 @@ import { FREE_ALBUM_STRIPS } from "@/lib/pricing";
 import { usePro, useToast } from "./Providers";
 import { Icon } from "./Icon";
 import { QrViewer } from "./QrViewer";
+import { Loading, Skeleton } from "./Skeleton";
 
 export function Album() {
   const account = useAccount();
   const toast = useToast();
-  const { pro } = usePro();
+  const { pro, loaded: proLoaded } = usePro();
   const [items, setItems] = useState<AlbumStrip[] | null>(null);
   const [qrFor, setQrFor] = useState<string | null>(null);
   const [confirming, setConfirming] = useState<string | null>(null);
@@ -31,7 +32,7 @@ export function Album() {
   }, [account.signedIn, toast]);
 
   if (!account.enabled) return <p className="note">Accounts aren&apos;t switched on for this site yet.</p>;
-  if (!account.loaded) return <p className="status">Loading…</p>;
+  if (!account.loaded) return <AlbumSkeleton />;
   if (!account.signedIn)
     return (
       <div className="card glass" style={{ maxWidth: 560 }}>
@@ -40,7 +41,7 @@ export function Album() {
         <SignInToKeep>Sign in</SignInToKeep>
       </div>
     );
-  if (items === null) return <p className="status">Opening your album…</p>;
+  if (items === null) return <AlbumSkeleton />;
   const kept = items.filter((it) => !missing.has(it.id)).length;
   if (items.length === 0)
     return (
@@ -72,7 +73,9 @@ export function Album() {
 
   return (
     <>
-      {pro ? (
+      {!proLoaded ? (
+        <Skeleton width={260} height="1.2rem" style={{ margin: "-0.25rem 0 1.75rem" }} />
+      ) : pro ? (
         <p className="album-count status">
           {kept} {kept === 1 ? "strip" : "strips"}
         </p>
@@ -228,6 +231,22 @@ export function Album() {
         onClose={() => setQrFor(null)}
       />
     </>
+  );
+}
+
+function AlbumSkeleton() {
+  return (
+    <Loading label="Opening your album…">
+      <Skeleton width={220} height="1.2rem" />
+      <div>
+        <Skeleton width={180} height="1.6rem" />
+        <div className="album-skeleton-days" aria-hidden="true">
+          {Array.from({ length: 35 }, (_, i) => (
+            <Skeleton key={i} />
+          ))}
+        </div>
+      </div>
+    </Loading>
   );
 }
 

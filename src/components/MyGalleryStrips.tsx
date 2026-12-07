@@ -8,6 +8,7 @@ import { useCopy } from "@/hooks/useCopy";
 import { isId } from "@/lib/ids";
 import { loadReceipts, manageLink, removeReceipt, saveReceipt, type StoredReceipt } from "@/lib/receipts";
 import { useToast } from "./Providers";
+import { SkeletonList } from "./Skeleton";
 
 interface Row {
   receipt: StoredReceipt;
@@ -60,13 +61,13 @@ export function MyGalleryStrips() {
     toast("Taken down and deleted.", "success");
   }
 
-  if (rows === null) return <p className="status" role="status">Checking your strips…</p>;
+  if (rows === null) return <SkeletonList rows={3} label="Checking your strips…" />;
   if (rows.length === 0)
     return (
       <div className="empty card">
         <p>
-          No gallery strips are saved on this device. If you shared one from another phone or laptop, open the private
-          take-down link you copied then; it will show up here.
+          No gallery strips are saved on this device. If you shared one from another phone or laptop, open the private take-down link you copied then; it will
+          show up here.
         </p>
       </div>
     );

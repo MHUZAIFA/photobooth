@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { AccountTab } from "./Account";
 import { Icon, type IconName } from "./Icon";
 import { usePro } from "./Providers";
+import { Skeleton } from "./Skeleton";
 import { haptic } from "@/lib/client/feel";
 import { useUnreadCount } from "@/lib/client/notifications";
 
@@ -57,6 +58,15 @@ export function StaticNavLinks() {
   return <Links pathname={null} />;
 }
 
+function TabSkeleton() {
+  return (
+    <span className="tab-skeleton" aria-hidden="true">
+      <Skeleton width={22} height={22} radius={7} />
+      <Skeleton width={34} height={8} />
+    </span>
+  );
+}
+
 function TabLink({ item, pathname, unlocked = false }: { item: NavItem; pathname: string; unlocked?: boolean }) {
   const current = currentFor(pathname, item.href);
   const booth = item.href === "/booth";
@@ -80,11 +90,11 @@ function TabLink({ item, pathname, unlocked = false }: { item: NavItem; pathname
  */
 export function MobileNav() {
   const pathname = usePathname() ?? "";
-  const { pro } = usePro();
+  const { pro, loaded } = usePro();
   return (
     <nav className="mobile-nav" aria-label="Main">
       <span className="tab-bar-shadow" aria-hidden="true" />
-      <TabLink item={pro ? HOME_TAB : GALLERY_TAB} pathname={pathname} />
+      {loaded ? <TabLink item={pro ? HOME_TAB : GALLERY_TAB} pathname={pathname} /> : <TabSkeleton />}
       <TabLink item={POSES_TAB} pathname={pathname} />
       <TabLink item={BOOTH_TAB} pathname={pathname} />
       <TabLink item={PRO_TAB} pathname={pathname} unlocked={pro} />
@@ -109,12 +119,7 @@ export function HeaderPro() {
 export function HeaderBell() {
   const unread = useUnreadCount();
   return (
-    <Link
-      href="/notifications"
-      className="header-bell"
-      aria-label={unread ? `Notifications, ${unread} new` : "Notifications"}
-      onClick={() => haptic("tap")}
-    >
+    <Link href="/notifications" className="header-bell" aria-label={unread ? `Notifications, ${unread} new` : "Notifications"} onClick={() => haptic("tap")}>
       <Icon name="bell" size={22} active={unread > 0} />
       {unread > 0 && (
         <span className="header-bell-count" aria-hidden="true">
