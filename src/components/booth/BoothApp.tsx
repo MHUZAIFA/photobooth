@@ -30,6 +30,7 @@ import { FinishPanel, type HostedCopy } from "./FinishPanel";
 import { FramePanel } from "./FramePanel";
 import { LayoutPicker } from "./LayoutPicker";
 import { PhotoPanel } from "./PhotoPanel";
+import { forgetHandoff, keepForSignIn, takeHandoff } from "./handoff";
 import { rememberSelection, takeSelectionToRestore } from "./selection";
 import { ProItemsList } from "./ProItemsList";
 import { SharePanel } from "./SharePanel";
@@ -168,6 +169,31 @@ export function BoothApp({ remote }: { remote?: RemoteBooth }) {
     setMode(saved.mode);
   }, [remote]);
 
+  /* ---------- Bring back a strip kept while signing in on another site ---------- */
+  useEffect(() => {
+    if (remote) return;
+    let cancelled = false;
+    void takeHandoff().then((kept) => {
+      if (cancelled || !kept) return;
+      dispatch({ type: "replace", state: kept });
+      setMode("apart");
+      setTab("finish");
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [remote]);
+
+  const leavingForSignIn = useRef(false);
+  const keepBeforeSignIn = useCallback(async () => {
+    if (await keepForSignIn(stateRef.current)) leavingForSignIn.current = true;
+  }, []);
+  const signedInHere = useCallback(() => {
+    if (!leavingForSignIn.current) return;
+    leavingForSignIn.current = false;
+    void forgetHandoff();
+  }, []);
+
   useEffect(() => {
     if (remote) return;
     rememberSelection({
@@ -189,6 +215,7 @@ export function BoothApp({ remote }: { remote?: RemoteBooth }) {
   useEffect(() => {
     if (remote) return;
     const handler = (e: BeforeUnloadEvent) => {
+      if (leavingForSignIn.current) return;
       if (stateRef.current.slots.some(Boolean)) e.preventDefault();
     };
     window.addEventListener("beforeunload", handler);
@@ -512,7 +539,8 @@ export function BoothApp({ remote }: { remote?: RemoteBooth }) {
     startingRef.current = true;
     setStarting(true);
     try {
-      const s = stateRef.current;
+      // This render's state, not stateRef: a strip brought back after sign-in starts its link before the ref catches up.
+      const s = state;
       const created = await sessionApi.create(s.layoutId, s.settings);
       saveBooth(created.id, {
         token: created.creatorToken,
@@ -769,7 +797,14 @@ export function BoothApp({ remote }: { remote?: RemoteBooth }) {
               onSelect={(i) => dispatch({ type: "active", index: i })}
             />
           )}
-          {tab === "finish" && mode === "apart" && !remote && <ApartLink starting={starting} busy={processing > 0} locked={locked} onStart={startShared} />}
+          {tab === "finish" && mode === "apart" && !remote && <ApartLink
+              starting={starting}
+              busy={processing > 0}
+              locked={locked}
+              onStart={startShared}
+              onBeforeSignIn={keepBeforeSignIn}
+              onSignedIn={signedInHere}
+            />}
           {tab === "finish" && remote && view && (
             <SharePanel
               compact
@@ -872,10 +907,28 @@ export function BoothApp({ remote }: { remote?: RemoteBooth }) {
 }
 
 /** Apart mode on the last step: makes the private link once, then the shared booth takes over. */
-function ApartLink({ starting, busy, locked, onStart }: { starting: boolean; busy: boolean; locked: boolean; onStart: () => void }) {
+function ApartLink({
+  starting,
+  busy,
+  locked,
+  onStart,
+  onBeforeSignIn,
+  onSignedIn,
+}: {
+  starting: boolean;
+  busy: boolean;
+  locked: boolean;
+  onStart: () => void;
+  onBeforeSignIn: () => Promise<void>;
+  onSignedIn: () => void;
+}) {
   const [asked, setAsked] = useState(false);
   const account = useAccount();
   const needsSignIn = account.enabled && (!account.loaded || !account.signedIn);
+  useEffect(() => {
+    // Signed in without leaving the page, so the copy kept for the trip isn't needed.
+    if (account.signedIn) onSignedIn();
+  }, [account.signedIn, onSignedIn]);
   useEffect(() => {
     if (asked || locked || busy || needsSignIn) return;
     // Starting the shared booth is a one-off side effect of reaching this step.
@@ -900,7 +953,9 @@ function ApartLink({ starting, busy, locked, onStart }: { starting: boolean; bus
             only keep your account id and email. <Link href="/privacy#accounts">Privacy details</Link>
           </span>
         </p>
-        <SignInToKeep className="btn btn-primary">Sign in and get my link</SignInToKeep>
+        <SignInToKeep className="btn btn-primary" onBeforeSignIn={onBeforeSignIn}>
+          Sign in and get my link
+        </SignInToKeep>
       </div>
     );
   }

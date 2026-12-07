@@ -223,12 +223,21 @@ export function AccountTab() {
 }
 
 /** A small prompt that invites guests to sign in to keep things. Hidden when accounts are off. */
-export function SignInToKeep({ children, className = "btn btn-small" }: { children?: React.ReactNode; className?: string }) {
+export function SignInToKeep({
+  children,
+  className = "btn btn-small",
+  onBeforeSignIn,
+}: {
+  children?: React.ReactNode;
+  className?: string;
+  /** Runs before sign-in opens; sign-in waits for it. */
+  onBeforeSignIn?: () => Promise<void>;
+}) {
   const a = useAccount();
   if (!a.enabled || !a.loaded || a.signedIn) return null;
   return (
     <SignInButton mode="modal">
-      <button type="button" className={className}>
+      <button type="button" className={className} onClick={onBeforeSignIn}>
         {children ?? "Sign in to keep it forever"}
       </button>
     </SignInButton>
