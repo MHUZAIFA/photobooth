@@ -1435,14 +1435,12 @@ table.compare,
   margin: -1rem 0 1rem;
 }
 .gallery-grid.album-wall {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(150px, 40vw), 1fr));
-  gap: 1.1rem 0.85rem;
-  align-items: start;
-  columns: auto;
+  display: block;
+  columns: 150px;
+  column-gap: 0.85rem;
 }
 .album-wall .gallery-item {
-  margin: 0;
+  margin: 0 0 1.1rem;
 }
 .album-open {
   display: block;
@@ -6646,8 +6644,8 @@ body:has(.account-sheet) .feedback {
     margin-top: 0;
   }
   .album-day-detail .gallery-grid.album-wall {
-    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
-    gap: 1.5rem;
+    columns: 160px;
+    column-gap: 1.25rem;
   }
 }
 .album-day-detail h3 {
