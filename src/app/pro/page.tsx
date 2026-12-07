@@ -26,49 +26,59 @@ const proFrames = [...FRAMES.filter((f) => f.pro)].sort((a, b) => Number(isNewFr
 
 const BENEFITS: { icon: Parameters<typeof Icon>[0]["name"]; title: string; body: string }[] = [
   { icon: "grid", title: `All ${LAYOUTS.length} layouts`, body: "Strips, grids, panoramas and more, for two people or a whole group." },
-  { icon: "image", title: `All ${FRAMES.length} frames`, body: "Plus the new frames added every month, at no extra cost." },
-  { icon: "check", title: "No “made with” line", body: "Your strips are just yours. Nothing printed along the bottom." },
+  { icon: "image", title: `All ${FRAMES.length} frames`, body: "Plus every new frame we add each month, at no extra cost." },
+  { icon: "check", title: "No “made with” line", body: "Nothing printed along the bottom. Your strips are just yours." },
   {
     icon: "bookmark",
     title: "Unlimited album",
     body: `Keep every strip you save, not just ${FREE_ALBUM_STRIPS}. They stay in My album until you delete them.`,
   },
   { icon: "ring", title: `${FILTERS.filter((f) => f.pro).length} trend filters`, body: "Digicam, disposable, night flash, film and more." },
-  { icon: "star", title: `${TEXT_FONTS.filter((f) => f.pro).length} more fonts`, body: "Text colours, and words right on your photos." },
+  { icon: "star", title: `${TEXT_FONTS.filter((f) => f.pro).length} more fonts`, body: "Plus text colours, and words right on your photos." },
   {
     icon: "poses",
     title: `${POSES.filter((p) => !isFreeGuide(p.id)).length} pose guides`,
-    body: "Line up with a silhouette in the camera, every pose included.",
+    body: "An outline in the camera shows you exactly how to pose.",
   },
-  { icon: "users", title: "Share it with your person", body: "Start a booth together and one other person gets Pro on their account too." },
+  { icon: "users", title: "Pro for your person too", body: "Make a strip together and one other person gets Pro on their account, free." },
 ];
 
 const FAQ: { q: string; a: React.ReactNode }[] = [
   {
     q: "Is it really a one-time payment?",
-    a: `Yes. You pay ${PRO_PRICE} once. There's no subscription, no trial that turns into a charge, and nothing renews.`,
-  },
-  { q: "Do I need an account?", a: "No. Pro works on this device right away. Sign in if you'd like it on every device you use, or use your restore code." },
-  { q: "Do future frames cost extra?", a: "No. New frames arrive every month and they're all included." },
-  {
-    q: "How many strips can I keep?",
-    a: `Signed in for free, your album keeps ${FREE_ALBUM_STRIPS} strips; after that, new ones last 24 hours. With Pro there's no limit, and they stay until you delete them.`,
+    a: `Yes. You pay ${PRO_PRICE} once. There's no subscription, no free trial that turns into a charge, and nothing ever renews.`,
   },
   {
-    q: "Does the person I share a booth with have to pay?",
-    a: "No. When you make a strip together, one other person gets Pro on their account too, for good.",
-  },
-  {
-    q: "What if I change my mind?",
-    a: CONTACT ? (
+    q: "Can I get a refund?",
+    a: (
       <>
-        Email <a href={`mailto:${CONTACT}`}>{CONTACT}</a> and we&apos;ll sort it out. If a payment is refunded, Pro switches off.
+        No. Pro is a digital unlock that works the moment you pay, so all sales are final and we don&apos;t offer refunds. Everything except Pro is free, so try
+        the booth first.
+        {CONTACT ? (
+          <>
+            {" "}
+            If something isn&apos;t working, email <a href={`mailto:${CONTACT}`}>{CONTACT}</a> and we&apos;ll help.
+          </>
+        ) : (
+          " If something isn't working, tell us with the feedback button and we'll help."
+        )}
       </>
-    ) : (
-      "Tell us with the feedback button and we'll sort it out. If a payment is refunded, Pro switches off."
     ),
   },
-  { q: "Is checkout safe?", a: "Checkout runs on Stripe. We never see or store your card." },
+  {
+    q: "Do I need an account?",
+    a: "No. Pro unlocks in this browser straight away. Sign in to have it on every device, or use the restore code you get after paying.",
+  },
+  { q: "Will new frames cost extra?", a: "No. New frames arrive every month, and Pro includes all of them." },
+  {
+    q: "How many strips can I keep?",
+    a: `Signed in for free, your album keeps ${FREE_ALBUM_STRIPS} strips; after that, new ones last 24 hours. With Pro there's no limit, and strips stay until you delete them.`,
+  },
+  {
+    q: "Does the person I make strips with have to pay?",
+    a: "No. When you make a strip together, one other person gets Pro on their account too, for good.",
+  },
+  { q: "Is checkout safe?", a: "Yes. Payment runs on Stripe. We never see or store your card details." },
 ];
 
 export default function ProPage() {
@@ -77,45 +87,34 @@ export default function ProPage() {
       <div className="page section pro-page">
         <section className="pro-hero" aria-labelledby="pro-title">
           <div className="pro-hero-copy">
-            <p className="pro-once-badge">One-time unlock</p>
-            <h1 id="pro-title">Pay once. Keep Pro forever.</h1>
-            <p className="lede">Every layout, frame, filter and font, an album with no limit, and nothing printed on your strips. No subscription, ever.</p>
+            <p className="pro-once-badge">One-time purchase</p>
+            <h1 id="pro-title">Pay once. Keep Pro for good.</h1>
+            <p className="lede">Every layout, frame, filter and font, an album with no limit, and nothing printed on your strips.</p>
             <div className="pro-buy">
               <PriceTag size="lg" />
               <BuyButton />
             </div>
             <ul className="pro-trust">
               <li>
-                <Icon name="check" size={18} /> Charged once, never renews
+                <Icon name="check" size={18} /> One payment, never renews
               </li>
               <li>
                 <Icon name="phone" size={18} /> Works on all your devices
               </li>
               <li>
-                <Icon name="check" size={18} /> Secure checkout by Stripe
+                <Icon name="lock" size={18} /> Secure checkout by Stripe
               </li>
             </ul>
+            <p className="pro-final-sale">All sales are final. We don&apos;t offer refunds.</p>
           </div>
           <ProCompare />
         </section>
 
-        <section className="pro-once" aria-label="How the price works">
-          <div>
-            <strong>{PRO_PRICE}</strong>
-            <span>one payment</span>
-          </div>
-          <div>
-            <strong>Never</strong>
-            <span>renews or rebills</span>
-          </div>
-          <div>
-            <strong>Every</strong>
-            <span>new frame included</span>
-          </div>
-        </section>
-
-        <section className="section" aria-labelledby="pro-get">
-          <h2 id="pro-get">What you get</h2>
+        <section className="pro-group" aria-labelledby="pro-get">
+          <header className="pro-group-head">
+            <h2 id="pro-get">What you get</h2>
+            <p>Everything in the booth, with nothing held back.</p>
+          </header>
           <ul className="pro-benefits">
             {BENEFITS.map((b) => (
               <li key={b.title}>
@@ -127,10 +126,7 @@ export default function ProPage() {
               </li>
             ))}
           </ul>
-        </section>
-
-        <section aria-labelledby="pro-peek">
-          <h2 id="pro-peek">A peek inside</h2>
+          <h3 className="pro-peek-title">The Pro layouts and frames</h3>
           <div className="pro-peek" role="list">
             {proLayouts.map((l) => (
               <div key={l.id} className="pro-peek-item" role="listitem">
@@ -150,13 +146,18 @@ export default function ProPage() {
           </div>
         </section>
 
-        <section className="section" aria-labelledby="compare-plans">
-          <h2 id="compare-plans">Free and Pro</h2>
+        <section className="pro-group" aria-labelledby="compare-plans">
+          <header className="pro-group-head">
+            <h2 id="compare-plans">Free and Pro, side by side</h2>
+            <p>The booth is free to use. Pro adds the extras.</p>
+          </header>
           <PlanTable />
         </section>
 
-        <section aria-labelledby="pro-faq">
-          <h2 id="pro-faq">Questions</h2>
+        <section className="pro-group" aria-labelledby="pro-faq">
+          <header className="pro-group-head">
+            <h2 id="pro-faq">Before you buy</h2>
+          </header>
           <div className="pro-faq">
             {FAQ.map((f) => (
               <details key={f.q}>
@@ -167,18 +168,21 @@ export default function ProPage() {
           </div>
         </section>
 
-        <section className="section pro-final" aria-labelledby="pro-final-title">
-          <h2 id="pro-final-title">Everything, for {PRO_PRICE}. Once.</h2>
-          <p>No subscription. No renewals. Yours on every device.</p>
-          <BuyButton />
+        <section className="pro-closing" aria-labelledby="pro-final-title">
+          <div className="pro-closing-buy">
+            <h2 id="pro-final-title">Everything, for {PRO_PRICE}. Once.</h2>
+            <p>No subscription and nothing to renew. Pro is yours on every device.</p>
+            <BuyButton />
+            <p className="pro-final-sale">All sales are final. We don&apos;t offer refunds.</p>
+          </div>
+          <div id="restore" className="pro-closing-restore" style={{ scrollMarginTop: "6rem" }}>
+            <h2 id="restore-title">Already bought Pro?</h2>
+            <p>Enter your restore code to unlock Pro in this browser.</p>
+            <RestoreForm />
+          </div>
         </section>
 
         <MyCode />
-
-        <section id="restore" className="section pro-restore" aria-labelledby="restore-title" style={{ scrollMarginTop: "6rem" }}>
-          <h2 id="restore-title">Already paid? Unlock this device</h2>
-          <RestoreForm />
-        </section>
       </div>
     </ProGate>
   );

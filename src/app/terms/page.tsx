@@ -29,9 +29,12 @@ export default function TermsPage() {
 
       <h2>Pro</h2>
       <p>
-        Pro is a one-time purchase that unlocks extra layouts and frames on devices where you enter your restore code.
-        Keep your code safe; we don&apos;t collect email addresses, so we can&apos;t recover a lost code without your
-        Stripe receipt. If a payment is refunded, Pro is switched off.
+        Pro is a one-time purchase that unlocks extra layouts and frames in any browser where you sign in or enter your restore code. Keep your code
+        safe. If you lose it, we can find it again from your Stripe receipt.
+      </p>
+      <p>
+        <strong>All sales are final. We don&apos;t offer refunds</strong>, including for change of mind or unused features, except where the law
+        says we must. If a payment is reversed, for example through a chargeback, Pro is switched off.
       </p>
 
       <h2>No warranty</h2>
@@ -44,7 +47,7 @@ export default function TermsPage() {
       <p>
         {CONTACT ? (
           <>
-            Questions, removal requests or refunds: <a href={`mailto:${CONTACT}`}>{CONTACT}</a>.
+            Questions, help with Pro or removal requests: <a href={`mailto:${CONTACT}`}>{CONTACT}</a>.
           </>
         ) : (
           <>Contact details will be added here by the site owner.</>

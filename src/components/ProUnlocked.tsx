@@ -29,10 +29,10 @@ const STATS = [
 
 const PERKS: { icon: Parameters<typeof Icon>[0]["name"]; title: string; body: string }[] = [
   { icon: "check", title: "No “made with” line", body: "Nothing printed along the bottom of your strips." },
-  { icon: "image", title: "New frames every month", body: "They show up here with a (New) tag, at no extra cost." },
+  { icon: "image", title: "New frames every month", body: "They appear here with a (New) tag, at no extra cost." },
   { icon: "bookmark", title: "Unlimited album", body: "Every strip you save stays in My album until you delete it." },
-  { icon: "users", title: "Share it with your person", body: "Start a booth together and one other person gets Pro on their account too." },
-  { icon: "phone", title: "On all your devices", body: "Sign in, or use your restore code below, on any phone or computer." },
+  { icon: "users", title: "Pro for your person too", body: "Make a strip together and one other person gets Pro on their account, free." },
+  { icon: "phone", title: "On all your devices", body: "Sign in, or enter your restore code, on any phone or computer." },
 ];
 
 function TryLink({ href, name }: { href: string; name: string }) {
@@ -51,10 +51,10 @@ export function ProGate({ children }: { children: React.ReactNode }) {
     <div className="page section pro-unlocked">
       <header className="section-head">
         <p className="eyebrow unlocked-badge">
-          <Icon name="star" size={16} filled /> Unlocked · paid once, yours for good
+          <Icon name="star" size={16} filled /> Unlocked for good
         </p>
         <h1>Your Pro</h1>
-        <p>Nothing to renew, ever. Pick anything below and start a strip with it.</p>
+        <p>Thank you for getting Pro. Everything below is yours, with nothing to renew. Tap Try now to start a strip with it.</p>
       </header>
 
       <ul className="pro-stats" aria-label="What Pro includes">
@@ -65,6 +65,8 @@ export function ProGate({ children }: { children: React.ReactNode }) {
           </li>
         ))}
       </ul>
+
+      <MyCode />
 
       <ul className="pro-benefits pro-perks">
         {PERKS.map((p) => (
@@ -164,8 +166,6 @@ export function ProGate({ children }: { children: React.ReactNode }) {
           ))}
         </ul>
       </section>
-
-      <MyCode />
     </div>
   );
 }

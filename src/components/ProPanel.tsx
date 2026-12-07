@@ -5,6 +5,7 @@ import { proApi, startCheckout } from "@/lib/client/api";
 import { errorText } from "@/lib/client/request";
 import { PRO_PRICE } from "@/lib/pricing";
 import { useCopy } from "@/hooks/useCopy";
+import { SignOutButton, useAccount } from "./Account";
 import { usePro, useToast } from "./Providers";
 import { QrCode } from "./QrCode";
 
@@ -12,9 +13,9 @@ export function BuyButton() {
   const { pro, loaded } = usePro();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  if (loaded && pro) return <p className="note">Pro is unlocked on this device. Thank you!</p>;
+  if (loaded && pro) return <p className="note">Pro is already unlocked here. Thank you!</p>;
   return (
-    <div style={{ display: "grid", gap: "0.6rem", justifyItems: "start" }}>
+    <div className="buy-button">
       <button
         type="button"
         className="btn btn-primary"
@@ -66,7 +67,7 @@ export function RestoreForm() {
     try {
       await proApi.restore(code);
       await refresh();
-      toast("Pro unlocked on this device.", "success");
+      toast("Pro is unlocked here.", "success");
       setCode("");
     } catch (err) {
       setError(errorText(err, "That code didn't work."));
@@ -93,7 +94,7 @@ export function RestoreForm() {
           aria-invalid={error ? true : undefined}
         />
         <span id="restore-hint" className="field-hint">
-          You got this right after paying. It&apos;s also on the Pro page of any device where Pro is already unlocked.
+          You got it right after paying. It&apos;s also on the Pro page of any device that already has Pro.
         </span>
         {error && (
           <span id="restore-error" className="error-text" role="alert">
@@ -102,7 +103,7 @@ export function RestoreForm() {
         )}
       </div>
       <button type="submit" className="btn" disabled={busy || code.trim().length < 8}>
-        {busy ? "Checking…" : "Unlock this device"}
+        {busy ? "Checking…" : "Unlock Pro here"}
       </button>
     </form>
   );
@@ -110,53 +111,65 @@ export function RestoreForm() {
 
 export function MyCode() {
   const { pro, code, refresh } = usePro();
+  const account = useAccount();
+  const signedIn = account.enabled && account.loaded && account.signedIn;
   const toast = useToast();
   const copy = useCopy();
+  const [removing, setRemoving] = useState(false);
   if (!pro || !code) return null;
+
+  async function removeHere() {
+    setRemoving(true);
+    try {
+      await proApi.forget();
+      await refresh();
+      toast("Pro is removed from this browser. Your code still works anywhere.");
+    } catch (e) {
+      toast(errorText(e, "Couldn't remove Pro. Try again."), "error");
+    } finally {
+      setRemoving(false);
+    }
+  }
+
   return (
     <section className="pro-code" aria-labelledby="pro-code-title">
-      <h2 id="pro-code-title" style={{ margin: 0 }}>
-        Your restore code
-      </h2>
-      <div style={{ display: "flex", gap: "1rem", alignItems: "center", flexWrap: "wrap" }}>
+      <h2 id="pro-code-title">Your restore code</h2>
+      <div className="pro-code-row">
         <QrCode
           value={`${typeof window === "undefined" ? "" : window.location.origin}/pro#code=${encodeURIComponent(code)}`}
-          size={120}
+          size={112}
           label="QR code that unlocks Pro on your phone"
         />
-        <div>
-          <p className="mono" style={{ fontSize: "1.4rem", margin: 0, letterSpacing: "0.05em" }}>
-            {code}
-          </p>
-          <p className="status" style={{ margin: 0 }}>
-            Scan with your phone to unlock Pro there too.
-          </p>
+        <div className="pro-code-text">
+          <p className="mono pro-code-value">{code}</p>
+          <p className="status">Scan it with your phone to unlock Pro there.</p>
         </div>
       </div>
-      <p className="muted" style={{ margin: 0 }}>
-        Save this somewhere safe: a note, a screenshot, your password manager. Enter it on any other device to unlock Pro there. We don&apos;t keep your email,
-        so this code is the only way to restore.
+      <p className="muted">
+        Keep it somewhere safe, like a note or your password manager. Enter it on any phone or computer to unlock Pro there, no account needed.
       </p>
       <div className="btn-row">
         <button type="button" className="btn btn-small" onClick={() => copy(code, "Code copied.")}>
           Copy code
         </button>
-        <button
-          type="button"
-          className="btn btn-small btn-quiet"
-          onClick={async () => {
-            try {
-              await proApi.forget();
+        {signedIn ? (
+          <SignOutButton
+            className="btn btn-small btn-quiet"
+            before={() => proApi.forget().then(() => undefined)}
+            after={async () => {
               await refresh();
-              toast("Pro removed from this browser. Your code still works elsewhere.");
-            } catch (e) {
-              toast(errorText(e, "Couldn't remove Pro. Try again."), "error");
-            }
-          }}
-        >
-          Remove Pro from this browser
-        </button>
+              toast("Signed out. Pro is removed from this browser. Your code still works anywhere.");
+            }}
+          >
+            Sign out and remove Pro from this browser
+          </SignOutButton>
+        ) : (
+          <button type="button" className="btn btn-small btn-quiet" onClick={() => void removeHere()} disabled={removing}>
+            {removing ? "Removing…" : "Remove Pro from this browser"}
+          </button>
+        )}
       </div>
+      {signedIn && <p className="status">Pro is saved to your account, so it stays in this browser while you&apos;re signed in.</p>}
     </section>
   );
 }

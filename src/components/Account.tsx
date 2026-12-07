@@ -223,6 +223,61 @@ export function AccountTab() {
 }
 
 /** A small prompt that invites guests to sign in to keep things. Hidden when accounts are off. */
+/** A button that signs the person out after running `before`. Renders nothing when nobody is signed in. */
+export function SignOutButton({
+  className,
+  before,
+  after,
+  children,
+}: {
+  className?: string;
+  before?: () => Promise<void>;
+  after?: () => Promise<void> | void;
+  children: React.ReactNode;
+}) {
+  const a = useAccount();
+  if (!a.enabled || !a.loaded || !a.signedIn) return null;
+  return (
+    <SignOutInner className={className} before={before} after={after}>
+      {children}
+    </SignOutInner>
+  );
+}
+
+function SignOutInner({
+  className,
+  before,
+  after,
+  children,
+}: {
+  className?: string;
+  before?: () => Promise<void>;
+  after?: () => Promise<void> | void;
+  children: React.ReactNode;
+}) {
+  const clerk = useClerk();
+  const [busy, setBusy] = useState(false);
+  return (
+    <button
+      type="button"
+      className={className}
+      disabled={busy}
+      onClick={async () => {
+        setBusy(true);
+        try {
+          await before?.();
+          await clerk.signOut();
+          await after?.();
+        } finally {
+          setBusy(false);
+        }
+      }}
+    >
+      {children}
+    </button>
+  );
+}
+
 export function SignInToKeep({
   children,
   className = "btn btn-small",

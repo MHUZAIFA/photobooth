@@ -19,6 +19,7 @@ export const POST = handle(async (req: Request) => {
     payment_intent_data: { metadata: { product: PRO_PRODUCT_TAG } },
     success_url: `${origin}/api/pro/claim?session_id={CHECKOUT_SESSION_ID}`,
     cancel_url: `${origin}/pro?cancelled=1`,
+    custom_text: { submit: { message: "One-time payment. All sales are final and there are no refunds." } },
   });
   if (!session.url) throw new HttpError(502, "Stripe didn't return a checkout page.");
   await audit(getKV(), { category: "payment", action: "checkout.started", user: await currentUserId(), target: session.id });
