@@ -245,12 +245,8 @@ function LimitSkeleton() {
   );
 }
 
-/** This month's calendar, the way the album opens, with empty days waiting for strips. */
+/** A month of the calendar, the way the album opens: five weeks of empty days waiting for strips. */
 function AlbumSkeleton() {
-  const now = new Date();
-  const first = new Date(now.getFullYear(), now.getMonth(), 1);
-  const lead = (first.getDay() + 6) % 7;
-  const days = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
   return (
     <Loading label="Opening your album…">
       <LimitSkeleton />
@@ -265,10 +261,7 @@ function AlbumSkeleton() {
                 {w}
               </span>
             ))}
-            {Array.from({ length: lead }, (_, i) => (
-              <span key={`pad-${i}`} className="album-day is-pad" />
-            ))}
-            {Array.from({ length: days }, (_, i) => (
+            {Array.from({ length: 35 }, (_, i) => (
               <span key={i} className="album-day skeleton" />
             ))}
           </div>

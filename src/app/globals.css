@@ -727,7 +727,7 @@ input[type="radio"] {
 .install-qr {
   display: flex;
   gap: 1rem;
-  align-items: center;
+  align-items: flex-start;
   max-width: 340px;
 }
 .install-qr .qr {
