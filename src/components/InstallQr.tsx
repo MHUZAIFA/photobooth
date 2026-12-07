@@ -14,7 +14,7 @@ export function InstallQr() {
   if (!url) return null;
   return (
     <div className="install-qr">
-      <QrCode value={url} size={96} label="QR code that opens the booth on your phone" />
+      <QrCode value={url} size={128} label="QR code that opens the booth on your phone" />
       <p>
         <strong>On your phone?</strong>
         <br />
