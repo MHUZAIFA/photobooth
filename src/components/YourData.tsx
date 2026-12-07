@@ -90,7 +90,7 @@ function DataSummary({ data, onDeleted }: { data: MyData; onDeleted: () => void 
               <span>
                 {data.devices
                   ? `${plural(data.devices, "device", "devices")} allowed to get alerts from your booths.`
-                  : "No devices set up for alerts. Emails use the address on your sign-in, which we don't store."}
+                  : "No devices set up for alerts. Booth emails go to the address on your sign-in."}
               </span>
             </div>
           </li>
@@ -111,7 +111,17 @@ function DataSummary({ data, onDeleted }: { data: MyData; onDeleted: () => void 
             <Icon name="user" size={20} />
             <div>
               <strong>Your sign-in</strong>
-              <span>Your name, email and password are kept by Clerk, our sign-in provider, not by us.</span>
+              <span>Your name, email and password are kept by Clerk, our sign-in provider.</span>
+            </div>
+          </li>
+          <li>
+            <Icon name="bookmark" size={20} />
+            <div>
+              <strong>Records log</strong>
+              <span>
+                Your email with a note of important actions, like payments, Pro changes and strips saved or deleted. Kept 1 to 7 years depending on the action,
+                as audits and accounting need, so deleting your data doesn&apos;t remove it.
+              </span>
             </div>
           </li>
         </ul>
@@ -124,7 +134,8 @@ function DataSummary({ data, onDeleted }: { data: MyData; onDeleted: () => void 
         <h2 id="delete-title">Delete my data</h2>
         <p>
           This deletes every strip in your album, the devices set up for alerts, and the link between your account and Pro. Shared booths and guest copies
-          already delete themselves within a day. Your sign-in stays, so you can delete that separately from Manage sign-in.
+          already delete themselves within a day. Deleting your sign-in from Manage sign-in does all of this too. Payment records and our log of important
+          actions, which includes your email, stay for the time the law asks.
         </p>
         {data.code && (
           <div className="my-data-code">

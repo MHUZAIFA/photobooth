@@ -7,7 +7,7 @@ import { SignInToKeep, useAccount } from "./Account";
 import { FREE_ALBUM_STRIPS } from "@/lib/pricing";
 import { usePro, useToast } from "./Providers";
 import { Icon } from "./Icon";
-import { QrCode } from "./QrCode";
+import { QrViewer } from "./QrViewer";
 
 export function Album() {
   const account = useAccount();
@@ -58,6 +58,7 @@ export function Album() {
   const openLabel = new Date(`${openDay}T12:00:00`).toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" });
   const todayKey = dayKey(new Date());
   const weekdays = weekdayNames();
+  const qrStrip = items.find((it) => it.id === qrFor) ?? null;
 
   async function remove(id: string) {
     try {
@@ -144,11 +145,7 @@ export function Album() {
                     return (
                       <li key={it.id} className="gallery-item album-item">
                         <figure>
-                          {qrFor === it.id ? (
-                            <div className="album-qr">
-                              <QrCode value={`${window.location.origin}/c/${it.id}`} size={180} label={`QR code for ${name}`} />
-                            </div>
-                          ) : missing.has(it.id) ? (
+                          {missing.has(it.id) ? (
                             <div className="album-missing">
                               <Icon name="image" size={24} />
                               <span>This strip&apos;s image was lost, so it&apos;s been removed from your album.</span>
@@ -184,14 +181,7 @@ export function Album() {
                                 <span>{when}</span>
                               </span>
                               <span className="album-buttons">
-                                <button
-                                  type="button"
-                                  className={`album-btn${qrFor === it.id ? " is-on" : ""}`}
-                                  aria-pressed={qrFor === it.id}
-                                  aria-label={`QR code for ${name}`}
-                                  title="QR code"
-                                  onClick={() => setQrFor(qrFor === it.id ? null : it.id)}
-                                >
+                                <button type="button" className="album-btn" aria-label={`QR code for ${name}`} title="QR code" onClick={() => setQrFor(it.id)}>
                                   <Icon name="qr" size={18} />
                                 </button>
                                 <button
@@ -216,6 +206,14 @@ export function Album() {
           </section>
         ))}
       </div>
+      <QrViewer
+        url={qrStrip ? `${window.location.origin}/c/${qrStrip.id}` : null}
+        title={qrStrip?.caption || "Your strip"}
+        subtitle={
+          qrStrip ? new Date(qrStrip.createdAt).toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long", year: "numeric" }) : undefined
+        }
+        onClose={() => setQrFor(null)}
+      />
     </>
   );
 }

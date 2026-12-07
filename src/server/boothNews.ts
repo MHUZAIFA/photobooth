@@ -1,3 +1,4 @@
+import { audit, emailOf, userRef } from "./audit";
 import "server-only";
 import type { Role } from "@/lib/layouts";
 import { licenseForUser, shareLicense } from "./license";
@@ -72,7 +73,17 @@ export async function sharePro(d: Deps, ctx: SessionContext, send: Sender) {
   for (const [giver, to] of pairs) {
     const receiverHasPro = to === users.a ? la : lb;
     if (!giver || giver.gifted || receiverHasPro) continue;
-    if ((await shareLicense(d.kv, giver.code, to)) === "gifted") await send([to], messages.proGift());
+    if ((await shareLicense(d.kv, giver.code, to)) === "gifted") {
+      const from = to === users.a ? users.b : users.a;
+      await audit(d.kv, {
+        category: "account",
+        action: "pro.shared",
+        user: from,
+        target: userRef(to),
+        detail: { licence: giver.checkoutSessionId, toEmail: await emailOf(d.kv, to) },
+      });
+      await send([to], messages.proGift());
+    }
   }
   await markProShared(d, ctx);
 }

@@ -3,10 +3,11 @@ import { currentLicense } from "@/server/auth";
 import { deps } from "@/server/deps";
 import { enforceLimit, guardMutation, handle, json } from "@/server/http";
 import { getKV } from "@/server/kv";
-import { PRO_COOKIE, unlinkUser } from "@/server/license";
-import { forgetPushDevices, pushDeviceCount } from "@/server/notify";
+import { PRO_COOKIE } from "@/server/license";
+import { pushDeviceCount } from "@/server/notify";
 import { LIMITS } from "@/server/ratelimit";
-import { albumSize, deleteAlbum } from "@/server/strips";
+import { albumSize } from "@/server/strips";
+import { deleteUserData } from "@/server/userData";
 import { requireUserId } from "@/server/user";
 
 const SIGN_IN = "Sign in to see what we keep for your account.";
@@ -27,9 +28,7 @@ export const GET = handle(async (req: Request) => {
 export const DELETE = handle(async (req: Request) => {
   await guardMutation(req, LIMITS.mutate);
   const userId = await requireUserId(SIGN_IN);
-  const kv = getKV();
-  const strips = await deleteAlbum(deps(), userId);
-  await Promise.all([forgetPushDevices(kv, userId), unlinkUser(kv, userId)]);
+  const { strips } = await deleteUserData(deps(), userId, "button");
   (await cookies()).delete(PRO_COOKIE);
   return json({ deleted: true, strips });
 });

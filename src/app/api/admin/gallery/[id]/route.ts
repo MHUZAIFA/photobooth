@@ -1,3 +1,4 @@
+import { audit } from "@/server/audit";
 import { requireAdmin } from "@/server/auth";
 import { deps, requireId } from "@/server/deps";
 import { review } from "@/server/gallery";
@@ -10,6 +11,9 @@ export const POST = handle(async (req: Request, { params }: Ctx) => {
   assertSameOrigin(req);
   await requireAdmin(req);
   const { decision } = await readBody(req, reviewSchema, "Choose approve or reject.");
-  await review(deps(), requireId((await params).id), decision);
+  const d = deps();
+  const id = requireId((await params).id);
+  await review(d, id, decision);
+  await audit(d.kv, { category: "admin", action: decision === "approve" ? "gallery.approved" : "gallery.rejected", actor: "admin", target: id });
   return json({ ok: true });
 });

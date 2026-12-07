@@ -1,3 +1,4 @@
+import { audit } from "@/server/audit";
 import { deps, requireId } from "@/server/deps";
 import { enforceLimit, guardMutation, handle, HttpError, json } from "@/server/http";
 import { LIMITS } from "@/server/ratelimit";
@@ -17,6 +18,9 @@ export const GET = handle(async (req: Request, { params }: Ctx) => {
 export const DELETE = handle(async (req: Request, { params }: Ctx) => {
   await guardMutation(req, LIMITS.mutate);
   const id = requireId((await params).id);
-  await deleteStrip(deps(), id, { userId: await currentUserId(), deleteKey: req.headers.get("x-delete-key") });
+  const d = deps();
+  const userId = await currentUserId();
+  await deleteStrip(d, id, { userId, deleteKey: req.headers.get("x-delete-key") });
+  await audit(d.kv, { category: "content", action: "strip.deleted", user: userId, target: id });
   return json({ deleted: true });
 });

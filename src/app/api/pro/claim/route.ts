@@ -1,9 +1,11 @@
 import { cookies } from "next/headers";
+import { audit } from "@/server/audit";
 import { getKV } from "@/server/kv";
 import { appOrigin, enforceLimit, handle } from "@/server/http";
 import { ensureLicense, linkLicenseToUser, PRO_COOKIE, proCookieOptions, signLicenseCookie } from "@/server/license";
 import { LIMITS } from "@/server/ratelimit";
 import { currentUserId } from "@/server/user";
+import { paymentCompleted } from "@/server/paymentAudit";
 import { getStripe, isPaidProCheckout, paymentIntentId } from "@/server/stripe";
 
 /**
@@ -19,10 +21,13 @@ export const GET = handle(async (req: Request) => {
   const session = await getStripe().checkout.sessions.retrieve(sessionId);
   if (!isPaidProCheckout(session)) return Response.redirect(`${origin}/pro?error=unpaid`, 303);
 
-  const license = await ensureLicense(getKV(), session.id, paymentIntentId(session));
+  const kv = getKV();
+  const userId = await currentUserId();
+  const license = await ensureLicense(kv, session.id, paymentIntentId(session), paymentCompleted(kv, session, userId, "redirect"));
   if (license.status !== "active") return Response.redirect(`${origin}/pro?error=revoked`, 303);
   (await cookies()).set(PRO_COOKIE, signLicenseCookie(license.code), proCookieOptions);
-  const userId = await currentUserId();
-  if (userId) await linkLicenseToUser(getKV(), userId, license.code);
+  if (userId && (await linkLicenseToUser(kv, userId, license.code))) {
+    await audit(kv, { category: "account", action: "pro.linked", user: userId, target: license.checkoutSessionId, detail: { via: "purchase" } });
+  }
   return Response.redirect(`${origin}/pro/success`, 303);
 });

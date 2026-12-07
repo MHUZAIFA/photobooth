@@ -1,6 +1,7 @@
 import { after } from "next/server";
 import { isProRequest } from "@/server/auth";
 import { announceJoined, sharePro } from "@/server/boothNews";
+import { audit } from "@/server/audit";
 import { deps, requireId, viewer } from "@/server/deps";
 import { getEntry, toSessionView } from "@/server/gallery";
 import { bearerToken, enforceLimit, guardMutation, handle, json, readBody } from "@/server/http";
@@ -42,5 +43,6 @@ export const DELETE = handle(async (req: Request, { params }: Ctx) => {
   await guardMutation(req, LIMITS.mutate);
   const { d, session } = await load(req, params);
   await destroySession(d, session);
+  await audit(d.kv, { category: "content", action: "booth.deleted", user: (await viewer()).userId, target: session.meta.id });
   return json({ deleted: true });
 });

@@ -1,4 +1,7 @@
+import { audit } from "@/server/audit";
 import { env } from "@/server/env";
+import { getKV } from "@/server/kv";
+import { currentUserId } from "@/server/user";
 import { appOrigin, guardMutation, handle, HttpError, json } from "@/server/http";
 import { LIMITS } from "@/server/ratelimit";
 import { getStripe, PRO_PRODUCT_TAG } from "@/server/stripe";
@@ -18,5 +21,6 @@ export const POST = handle(async (req: Request) => {
     cancel_url: `${origin}/pro?cancelled=1`,
   });
   if (!session.url) throw new HttpError(502, "Stripe didn't return a checkout page.");
+  await audit(getKV(), { category: "payment", action: "checkout.started", user: await currentUserId(), target: session.id });
   return json({ url: session.url });
 });

@@ -124,4 +124,29 @@ export const adminApi = {
   review: (id: string, decision: "approve" | "reject") => request<{ ok: true }>(`/api/admin/gallery/${id}`, jsonBody("POST", { decision })),
   setup: () => request<{ checks: SetupCheck[] }>("/api/admin/setup"),
   feedback: () => request<{ items: FeedbackItem[] }>("/api/admin/feedback"),
+  audit: (q: AuditQuery) => request<{ items: AuditEntry[]; actor: string | null }>(`/api/admin/audit?${auditParams(q)}`),
 };
+
+export interface AuditEntry {
+  at: number;
+  category: "payment" | "account" | "content" | "admin";
+  action: string;
+  actor: string;
+  email?: string | null;
+  target?: string;
+  detail?: Record<string, string | number | boolean | null>;
+}
+
+export interface AuditQuery {
+  category: string;
+  days: number;
+  user: string;
+}
+
+export function auditParams(q: AuditQuery, format?: "csv"): string {
+  const p = new URLSearchParams({ days: String(q.days) });
+  if (q.category) p.set("category", q.category);
+  if (q.user.trim()) p.set("user", q.user.trim());
+  if (format) p.set("format", format);
+  return p.toString();
+}

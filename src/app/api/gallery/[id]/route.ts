@@ -1,4 +1,6 @@
+import { audit } from "@/server/audit";
 import { deps, requireId } from "@/server/deps";
+import { currentUserId } from "@/server/user";
 import { removeEntry, requireManaged, toManageView } from "@/server/gallery";
 import { bearerToken, enforceLimit, guardMutation, handle, json } from "@/server/http";
 import { LIMITS } from "@/server/ratelimit";
@@ -18,5 +20,6 @@ export const DELETE = handle(async (req: Request, { params }: Ctx) => {
   const d = deps();
   const entry = await requireManaged(d, requireId((await params).id), bearerToken(req));
   await removeEntry(d, entry);
+  await audit(d.kv, { category: "content", action: "gallery.withdrawn", user: await currentUserId(), target: entry.id });
   return json({ removed: true });
 });

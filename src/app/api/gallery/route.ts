@@ -1,5 +1,7 @@
 import { MAX_UPLOAD_BYTES } from "@/lib/image";
+import { audit } from "@/server/audit";
 import { deps } from "@/server/deps";
+import { currentUserId } from "@/server/user";
 import { listApproved, submitTogether } from "@/server/gallery";
 import { captionHeader, enforceLimit, guardMutation, handle, HttpError, json, readBytes } from "@/server/http";
 import { LIMITS } from "@/server/ratelimit";
@@ -22,6 +24,8 @@ export const POST = handle(async (req: Request) => {
   await guardMutation(req, LIMITS.gallerySubmit);
   if (req.headers.get("x-gallery-consent") !== "everyone-agreed") throw new HttpError(400, "Consent is required.");
   const caption = captionHeader(req, captionSchema);
-  const receipt = await submitTogether(deps(), await readBytes(req, MAX_UPLOAD_BYTES), caption);
+  const d = deps();
+  const receipt = await submitTogether(d, await readBytes(req, MAX_UPLOAD_BYTES), caption);
+  await audit(d.kv, { category: "content", action: "gallery.submitted", user: await currentUserId(), target: receipt.entryId });
   return json(receipt, { status: 201 });
 });

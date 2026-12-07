@@ -1,8 +1,10 @@
+import { audit } from "@/server/audit";
 import { MAX_UPLOAD_BYTES } from "@/lib/image";
 import { deps, imageResponse, requireId, viewer } from "@/server/deps";
 import { consentFromSession, declineFromSession, getEntry, submitFromSession } from "@/server/gallery";
 import { bearerToken, enforceLimit, guardMutation, handle, HttpError, json, readBytes } from "@/server/http";
 import { LIMITS } from "@/server/ratelimit";
+import type { KV } from "@/server/kv";
 import { requireSession } from "@/server/sessions";
 
 type Ctx = { params: Promise<{ id: string }> };
@@ -33,6 +35,7 @@ export const POST = handle(async (req: Request, ctx: Ctx) => {
   requireConsent(req);
   const { d, session } = await load(req, ctx);
   const receipt = await submitFromSession(d, session, await readBytes(req, MAX_UPLOAD_BYTES));
+  await galleryLog(d.kv, "gallery.offered", receipt.entryId);
   return json(receipt, { status: 201 });
 });
 
@@ -41,7 +44,9 @@ export const PUT = handle(async (req: Request, ctx: Ctx) => {
   await guardMutation(req, LIMITS.mutate);
   requireConsent(req);
   const { d, session } = await load(req, ctx);
-  return json(await consentFromSession(d, session));
+  const receipt = await consentFromSession(d, session);
+  await galleryLog(d.kv, "gallery.agreed", receipt.entryId);
+  return json(receipt);
 });
 
 /** Either person says no: the strip and its copy are deleted. */
@@ -49,5 +54,10 @@ export const DELETE = handle(async (req: Request, ctx: Ctx) => {
   await guardMutation(req, LIMITS.mutate);
   const { d, session } = await load(req, ctx);
   await declineFromSession(d, session);
+  await galleryLog(d.kv, "gallery.declined", session.meta.galleryId ?? session.meta.id);
   return json({ removed: true });
 });
+
+async function galleryLog(kv: KV, action: string, target: string) {
+  await audit(kv, { category: "content", action, user: (await viewer()).userId, target });
+}

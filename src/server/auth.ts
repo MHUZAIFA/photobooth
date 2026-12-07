@@ -1,5 +1,6 @@
 import "server-only";
 import { cookies } from "next/headers";
+import { audit } from "./audit";
 import { safeEqual, sha256Hex, signPayload, verifyPayload } from "./crypto";
 import { env, licenseSecret } from "./env";
 import { enforceLimit, HttpError } from "./http";
@@ -18,7 +19,9 @@ export async function currentLicense(): Promise<LicenseRecord | null> {
   const fromCookie = await activeLicenseFromCookie(kv, jar.get(PRO_COOKIE)?.value);
   const userId = await currentUserId();
   if (fromCookie) {
-    if (userId) await linkLicenseToUser(kv, userId, fromCookie.code);
+    if (userId && (await linkLicenseToUser(kv, userId, fromCookie.code))) {
+      await audit(kv, { category: "account", action: "pro.linked", user: userId, target: fromCookie.checkoutSessionId, detail: { via: "browser" } });
+    }
     return fromCookie;
   }
   return userId ? licenseForUser(kv, userId) : null;

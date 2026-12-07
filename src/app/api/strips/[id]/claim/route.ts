@@ -1,3 +1,4 @@
+import { audit } from "@/server/audit";
 import { deps, requireId } from "@/server/deps";
 import { guardMutation, handle, json } from "@/server/http";
 import { isProRequest } from "@/server/auth";
@@ -11,6 +12,8 @@ type Ctx = { params: Promise<{ id: string }> };
 export const POST = handle(async (req: Request, { params }: Ctx) => {
   await guardMutation(req, LIMITS.mutate);
   const userId = await requireUserId("Sign in to keep this strip.");
-  const r = await claimStrip(deps(), requireId((await params).id), userId, req.headers.get("x-delete-key"), await isProRequest());
+  const d = deps();
+  const r = await claimStrip(d, requireId((await params).id), userId, req.headers.get("x-delete-key"), await isProRequest());
+  await audit(d.kv, { category: "content", action: "strip.claimed", user: userId, target: r.id });
   return json(toPublic(r));
 });

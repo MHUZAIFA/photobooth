@@ -1,8 +1,10 @@
 import type Stripe from "stripe";
+import { audit } from "@/server/audit";
 import { env } from "@/server/env";
 import { handle, HttpError, json, readText } from "@/server/http";
 import { getKV } from "@/server/kv";
 import { ensureLicense, revokeByPaymentIntent } from "@/server/license";
+import { paymentCompleted } from "@/server/paymentAudit";
 import { getStripe, isPaidProCheckout, paymentIntentId } from "@/server/stripe";
 
 const MAX_EVENT_BYTES = 512 * 1024;
@@ -29,13 +31,21 @@ export const POST = handle(async (req: Request) => {
     case "checkout.session.completed":
     case "checkout.session.async_payment_succeeded": {
       const session = event.data.object;
-      if (isPaidProCheckout(session)) await ensureLicense(kv, session.id, paymentIntentId(session));
+      if (isPaidProCheckout(session)) await ensureLicense(kv, session.id, paymentIntentId(session), paymentCompleted(kv, session, null, "webhook"));
       break;
     }
     case "charge.refunded": {
       const charge = event.data.object;
       const pi = typeof charge.payment_intent === "string" ? charge.payment_intent : charge.payment_intent?.id;
-      if (pi && charge.refunded) await revokeByPaymentIntent(kv, pi);
+      if (pi && charge.refunded && (await revokeByPaymentIntent(kv, pi))) {
+        await audit(kv, {
+          category: "payment",
+          action: "payment.refunded",
+          actor: "stripe",
+          target: pi,
+          detail: { charge: charge.id, amountRefunded: charge.amount_refunded, currency: charge.currency, event: event.id },
+        });
+      }
       break;
     }
     default:

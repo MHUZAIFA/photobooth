@@ -55,6 +55,14 @@ export function configChecks(e: Env, requestHost: string): SetupCheck[] {
   else if (!pk && !ck) add("Accounts (Clerk)", "warn", "Off. The site works without sign-in.");
   else if (!pk || !ck) add("Accounts (Clerk)", "missing", "Only one of the two Clerk keys is set");
   else add("Accounts (Clerk)", "ok", pk.startsWith("pk_live_") ? "Production keys" : "Development keys. Switch to production before launch.");
+  if (pk && ck)
+    add(
+      "Clerk webhook secret",
+      val(e, "CLERK_WEBHOOK_SIGNING_SECRET") ? "ok" : "missing",
+      val(e, "CLERK_WEBHOOK_SIGNING_SECRET")
+        ? "Set"
+        : "Set CLERK_WEBHOOK_SIGNING_SECRET (Clerk → Webhooks, endpoint /api/clerk/webhook, events user.created, user.updated and user.deleted) so deleted accounts' data is removed",
+    );
 
   const from = val(e, "FEEDBACK_FROM_EMAIL");
   if (!val(e, "RESEND_API_KEY")) add("Feedback emails (Resend)", "warn", "Off. Feedback is still saved and shown here.");

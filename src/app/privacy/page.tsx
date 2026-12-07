@@ -59,12 +59,15 @@ export default function PrivacyPage() {
 
       <h2 id="accounts">If you sign in</h2>
       <ul>
-        <li>Sign-in is optional and handled by Clerk, our account provider. We receive your account id and the email you sign in with.</li>
+        <li>
+          Sign-in is optional and handled by Clerk, our account provider. We receive your account id and the email you sign in with, and keep that email with
+          our records log (see below).
+        </li>
         <li>Strips you save go into your album and stay until you delete them. Deleting is permanent.</li>
         <li>Pro bought while signed in follows your account to your other devices.</li>
         <li>
           <Link href="/my-data">Your data</Link> shows what we keep for your account. Its Delete my data button removes your album, your alert devices and your
-          account&apos;s link to Pro in one go. You can delete your sign-in itself from the account menu.
+          account&apos;s link to Pro in one go. Deleting your sign-in from the account menu does the same automatically.
         </li>
       </ul>
 
@@ -103,6 +106,22 @@ export default function PrivacyPage() {
             Stripe&apos;s privacy policy
           </a>
           .
+        </li>
+      </ul>
+
+      <h2 id="records">Records we keep</h2>
+      <ul>
+        <li>
+          We keep a log of important actions, such as payments and refunds, Pro being restored or shared, strips saved or deleted, booths opened or deleted,
+          gallery decisions, and changes made by our admins. It helps us handle disputes, refunds and abuse.
+        </li>
+        <li>
+          If you&apos;re signed in, each entry includes the email on your account, so we can match records to you if there&apos;s a question about a payment or
+          a complaint. For payments we also record the email you gave Stripe at checkout. The log never holds photos or your name.
+        </li>
+        <li>
+          Payment records and their log entries, including your email, are kept for 7 years, as accounting rules require, even if you delete your data or your
+          account. Account and admin entries are kept for 2 years, and entries about strips and booths for 1 year. Then they&apos;re deleted automatically.
         </li>
       </ul>
 

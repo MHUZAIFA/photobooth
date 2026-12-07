@@ -32,7 +32,12 @@ const byPayment = (pi: string) => `sbs:lic:pi:${pi}`;
  * Creates the licence for a paid checkout, or returns the existing one.
  * Safe to call from both the redirect and the webhook, in any order.
  */
-export async function ensureLicense(kv: KV, checkoutSessionId: string, paymentIntentId: string | null): Promise<LicenseRecord> {
+export async function ensureLicense(
+  kv: KV,
+  checkoutSessionId: string,
+  paymentIntentId: string | null,
+  onCreate?: (record: LicenseRecord) => Promise<void>,
+): Promise<LicenseRecord> {
   const existingCode = await kv.get(bySession(checkoutSessionId));
   if (existingCode) {
     const rec = await getLicense(kv, existingCode);
@@ -54,8 +59,9 @@ export async function ensureLicense(kv: KV, checkoutSessionId: string, paymentIn
     createdAt: Date.now(),
     status: "active",
   };
-  await kv.set(byCode(code), JSON.stringify(record), { nx: true });
+  const created = await kv.set(byCode(code), JSON.stringify(record), { nx: true });
   if (paymentIntentId) await kv.set(byPayment(paymentIntentId), code);
+  if (created && onCreate) await onCreate(record);
   return record;
 }
 
@@ -78,8 +84,10 @@ export async function revokeByPaymentIntent(kv: KV, paymentIntentId: string): Pr
 const byUser = (userId: string) => `sbs:lic:user:${userId}`;
 
 /** Remembers a signed-in person's Pro, so it follows them to every device they sign in on. */
-export async function linkLicenseToUser(kv: KV, userId: string, code: string): Promise<void> {
+export async function linkLicenseToUser(kv: KV, userId: string, code: string): Promise<boolean> {
+  if ((await kv.get(byUser(userId))) === code) return false;
   await kv.set(byUser(userId), code);
+  return true;
 }
 
 export async function licenseForUser(kv: KV, userId: string): Promise<LicenseRecord | null> {
