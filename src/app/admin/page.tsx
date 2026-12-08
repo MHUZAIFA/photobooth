@@ -8,12 +8,8 @@ export const metadata: Metadata = {
 
 export default function AdminPage() {
   return (
-    <div className="page section">
-      <h1>Gallery moderation</h1>
-      <p className="muted">
-        Only strips that everyone pictured agreed to share arrive here. Approve to publish, or reject to delete it
-        permanently. Unreviewed submissions delete themselves after 30 days.
-      </p>
+    <div className="page section admin-page">
+      <h1>Admin</h1>
       <AdminQueue />
     </div>
   );

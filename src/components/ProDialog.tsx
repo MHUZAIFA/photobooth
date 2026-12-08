@@ -1,13 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { errorText } from "@/lib/client/request";
 import { useModalDialog } from "@/hooks/useModalDialog";
 import { FRAMES } from "@/lib/frames";
 import { LAYOUTS } from "@/lib/layouts";
 import { PRO_PRICE } from "@/lib/pricing";
 import { startCheckout } from "@/lib/client/api";
+import { track } from "@/lib/client/usage";
 import { PriceTag } from "./PriceTag";
 
 interface Props {
@@ -26,6 +27,9 @@ export function ProDialog({ open, onClose, reason, preview, children }: Props) {
   const ref = useModalDialog(open);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    if (open) track("pro");
+  }, [open]);
 
   async function buy() {
     setBusy(true);

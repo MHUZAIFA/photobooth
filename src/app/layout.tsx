@@ -4,6 +4,7 @@ import { Caveat, DM_Mono, Fraunces, Instrument_Sans, Nunito, Pacifico, Permanent
 import { ClerkProvider } from "@clerk/nextjs";
 import { ClerkAccountBridge, SignedOutReset } from "@/components/Account";
 import { FeedbackWidget } from "@/components/FeedbackWidget";
+import { UsageBeacon } from "@/components/UsageBeacon";
 import { FooterGate } from "@/components/FooterGate";
 import { HeaderScroll } from "@/components/HeaderScroll";
 import { Providers } from "@/components/Providers";
@@ -116,6 +117,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             </Suspense>
             <Suspense fallback={null}>
               <RouteWidth />
+            </Suspense>
+            <Suspense fallback={null}>
+              <UsageBeacon />
             </Suspense>
             <HeaderScroll />
           </Providers>

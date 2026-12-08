@@ -36,6 +36,7 @@ import { ProItemsList } from "./ProItemsList";
 import { SharePanel } from "./SharePanel";
 import { boothReducer, filledCount, initialBoothState, usesPro, type BoothState } from "./state";
 import { StripPreview } from "./StripPreview";
+import { track } from "@/lib/client/usage";
 
 export interface RemoteBooth {
   id: string;
@@ -99,6 +100,7 @@ export function BoothApp({ remote }: { remote?: RemoteBooth }) {
   const [committed, setCommitted] = useState(false);
   const photosLocked = committed && !remote;
   const photosLockedRef = useRef(photosLocked);
+  useEffect(() => track("booth"), []);
   useEffect(() => {
     photosLockedRef.current = photosLocked;
   }, [photosLocked]);

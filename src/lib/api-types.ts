@@ -87,6 +87,44 @@ export interface SetupCheck {
   detail: string;
 }
 
+export interface InsightCount {
+  id: string;
+  label: string;
+  count: number;
+}
+
+export interface InsightTotals {
+  visits: number;
+  boothOpens: number;
+  strips: number;
+  sharedBooths: number;
+  proViews: number;
+  checkouts: number;
+  sales: number;
+  signups: number;
+  gallerySubmits: number;
+}
+
+export interface Insights {
+  days: number;
+  /** Anonymous usage counts start on the first day anything was recorded; older days show as zero. */
+  daily: { day: string; visits: number; strips: number; sales: number }[];
+  totals: InsightTotals;
+  /** The same totals for the period just before, when it's within what we keep. */
+  previous: InsightTotals | null;
+  revenue: { currency: string; amount: number }[];
+  funnel: InsightCount[];
+  stripWays: InsightCount[];
+  modes: InsightCount[];
+  layouts: InsightCount[];
+  frames: InsightCount[];
+  filters: InsightCount[];
+  pages: InsightCount[];
+  feedback: { count: number; average: number | null; distribution: number[]; loved: InsightCount[]; fix: InsightCount[] };
+  gallery: { pending: number; approved: number };
+  albumSaves: number;
+}
+
 export interface FeedbackItem {
   rating: number;
   message: string;

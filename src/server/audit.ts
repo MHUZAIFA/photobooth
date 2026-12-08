@@ -95,6 +95,19 @@ export async function audit(kv: KV, event: AuditInput): Promise<void> {
   }
 }
 
+/** Every entry of these categories from the last `days` days, unsorted. For counting, not display. */
+export async function auditEvents(kv: KV, categories: AuditCategory[], days: number, now = Date.now()): Promise<AuditEvent[]> {
+  const keys = categories.flatMap((c) => Array.from({ length: days }, (_, i) => dayKey(c, dayOf(now - i * DAY_MS))));
+  const lists = await Promise.all(keys.map((k) => kv.lrange(k, 0, -1)));
+  return lists.flat().flatMap((raw) => {
+    try {
+      return [JSON.parse(raw) as AuditEvent];
+    } catch {
+      return [];
+    }
+  });
+}
+
 export async function readAudit(
   kv: KV,
   opts: { categories?: AuditCategory[]; days?: number; actor?: string; email?: string; limit?: number; now?: number } = {},

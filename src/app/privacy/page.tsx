@@ -79,6 +79,19 @@ export default function PrivacyPage() {
         </li>
       </ul>
 
+      <h2 id="usage">Anonymous usage counts</h2>
+      <ul>
+        <li>
+          To see how the site is used, we keep simple daily totals: how many visits, which pages, how many strips were made, how they
+          were saved, and which layout, frame and filter they used.
+        </li>
+        <li>
+          Each one only adds one to a number for that day. There&apos;s no cookie, no ID, no IP address and nothing about your photos,
+          so a count can&apos;t be traced back to you.
+        </li>
+        <li>Totals are deleted after 90 days. If your browser sends Do Not Track or Global Privacy Control, nothing is counted.</li>
+      </ul>
+
       <h2 id="gallery">The public gallery (opt-in only)</h2>
       <ul>
         <li>Nothing is ever added to the gallery unless you ask for it.</li>

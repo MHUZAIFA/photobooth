@@ -15,6 +15,8 @@ import { QrCode } from "../QrCode";
 import { canvasToBlob, downloadBlob, renderStripCanvas, stripFilename } from "./exportStrip";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { countStrip } from "@/lib/client/feel";
+import { track } from "@/lib/client/usage";
+import type { STRIP_WAYS } from "@/lib/usage";
 import { offerInstall } from "@/lib/client/install";
 import { useModalDialog } from "@/hooks/useModalDialog";
 import { AfterSave } from "./AfterSave";
@@ -137,13 +139,20 @@ export function FinishPanel({ state, locked, pro, onNeedPro, onGetPro, proItems,
   }
 
   /** Shows what happened; the first time a strip is kept, it is counted and celebrated. */
-  function saved(message: string, kept = true) {
+  function saved(message: string, way: (typeof STRIP_WAYS)[number]["id"] | null) {
     setDoneMessage(message);
-    if (!kept) return;
+    if (!way) return;
     onCommit();
     const sig = stripSignature(state, watermark);
     if (countedSig === sig) return;
     setCountedSig(sig);
+    track(
+      `strip:${way}`,
+      `mode:${remote ? "apart" : "together"}`,
+      `layout:${state.layoutId}`,
+      `frame:${state.settings.frameId}`,
+      `filter:${state.settings.filter}`,
+    );
     const made = countStrip();
     setMilestone(made.milestone);
     setCheer((c) => c + 1);
@@ -162,7 +171,7 @@ export function FinishPanel({ state, locked, pro, onNeedPro, onGetPro, proItems,
     const blob = await canvasToBlob(await renderFinal(DOWNLOAD_DPI), "image/jpeg", 0.95);
     downloadBlob(blob, stripFilename("jpg"));
     toast("Strip downloaded.", "success");
-    saved("Your strip is downloaded");
+    saved("Your strip is downloaded", "download");
   }, "download");
 
   const share = guard(async () => {
@@ -174,30 +183,30 @@ export function FinishPanel({ state, locked, pro, onNeedPro, onGetPro, proItems,
       downloadBlob(blob, file.name);
       toast("Sharing isn't available here, so we downloaded it instead.");
     }
-    saved("Your strip is on its way");
+    saved("Your strip is on its way", "share");
   }, "share");
 
   const print = guard(async () => {
     const blob = await canvasToBlob(await renderFinal(), "image/png");
     setPrintJob({ url: URL.createObjectURL(blob), layout, paper });
-    saved("Your strip is ready to print");
+    saved("Your strip is ready to print", "print");
   }, "print");
 
   const toPhone = guard(async () => {
     setPhone(await ensureHosted());
     toast("Scan the QR code with your phone.", "success");
-    saved("Your strip is on its way to your phone");
+    saved("Your strip is on its way to your phone", "phone");
   }, "phone");
 
   const saveToAlbum = guard(async () => {
     const strip = await ensureHosted();
     if (strip.albumFull) {
       toast(`Your album holds ${FREE_ALBUM_STRIPS} strips, so this one is kept for 24 hours. Delete one in My album, or get Pro for unlimited.`);
-      saved("Saved for 24 hours");
+      saved("Saved for 24 hours", "album");
       return;
     }
     toast(strip.saved ? "Saved to your album." : "Saved for 24 hours.", "success");
-    saved(strip.saved ? "Saved to your album" : "Saved for 24 hours");
+    saved(strip.saved ? "Saved to your album" : "Saved for 24 hours", "album");
   }, "album");
 
   const donePrinting = useCallback(() => {
@@ -245,7 +254,7 @@ export function FinishPanel({ state, locked, pro, onNeedPro, onGetPro, proItems,
             const next = !withQr;
             setWithQr(next);
             if (next) onCommit();
-            saved(next ? "A QR code will be on your strip" : "The QR code is off your strip", false);
+            saved(next ? "A QR code will be on your strip" : "The QR code is off your strip", null);
           }}
           pressed={withQr}
         />

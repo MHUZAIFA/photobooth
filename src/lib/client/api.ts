@@ -1,6 +1,7 @@
 import type {
   CreateSessionResponse,
   FeedbackItem,
+  Insights,
   GalleryCard,
   GalleryManageView,
   GalleryReceipt,
@@ -131,6 +132,7 @@ export const adminApi = {
   review: (id: string, decision: "approve" | "reject") => request<{ ok: true }>(`/api/admin/gallery/${id}`, jsonBody("POST", { decision })),
   setup: () => request<{ checks: SetupCheck[] }>("/api/admin/setup"),
   feedback: () => request<{ items: FeedbackItem[] }>("/api/admin/feedback"),
+  insights: (days: number) => request<Insights>(`/api/admin/insights?days=${days}`),
   audit: (q: AuditQuery) => request<{ items: AuditEntry[]; actor: string | null }>(`/api/admin/audit?${auditParams(q)}`),
 };
 

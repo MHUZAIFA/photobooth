@@ -18,6 +18,8 @@ export interface KV {
   /** Sets one field only if it isn't there yet; returns whether it was set. */
   hsetnx(key: string, field: string, value: string): Promise<boolean>;
   hdel(key: string, ...fields: string[]): Promise<void>;
+  /** Adds to several hash counters at once and sets the key's expiry. */
+  hincrMany(key: string, counts: Record<string, number>, ttlSeconds: number): Promise<void>;
   expire(key: string, seconds: number): Promise<void>;
   /** Seconds left, -1 for no expiry, -2 when the key doesn't exist. */
   ttl(key: string): Promise<number>;
@@ -68,6 +70,14 @@ export class UpstashKV implements KV {
   }
   async hdel(key: string, ...fields: string[]) {
     if (fields.length) await this.r.hdel(key, ...fields);
+  }
+  async hincrMany(key: string, counts: Record<string, number>, ttlSeconds: number) {
+    const entries = Object.entries(counts);
+    if (!entries.length) return;
+    const p = this.r.pipeline();
+    for (const [field, by] of entries) p.hincrby(key, field, by);
+    p.expire(key, ttlSeconds);
+    await p.exec();
   }
   async expire(key: string, seconds: number) {
     await this.r.expire(key, seconds);
@@ -162,6 +172,11 @@ export class MemoryKV implements KV {
   async hdel(key: string, ...fields: string[]) {
     const h = this.hash(key);
     fields.forEach((f) => h?.delete(f));
+  }
+  async hincrMany(key: string, counts: Record<string, number>, ttlSeconds: number) {
+    const h = this.hash(key, true)!;
+    for (const [field, by] of Object.entries(counts)) h.set(field, String(Number(h.get(field) ?? 0) + by));
+    await this.expire(key, ttlSeconds);
   }
   async expire(key: string, seconds: number) {
     const e = this.live(key);
